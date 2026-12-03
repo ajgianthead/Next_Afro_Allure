@@ -17,7 +17,6 @@ import { RESERVED_SUBDOMAINS, SLUG_MIN_LENGTH, slugify, validateSlug } from "@/l
 import { Client } from "@lib/clients/Client";
 import { Appointment } from "@/features/manualBooking/server/models/Appointment";
 import { Notification } from "@lib/notifications/Notification";
-import { checkAndAssignFoundingMember } from "@/lib/foundingMember";
 import { Resend } from "resend";
 import FounderNotification from "../../../emails/FounderNotification";
 
@@ -245,7 +244,6 @@ export class BusinessUser {
                 .update({ booking_policies: policy.id })
                 .eq('business_id', business.business_id)
 
-            await checkAndAssignFoundingMember(business.business_id).catch(console.error)
             // New businesses start on Starter. The Growth trial starts only
             // when they choose to upgrade (see growthCheckout).
 

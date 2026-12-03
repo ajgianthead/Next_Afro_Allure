@@ -9,7 +9,6 @@ type Row = Record<string, any>
 let appointments: Record<string, Row>
 let businesses: Record<string, Row>
 let intents: Record<string, Row>
-let planType: 'GROWTH' | 'STARTER'
 let stripeCalls: { op: string; id?: string; params?: any; opts?: any }[]
 let nextIntent = 1
 
@@ -36,7 +35,6 @@ vi.mock('@/app/utils/supabase/admin', () => ({
     }),
 }))
 
-vi.mock('@/lib/businessPlan', () => ({ getEffectivePlanType: async () => planType }))
 vi.mock('@/lib/auth/requireOwnStripeAccount', () => ({ requireOwnStripeAccount: async () => {} }))
 
 vi.mock('@/lib/stripe/stripeClient', () => ({
@@ -85,14 +83,13 @@ function seed(over: { appt?: Row; pi?: Row | null; biz?: Row } = {}) {
     intents = over.pi === null ? {} : {
         pi_bal: {
             id: 'pi_bal', client_secret: 'pi_bal_secret', status: 'requires_payment_method',
-            amount: 8000, application_fee_amount: 262, metadata: { appointment_id: 'a1', purpose: 'EOA', tip_cents: '0' },
+            amount: 8000, application_fee_amount: 342, metadata: { appointment_id: 'a1', purpose: 'EOA', tip_cents: '0' },
             ...over.pi,
         },
     }
 }
 
 beforeEach(() => {
-    planType = 'GROWTH'
     stripeCalls = []
     seed()
 })
@@ -116,16 +113,10 @@ describe('setBalanceTip', () => {
         expect(update.opts).toEqual({ stripeAccount: 'acct_1' })
     })
 
-    it('takes no platform fee on the tip (Starter: 1% on the balance only)', async () => {
-        planType = 'STARTER'
+    it('takes no platform fee on the tip (3.9% + 30¢ on the balance only)', async () => {
         await setBalanceTip('a1', 2000)
-        // Processing on $100 = $3.20, plus 1% of the $80 balance = 80¢.
-        expect(intents.pi_bal.application_fee_amount).toBe(400)
-    })
-
-    it('Growth pays only processing on the whole charge', async () => {
-        await setBalanceTip('a1', 2000)
-        expect(intents.pi_bal.application_fee_amount).toBe(320)
+        // 3.9% of the $80 balance = $3.12, plus 30¢.
+        expect(intents.pi_bal.application_fee_amount).toBe(342)
     })
 
     it('can change the tip, and remove it, without drifting the balance', async () => {
@@ -135,7 +126,7 @@ describe('setBalanceTip', () => {
         const res = await setBalanceTip('a1', 0)
         expect(res).toMatchObject({ ok: true, amountDue: 8000, tipCents: 0 })
         expect(intents.pi_bal.metadata.tip_cents).toBe('0')
-        expect(intents.pi_bal.application_fee_amount).toBe(262)
+        expect(intents.pi_bal.application_fee_amount).toBe(342)
     })
 
     it('works out the balance from the database when the deposit was already subtracted', async () => {
@@ -223,13 +214,12 @@ describe('createCheckoutAction (balance) with tips', () => {
     })
 
     it('re-prices for a new late fee but keeps the tip and its fee treatment', async () => {
-        planType = 'STARTER'
         await setBalanceTip('a1', 2000)
         appointments.a1.amount_due = 11500 // $15 late fee
         const res = await createCheckoutAction({ purpose: 'EOA', appointmentID: 'a1' })
         expect(res).toMatchObject({ amountDue: 11500, tipCents: 2000 })
-        // Processing on $115 = 334 + 30 = 364; 1% of the $95 balance = 95.
-        expect(intents.pi_bal.application_fee_amount).toBe(364 + 95)
+        // 3.9% of the $95 balance = 371, plus 30¢; nothing on the tip.
+        expect(intents.pi_bal.application_fee_amount).toBe(371 + 30)
     })
 
     it('starts new balance payments with no tip', async () => {

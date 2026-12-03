@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { sendAtRiskEmail } from './actions'
+import { dollars, GROWTH_MONTHLY_CENTS } from '@/features/billing/plans'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const GOLD = '#C9974A'
@@ -178,7 +179,7 @@ export default function CustomersTable({ businesses }: { businesses: Business[] 
                                             </span>
                                         </td>
                                         <td className="px-3 py-2.5" style={{ color: CREAM }}>
-                                            {b.subscription_status === 'active' ? '$25' : '$0'}
+                                            {b.subscription_status === 'active' ? dollars(GROWTH_MONTHLY_CENTS) : '$0'}
                                         </td>
                                     </tr>
                                     {isOpen && (

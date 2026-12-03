@@ -1,50 +1,49 @@
-// What AfroAllure takes from each online booking payment, in cents.
+// What AfroAllure takes from each online payment, in cents.
 //
-// Pricing: Growth (paid, trialing or comped) pays no AfroAllure fee; the free
-// Starter plan pays 1%. Every plan pays Stripe's card processing fee passed
-// through at cost — no markup.
+// Pricing: every plan (Starter and Growth) pays one platform fee of
+// 3.9% + 30¢ per payment. There is no separate card processing fee for the
+// business, and no fee on tips or on payments marked as cash.
 //
 // Connected accounts are Express accounts where the platform pays Stripe's
-// processing fees (controller.fees.payer = "application"), and Stripe can't
-// switch existing accounts. So the processing fee is passed through the
-// application fee instead: the business's payout is reduced by Stripe's
-// standard card rate (plus 1% on Starter), and AfroAllure uses the processing
-// part to pay Stripe. Cash payments never go through Stripe and have no fees.
+// processing fees (controller.fees.payer = "application"). Stripe bills
+// AfroAllure its 2.9% + 30¢ on every charge; the application fee below is
+// what AfroAllure collects, so AfroAllure keeps about 1% of each payment.
+// On the tip part of a charge AfroAllure takes nothing and pays Stripe's
+// processing itself.
 //
 // Keep this in sync with the pricing shown to businesses: FeeDisclosure,
-// /for-businesses, /switch/*, /terms and /refunds.
+// /for-businesses, /features/payments, /terms and /refunds.
 
-import type { PlanType } from './beta'
+export const PLATFORM_FEE_PERCENT = 0.039
+export const PLATFORM_FEE_FIXED_CENTS = 30
+/** "3.9% + 30¢", for copy. */
+export const PLATFORM_FEE_LABEL = `${(PLATFORM_FEE_PERCENT * 100).toFixed(1)}% + ${PLATFORM_FEE_FIXED_CENTS}¢`
 
-/** AfroAllure's own fee on the free Starter plan. Growth pays none. */
-export const STARTER_PLATFORM_FEE_PERCENT = 0.01
+/** Stripe's standard US card processing (2.9% + 30¢). Paid by AfroAllure; used only for internal margin reporting. */
 export const STRIPE_PROCESSING_PERCENT = 0.029
 export const STRIPE_PROCESSING_FIXED_CENTS = 30
 
-export function platformFeePercent(planType: PlanType): number {
-    return planType === 'GROWTH' ? 0 : STARTER_PLATFORM_FEE_PERCENT
+/** AfroAllure's platform fee on a payment with no tip in it. */
+export function calculatePlatformFee(amountInCents: number): number {
+    const amount = Math.max(0, Math.round(amountInCents))
+    if (amount === 0) return 0
+    return Math.round(amount * PLATFORM_FEE_PERCENT) + PLATFORM_FEE_FIXED_CENTS
 }
 
-/** AfroAllure's own platform fee: 0 on Growth, 1% on Starter. */
-export function calculatePlatformFee(amountInCents: number, planType: PlanType): number {
-    return Math.round(amountInCents * platformFeePercent(planType))
-}
-
-/** Stripe's standard US card processing fee (2.9% + 30¢), passed through at cost. */
+/** What Stripe charges AfroAllure to process a charge. */
 export function estimateStripeProcessingFee(amountInCents: number): number {
     return Math.round(amountInCents * STRIPE_PROCESSING_PERCENT) + STRIPE_PROCESSING_FIXED_CENTS
 }
 
 /**
- * application_fee_amount for a PaymentIntent: platform fee + card processing.
- * `tipInCents` is the part of the amount that's a tip — AfroAllure takes no
- * platform fee on tips, only Stripe's processing on the whole charge.
+ * application_fee_amount for a PaymentIntent.
+ * `tipInCents` is the part of the amount that's a tip — no fee on tips.
  * Never more than the charge itself (Stripe rejects that).
  */
-export function calculateApplicationFee(amountInCents: number, planType: PlanType, tipInCents = 0): number {
+export function calculateApplicationFee(amountInCents: number, tipInCents = 0): number {
     const amount = Math.max(0, Math.round(amountInCents))
     const tip = Math.min(amount, Math.max(0, Math.round(tipInCents)))
-    return Math.min(amount, calculatePlatformFee(amount - tip, planType) + estimateStripeProcessingFee(amount))
+    return Math.min(amount, calculatePlatformFee(amount - tip))
 }
 
 // Optional instant payouts. Stripe charges AfroAllure 1% (50¢ minimum) plus its

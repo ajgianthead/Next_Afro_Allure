@@ -87,7 +87,7 @@ export const createCheckout = async (
                     if ((existing.amount === price && !cardUpdate) || !unpaid) return existing
                     return await stripe.paymentIntents.update(
                         existing.id,
-                        { ...cardUpdate, amount: price, application_fee_amount: calculateApplicationFee(price, business.planType) },
+                        { ...cardUpdate, amount: price, application_fee_amount: calculateApplicationFee(price) },
                         { stripeAccount: business.stripeAccountId }
                     )
                 }
@@ -107,7 +107,7 @@ export const createCheckout = async (
                     ...cardOnFileParams(card).metadata,
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price, business.planType),
+                application_fee_amount: calculateApplicationFee(price),
             }, {
                 stripeAccount: business.stripeAccountId,
             })
@@ -178,7 +178,7 @@ export const createCheckout = async (
                     ...cardOnFileParams(card).metadata,
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price, business.planType),
+                application_fee_amount: calculateApplicationFee(price),
             }, {
                 stripeAccount: business.stripeAccountId,
             })
@@ -222,7 +222,7 @@ export const createCheckout = async (
                 if (next) {
                     return await stripe.paymentIntents.update(
                         existing.id,
-                        { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, business.planType, next.tipCents) },
+                        { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, next.tipCents) },
                         { stripeAccount: business.stripeAccountId }
                     )
                 }
@@ -244,7 +244,7 @@ export const createCheckout = async (
                     [TIP_METADATA_KEY]: '0',
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price, business.planType),
+                application_fee_amount: calculateApplicationFee(price),
             }, {
                 stripeAccount: business.stripeAccountId,
             })

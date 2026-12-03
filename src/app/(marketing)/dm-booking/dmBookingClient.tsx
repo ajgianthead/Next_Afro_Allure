@@ -1,6 +1,8 @@
 'use client'
 
 import './dmBooking.css'
+import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans'
+import { PLATFORM_FEE_LABEL } from '@/lib/fees'
 import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
 import Image from 'next/image'
@@ -358,15 +360,14 @@ const FEATURES = [
   'Client profiles and history',
   'Real-time booking calendar',
   'Stripe Express payment processing',
-  'Unlimited bookings, no transaction limits',
+  'Unlimited bookings on Growth',
 ]
 
-function WhatYouGet({ foundingMemberCount }: { foundingMemberCount: number }) {
-  const remaining = 250 - foundingMemberCount
+function WhatYouGet() {
   return (
     <section className="dm-section" style={{ background: DARK, color: WARM, padding: '104px 56px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <Eyebrow text="What You Get — Free for 30 Days" light />
+        <Eyebrow text="What You Get" light />
         <h2 style={{
           fontFamily: SERIF, fontWeight: 400,
           fontSize: 'clamp(36px, 5vw, 64px)', lineHeight: 1.01,
@@ -397,7 +398,7 @@ function WhatYouGet({ foundingMemberCount }: { foundingMemberCount: number }) {
             ))}
           </ul>
 
-          {/* Founding member card */}
+          {/* Pricing card */}
           <div style={{
             border: `2px solid ${GOLD}`,
             borderRadius: 24, padding: '40px 36px',
@@ -422,7 +423,7 @@ function WhatYouGet({ foundingMemberCount }: { foundingMemberCount: number }) {
               padding: '7px 14px', borderRadius: 999, fontWeight: 700, marginBottom: 24,
             }}>
               <SvgIcon d={CROWN_PATH} size={12} stroke={2} color="#fff" />
-              Founding Member Offer ✦
+              Simple pricing
             </div>
 
             <div style={{
@@ -430,34 +431,28 @@ function WhatYouGet({ foundingMemberCount }: { foundingMemberCount: number }) {
               color: GOLD, letterSpacing: '-.025em', lineHeight: 1.05, marginBottom: 18,
             }}>
               Free to start.<br />
-              <span style={{ color: WARM, fontSize: '0.72em' }}>Growth is $25/mo — locked forever.</span>
+              <span style={{ color: WARM, fontSize: '0.72em' }}>Growth is {dollars(GROWTH_MONTHLY_CENTS)}/mo.</span>
             </div>
 
             <p style={{
               fontFamily: SANS, fontSize: 15, lineHeight: 1.6,
               color: 'rgba(250,247,242,.75)', margin: '0 0 28px',
             }}>
-              Every feature is free for your first 30 days, no card needed. The first 250 stylists keep
-              founding member pricing for life — $25/mo or $250/yr, even when the price goes up — plus
-              reserved listing in the AfroAllure marketplace when it launches.
+              Start on the free Starter plan, or try Growth free for {TRIAL_DAYS} days, monthly
+              ({dollars(GROWTH_MONTHLY_CENTS)}/mo) or yearly ({dollars(GROWTH_YEARLY_CENTS)}/yr). One {PLATFORM_FEE_LABEL} fee
+              per payment, with card processing included. No fee on tips or cash.
             </p>
 
-            <div style={{
-              fontFamily: MONO, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase',
-              color: 'rgba(250,247,242,.5)', marginBottom: 24,
-            }}>
-              {foundingMemberCount} of 250 spots claimed · {remaining} remaining
-            </div>
 
-            <a href="/register?ref=founding"
-              onClick={() => track('dm_booking_cta_click', { location: 'founding_member_card' })}
+            <a href="/register"
+              onClick={() => track('dm_booking_cta_click', { location: 'pricing_card' })}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
                 fontFamily: SANS, fontWeight: 600, fontSize: 15,
                 background: GOLD, color: '#fff',
                 padding: '15px 24px', borderRadius: 999, textDecoration: 'none', minHeight: 52,
               }}>
-              Claim your spot
+              Start free
               <SvgIcon d={ARROW_PATH} size={14} stroke={2.2} color="#fff" />
             </a>
           </div>
@@ -538,7 +533,7 @@ function Footer() {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
                 { label: 'For Businesses', href: '/for-businesses' },
-                { label: 'Founding Members', href: '/founding-members' },
+                { label: 'Pricing', href: '/for-businesses#pricing' },
                 { label: 'Register', href: '/register' },
                 { label: 'Login', href: '/login' },
               ].map(({ label, href }) => (
@@ -575,14 +570,14 @@ function Footer() {
 }
 
 // ── Page root ──────────────────────────────────────────────────────
-export default function DmBookingClient({ foundingMemberCount }: { foundingMemberCount: number }) {
+export default function DmBookingClient() {
   return (
     <div className="dm-root" style={{ background: WARM, color: INK, fontFamily: SANS, width: '100%' }}>
       <MobileNav />
       <Hero />
       <Problem />
       <Walkthrough />
-      <WhatYouGet foundingMemberCount={foundingMemberCount} />
+      <WhatYouGet />
       <FinalCTA />
       <Footer />
     </div>

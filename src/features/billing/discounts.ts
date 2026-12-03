@@ -4,7 +4,7 @@ import type Stripe from 'stripe'
 // and every promo is time-limited ("$25 off for 3 months", beta testers'
 // 3 free months). A business can still redeem one on monthly and then switch
 // to yearly, so the switch drops the subscription's discounts — otherwise a
-// monthly promo would come off the $250 yearly bill.
+// monthly promo would come off the $350 yearly bill.
 
 /** The discounts a switch to yearly removes (expanded, so they can be described). */
 export function discountsDroppedOnYearly(discounts: (string | Stripe.Discount)[] | null | undefined): Stripe.Discount[] {

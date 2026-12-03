@@ -4,7 +4,6 @@ import { Section, Row, Column, Text } from '@react-email/components'
 interface PaymentSummaryBlockProps {
     amount: number
     aaFee: number
-    stripeFee: number
     netEarnings: number
 }
 
@@ -38,11 +37,10 @@ const EARNINGS_VALUE_STYLE: React.CSSProperties = {
     lineHeight: 1.4,
 }
 
-export function PaymentSummaryBlock({ amount, aaFee, stripeFee, netEarnings }: PaymentSummaryBlockProps) {
+export function PaymentSummaryBlock({ amount, aaFee, netEarnings }: PaymentSummaryBlockProps) {
     const rows = [
         { label: 'Amount received',    value: formatCents(amount),      style: VALUE_STYLE },
         { label: 'AfroAllure fee',      value: `−${formatCents(aaFee)}`, style: VALUE_STYLE },
-        { label: 'Stripe processing',   value: `−${formatCents(stripeFee)}`, style: VALUE_STYLE },
         { label: 'Your earnings',       value: formatCents(netEarnings), style: EARNINGS_VALUE_STYLE },
     ]
 

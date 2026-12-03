@@ -26,7 +26,7 @@ if (!process.env.STRIPE_GROWTH_PRICE_ID) {
  * subscribers get the free trial without a card (the subscription pauses if
  * none is added by the end); returning subscribers pay up front. Promotion
  * codes are accepted on monthly checkouts only: yearly is already discounted,
- * and a code meant as "N months off" would otherwise come off a $250 bill.
+ * and a code meant as "N months off" would otherwise come off a $350 bill.
  */
 async function growthCheckout(customer: string, firstTime: boolean, interval: BillingInterval) {
     if (await hasLiveSubscription(customer)) throw new Error('This account already has a Growth subscription.')

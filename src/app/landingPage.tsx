@@ -2,6 +2,7 @@
 // Editorial, warm, confident. Lead with operational pain, identity second.
 'use client'
 import './landingPage.css'
+import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans';
 import { useTurnstile } from '@/lib/abuse/useTurnstile'
 import { useState, useEffect, useRef } from "react";
 import LOGO from '../../public/images/logo_transparent_background.png'
@@ -141,7 +142,7 @@ function MobileNav() {
                             background: RED, color: '#fff',
                             fontFamily: SANS, fontWeight: 600, fontSize: 15,
                             padding: '14px', borderRadius: 999, textDecoration: 'none',
-                        }}>Start Free — 30 Days</a>
+                        }}>Start Free</a>
                     </div>
                 </div>
             )}
@@ -176,7 +177,7 @@ function Nav({ dark = false }) {
                 background: RED, color: '#fff', padding: '11px 18px', borderRadius: 999,
                 display: 'inline-flex', alignItems: 'center', gap: 6,
             }}>
-                Start Free — 30 Days
+                Start Free
             </a>
         </nav>
     );
@@ -250,8 +251,8 @@ function Hero({ openWaitlist }: { openWaitlist: () => void }) {
                     borderTop: `1px solid ${LINE}`, maxWidth: 720, marginBottom: 80,
                 }}>
                     {[
-                        ['250', 'Founding stylist spots'],
-                        ['30', 'Days free, no card needed'],
+                        ['$0', 'To start, no card needed'],
+                        ['30', 'Day free trial of Growth'],
                         ['2', 'Communities we serve'],
                     ].map(([n, l], i) => (
                         <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
@@ -601,7 +602,7 @@ function Features() {
 // ─────────────────────────────────────────────────────────────
 // MARKETPLACE — search-result list with filters
 // ─────────────────────────────────────────────────────────────
-function Marketplace({ openWaitlist, foundingMemberCount }: { openWaitlist: () => void; foundingMemberCount: number }) {
+function Marketplace({ openWaitlist }: { openWaitlist: () => void }) {
     return (
         <section className="aa-section" style={{ background: '#fff', padding: '120px 56px' }}>
             <div className="aa-marketplace-grid" style={{
@@ -634,13 +635,13 @@ function Marketplace({ openWaitlist, foundingMemberCount }: { openWaitlist: () =
                         marginTop: 28, fontWeight: 400, maxWidth: 500,
                     }}>
                         <p style={{ margin: '0 0 18px' }}>
-                            Stop settling for whoever shows up on StyleSeat. AfroAllure is building a directory of
+                            AfroAllure is building a directory of
                             Black beauty professionals with real specialty filters — locs, knotless, silk press,
                             color, barbering. Find exactly who you&apos;re looking for, exactly where you are.
                         </p>
                         <p style={{ margin: 0 }}>
-                            When the marketplace launches, founding members are listed first. Start free for 30 days
-                            and claim your spot before anyone else.
+                            Create your free account now so your business is ready to be listed the day the
+                            marketplace launches.
                         </p>
                     </div>
 
@@ -652,7 +653,7 @@ function Marketplace({ openWaitlist, foundingMemberCount }: { openWaitlist: () =
                             cursor: 'pointer', textDecoration: 'none',
                             background: RED, color: '#fff',
                         }}>
-                            I&apos;m a Stylist — Claim My Spot
+                            I&apos;m a Stylist — Get Started
                             <Icon d={ICONS.arrow} size={16} stroke={2} />
                         </a>
                         <button onClick={openWaitlist} style={{
@@ -667,12 +668,6 @@ function Marketplace({ openWaitlist, foundingMemberCount }: { openWaitlist: () =
                         </button>
                     </div>
 
-                    <div style={{
-                        marginTop: 24, fontFamily: MONO, fontSize: 11, letterSpacing: '.12em',
-                        textTransform: 'uppercase', color: MUTED,
-                    }}>
-                        {foundingMemberCount} founding members so far
-                    </div>
                 </div>
 
                 {/* Right: marketplace mock */}
@@ -684,8 +679,8 @@ function Marketplace({ openWaitlist, foundingMemberCount }: { openWaitlist: () =
 
 function MarketplaceMock() {
     const stylists = [
-        { name: 'Imani Braiding Studio', loc: 'Athens, GA · 1.2 mi', tags: ['Knotless', 'Boho', 'Kids'], rating: 4.9, reviews: 142, tone: 'warm', founding: true },
-        { name: 'House of Coil', loc: 'Athens, GA · 2.4 mi', tags: ['Locs', 'Twists', 'Color'], rating: 4.8, reviews: 89, tone: 'cocoa', founding: true },
+        { name: 'Imani Braiding Studio', loc: 'Athens, GA · 1.2 mi', tags: ['Knotless', 'Boho', 'Kids'], rating: 4.9, reviews: 142, tone: 'warm' },
+        { name: 'House of Coil', loc: 'Athens, GA · 2.4 mi', tags: ['Locs', 'Twists', 'Color'], rating: 4.8, reviews: 89, tone: 'cocoa' },
         { name: 'Brielle · Silk Press', loc: 'Watkinsville · 4.1 mi', tags: ['Silk press', 'Trim'], rating: 5.0, reviews: 56, tone: 'rose' },
     ];
     return (
@@ -798,13 +793,6 @@ function MarketplaceMock() {
                             border: `1px solid ${i === 0 ? '#EDE3CD' : LINE}`,
                             position: 'relative',
                         }}>
-                            {s.founding && (
-                                <span style={{
-                                    position: 'absolute', top: 10, right: 12,
-                                    fontFamily: MONO, fontSize: 8, letterSpacing: '.16em',
-                                    textTransform: 'uppercase', fontWeight: 700, color: GOLD,
-                                }}>★ Founding</span>
-                            )}
                             <Placeholder label="" h={64} tone={s.tone} radius={10} style={{ width: 64, flexShrink: 0 }} />
                             <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontFamily: SERIF, fontSize: 16, color: INK, fontWeight: 500, marginBottom: 2 }}>
@@ -835,9 +823,9 @@ function MarketplaceMock() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// FOUNDING CTA SECTION
+// OFFER CTA SECTION
 // ─────────────────────────────────────────────────────────────
-function FoundingCTA() {
+function OfferCTA() {
     return (
         <section className="aa-section" style={{ background: RED, color: '#fff', padding: '120px 56px' }}>
             <div style={{ maxWidth: 900, margin: '0 auto', textAlign: 'center' }}>
@@ -853,8 +841,8 @@ function FoundingCTA() {
                     fontSize: 'clamp(42px, 5.5vw, 72px)', lineHeight: 1, letterSpacing: '-.025em',
                     margin: 0, color: '#fff', textWrap: 'balance',
                 }}>
-                    Your first month is free.<br />
-                    The founding spots <em style={{ fontStyle: 'italic' }}>won't last.</em>
+                    Start free today.<br />
+                    Try Growth <em style={{ fontStyle: 'italic' }}>free for 30 days.</em>
                 </h2>
 
                 <p style={{
@@ -862,8 +850,8 @@ function FoundingCTA() {
                     color: 'rgba(255,255,255,.88)',
                     margin: '24px auto 40px', maxWidth: 540, fontWeight: 400,
                 }}>
-                    Every feature free for 30 days, no card required. Founding members lock in $25/mo for life,
-                    get listed first in the marketplace at launch, and a direct line to the team building this.
+                    The Starter plan is free. Growth unlocks every feature for {dollars(GROWTH_MONTHLY_CENTS)}/mo or {dollars(GROWTH_YEARLY_CENTS)}/yr,
+                    and your first {TRIAL_DAYS} days are free, monthly or yearly.
                 </p>
 
                 {/* Email + button */}
@@ -884,7 +872,7 @@ function FoundingCTA() {
                         border: 'none', background: INK, color: '#fff',
                         fontFamily: SANS, fontWeight: 600, fontSize: 14,
                         padding: '12px 22px', borderRadius: 999, cursor: 'pointer',
-                    }}>Claim Your Spot</button>
+                    }}>Get Started</button>
                 </form>
 
                 <a style={{
@@ -934,7 +922,6 @@ function Footer() {
                         <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Features</a></li>
                         <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Marketplace</a></li>
                         <li><a style={{ color: 'rgba(250,247,242,.85)' }}>For Businesses</a></li>
-                        <li><a href="/founding-members" style={{ color: 'rgba(250,247,242,.85)', textDecoration: 'none' }}>Founding Members</a></li>
                         <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Register</a></li>
                     </ul>
                 </div>
@@ -1071,7 +1058,7 @@ function WaitlistForm({ onClose }: { onClose: () => void }) {
 // ─────────────────────────────────────────────────────────────
 // PAGE EXPORT
 // ─────────────────────────────────────────────────────────────
-function AfroAllureLanding({ waitlistCount = 0, foundingMemberCount = 0 }: { waitlistCount?: number; foundingMemberCount?: number }) {
+function AfroAllureLanding({ waitlistCount = 0 }: { waitlistCount?: number }) {
     const [waitlistOpen, setWaitlistOpen] = useState(false)
     const openWaitlist = () => setWaitlistOpen(true)
 
@@ -1095,8 +1082,8 @@ function AfroAllureLanding({ waitlistCount = 0, foundingMemberCount = 0 }: { wai
             <Hero openWaitlist={openWaitlist} />
             <Problem />
             <Features />
-            <Marketplace openWaitlist={openWaitlist} foundingMemberCount={foundingMemberCount} />
-            <FoundingCTA />
+            <Marketplace openWaitlist={openWaitlist} />
+            <OfferCTA />
             {waitlistCount > 0 && (
                 <div style={{ textAlign: 'center', padding: '32px', background: WARM }}>
                     <span style={{ fontFamily: MONO, fontSize: 12, color: MUTED, letterSpacing: '.14em', textTransform: 'uppercase' }}>

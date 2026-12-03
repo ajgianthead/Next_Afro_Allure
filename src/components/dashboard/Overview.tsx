@@ -13,11 +13,10 @@ import QRCode from 'react-qr-code'
 import { canPayBalance, canShowPaymentQr } from '@/features/stripe/balance'
 import { payLink } from '@/lib/sms/templates'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import { DashboardTour } from '@/features/tour/tours/DashboardTour'
 import { remainingBalance, serviceLabel } from '@/features/services/pricing'
-import { STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans'
+import { dollars, GROWTH_MONTHLY_CENTS, STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans'
 
 // Price of what was booked: chosen style price (or base price) + hair + add-ons.
 const bookedPrice = (apt: any): number => {
@@ -107,43 +106,12 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
 function Greeting({ businessData }: { businessData: Business }) {
   const hour = DateTime.now().hour
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-  const isFoundingMember = businessData.founding_member === true
-  const memberNumber = businessData.founding_member_number as number | null
-  const padded = memberNumber ? String(memberNumber).padStart(3, '0') : null
 
   return (
     <div>
       <p className="text-sm" style={{ color: BRAND.warm }}>{greeting}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <h1 className="text-2xl font-semibold" style={{ color: BRAND.black }}>{businessData.business_name}</h1>
-        {isFoundingMember && padded && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <button style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5,
-                background: '#C9974A', color: '#fff',
-                fontSize: 10, fontWeight: 700, letterSpacing: '0.12em',
-                textTransform: 'uppercase',
-                padding: '4px 10px', borderRadius: 999,
-                border: 'none', cursor: 'pointer',
-                flexShrink: 0,
-              }}>
-                ✦ Founding Member #{padded}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent style={{ maxWidth: 280, padding: 16 }}>
-              <p style={{ fontSize: 13, fontWeight: 600, color: '#1A1818', margin: '0 0 4px' }}>
-                Founding Member #{padded}
-              </p>
-              <p style={{ fontSize: 12, color: '#6F6863', margin: '0 0 8px', lineHeight: 1.5 }}>
-                You&apos;re one of the first 250 professionals on AfroAllure. Your $25/mo (or $250/yr) Growth rate is locked for life, even when the price goes up, and you&apos;ll be first-listed in the marketplace.
-              </p>
-              <a href="/founding-members" style={{ fontSize: 12, fontWeight: 600, color: '#C9974A', textDecoration: 'none' }}>
-                See the founding members wall →
-              </a>
-            </PopoverContent>
-          </Popover>
-        )}
       </div>
     </div>
   )
@@ -353,7 +321,7 @@ function StarterUpgradeCard({ monthlyBookingCount, planType, businessData }: { m
         ))}
       </div>
       <div className="mb-3">
-        <p className="text-sm font-semibold" style={{ color: BRAND.dark }}>$25/month</p>
+        <p className="text-sm font-semibold" style={{ color: BRAND.dark }}>{dollars(GROWTH_MONTHLY_CENTS)}/month</p>
         <p className="text-xs" style={{ color: BRAND.warm }}>{TRIAL_DAYS}-day free trial · no credit card required</p>
       </div>
       <button

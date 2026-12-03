@@ -17,8 +17,9 @@ const MUTED = '#6F6863'
 const LINE = '#E8E2D6'
 
 const GROWTH_INCLUDES = [
-    'No AfroAllure fee on payments (Starter pays 1%)',
     'Unlimited bookings and availability schedules',
+    'Analytics, including clients due for a visit',
+    'Client referral program',
     'Automatic client reminders',
     'Loyalty rewards, rebook reminders and waitlist',
     'No-show and late fees',
@@ -94,7 +95,7 @@ export function UpgradeDialog({ open, onOpenChange, hadTrial }: {
                     <DialogTitle style={{ fontFamily: SERIF, color: INK, fontSize: '1.2rem' }}>Upgrade to Growth</DialogTitle>
                     <DialogDescription style={{ color: MUTED }}>
                         {hadTrial
-                            ? 'Everything AfroAllure does, with no fee on your payments.'
+                            ? 'Everything AfroAllure does, for one simple price.'
                             : `Try everything free for ${TRIAL_DAYS} days. No card needed to start.`}
                     </DialogDescription>
                 </DialogHeader>
