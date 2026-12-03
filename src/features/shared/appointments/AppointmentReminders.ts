@@ -69,7 +69,7 @@ export class AppointmentReminders {
         const end = DateTime.fromISO(data.end);
         const hourBefore = start.minus({ hours: 1 });
         const dayBefore = start.minus({ days: 1 });
-        const linkDelay = end.minus({ minutes: 30 });
+        const linkDelay = end.minus({ minutes: 15 });
 
         const appointmentData = { id: data.appointmentId, start: data.start, end: data.end };
         const { businessData, clientData } = data;
