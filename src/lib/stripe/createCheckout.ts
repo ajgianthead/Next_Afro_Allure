@@ -9,6 +9,7 @@ import { AppointmentType, CheckoutType } from "../../features/shared/appointment
 import { getBookingSession, updateBookingSession } from "@/features/automatedBooking/server/domain"
 import { DateTime } from "luxon"
 import { calculateApplicationFee } from "@/lib/fees"
+import { getFeeTier } from "@/lib/businessPlan"
 import { quoteFromDb } from "@/features/services/server/quote"
 import { calculateDeposit, remainingBalance, type StyleSelection } from "@/features/services/pricing"
 import { canPayBalance } from "@/features/stripe/balance"
@@ -43,10 +44,15 @@ export const createCheckout = async (
             throw new Error('This business hasn\'t finished setting up payments yet. Please check back soon or contact them directly.')
         }
 
+        // Fee tier from the database right now (Free 3.9% + 30¢, Pro at-cost processing).
+        const tier = await getFeeTier(supabase, businessId)
+
         // ── Automated booking: session-only path ──────────────────────────────
         if (sessionId && !appointmentId) {
             const session = await getBookingSession(sessionId)
             if (!session) throw new Error('Booking session not found')
+            // The business (its Stripe account and fee tier) must be the session's own.
+            if (session.businessId !== businessId) throw new Error('Booking session not found')
 
             const clientEmail = (session.clientInfo as any)?.email as string | undefined
 
@@ -87,7 +93,7 @@ export const createCheckout = async (
                     if ((existing.amount === price && !cardUpdate) || !unpaid) return existing
                     return await stripe.paymentIntents.update(
                         existing.id,
-                        { ...cardUpdate, amount: price, application_fee_amount: calculateApplicationFee(price) },
+                        { ...cardUpdate, amount: price, application_fee_amount: calculateApplicationFee(price, tier) },
                         { stripeAccount: business.stripeAccountId }
                     )
                 }
@@ -107,7 +113,7 @@ export const createCheckout = async (
                     ...cardOnFileParams(card).metadata,
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price),
+                application_fee_amount: calculateApplicationFee(price, tier),
             }, {
                 stripeAccount: business.stripeAccountId,
             })
@@ -128,6 +134,7 @@ export const createCheckout = async (
 
         const appointment = await Appointment.fetchById(supabase, appointmentId)
         if (!appointment || Array.isArray(appointment)) throw new Error('Appointment not found')
+        if (appointment.businessId !== businessId) throw new Error('Appointment not found')
 
         if (checkoutType === CheckoutType.DEPOSIT) {
             const { data: row, error } = await supabase
@@ -178,7 +185,7 @@ export const createCheckout = async (
                     ...cardOnFileParams(card).metadata,
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price),
+                application_fee_amount: calculateApplicationFee(price, tier),
             }, {
                 stripeAccount: business.stripeAccountId,
             })
@@ -222,7 +229,7 @@ export const createCheckout = async (
                 if (next) {
                     return await stripe.paymentIntents.update(
                         existing.id,
-                        { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, next.tipCents) },
+                        { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, tier, next.tipCents) },
                         { stripeAccount: business.stripeAccountId }
                     )
                 }
@@ -244,7 +251,7 @@ export const createCheckout = async (
                     [TIP_METADATA_KEY]: '0',
                 },
                 payment_method_configuration: business.paymentMethodConfigId,
-                application_fee_amount: calculateApplicationFee(price),
+                application_fee_amount: calculateApplicationFee(price, tier),
             }, {
                 stripeAccount: business.stripeAccountId,
             })

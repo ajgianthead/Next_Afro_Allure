@@ -2,7 +2,7 @@
 
 import './dmBooking.css'
 import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans'
-import { PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { FREE_FEE_COPY, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
 import Image from 'next/image'
@@ -439,8 +439,8 @@ function WhatYouGet() {
               color: 'rgba(250,247,242,.75)', margin: '0 0 28px',
             }}>
               Start on the free Starter plan, or try Growth free for {TRIAL_DAYS} days, monthly
-              ({dollars(GROWTH_MONTHLY_CENTS)}/mo) or yearly ({dollars(GROWTH_YEARLY_CENTS)}/yr). One {PLATFORM_FEE_LABEL} fee
-              per payment, with card processing included. No fee on tips or cash.
+              ({dollars(GROWTH_MONTHLY_CENTS)}/mo) or yearly ({dollars(GROWTH_YEARLY_CENTS)}/yr). Starter costs {FREE_FEE_COPY};
+              Growth pays standard card processing only ({STRIPE_PROCESSING_LABEL}), with no platform fee.
             </p>
 
 

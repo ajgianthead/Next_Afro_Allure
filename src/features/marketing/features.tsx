@@ -9,11 +9,11 @@ import type { SlotName } from './media'
 import {
     dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, SMS_MONTHLY_CENTS, SMS_MONTHLY_TEXTS, STARTER_LIMITS, TRIAL_DAYS,
 } from '../billing/plans'
-import { INSTANT_PAYOUT_FEE_LABEL, PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { FREE_FEE_LABEL, INSTANT_PAYOUT_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
 const GROWTH_PRICE = `${dollars(GROWTH_MONTHLY_CENTS)}/mo or ${dollars(GROWTH_YEARLY_CENTS)}/yr`
 const ON_GROWTH = `part of Growth (${GROWTH_PRICE}). Try it free for ${TRIAL_DAYS} days, monthly or yearly`
-const FEE = `AfroAllure takes ${PLATFORM_FEE_LABEL} per card payment on every plan, with card processing included. There's no fee on tips or on cash.`
+const FEE = `On Starter (free), each booking payment costs ${FREE_FEE_LABEL}. On Growth (${dollars(GROWTH_MONTHLY_CENTS)}/mo), you pay standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. There's no AfroAllure fee on tips or on cash.`
 
 const shot = (slot: SlotName, frame: 'laptop' | 'phone', description: string): Visual =>
     ({ slot, widget: { kind: 'placeholder', media: 'screenshot', frame, description } })
@@ -418,7 +418,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         slug: 'payments',
         kind: 'feature',
         metaTitle: 'Accepting Payments: Deposits, Pay Links, Tips & Payouts | AfroAllure',
-        metaDescription: `Deposits at booking, a pay-and-tip link sent 15 minutes before the appointment ends, QR codes, cash tracking and fast payouts. ${PLATFORM_FEE_LABEL} per payment, nothing on tips.`,
+        metaDescription: `Deposits at booking, a pay-and-tip link sent 15 minutes before the appointment ends, QR codes, cash tracking and fast payouts. No platform fee on Growth.`,
         eyebrow: 'Accepting Payments',
         heroTitle: <>Get paid without<br /><em>chasing anyone.</em></>,
         heroBody: 'Deposits, payment links, tips and payouts in one place. When an appointment is wrapping up, your client already has a link to pay.',
@@ -462,8 +462,8 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             },
         ],
         facts: [
-            [PLATFORM_FEE_LABEL, 'per payment, card processing included'],
-            ['0%', 'on tips and cash'],
+            ['0%', 'platform fee on Growth: card processing only'],
+            ['$0', 'AfroAllure fee on tips and cash'],
             ['Instant', 'payouts when you need them'],
         ],
         steps: {
@@ -476,7 +476,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ],
         },
         benefitsTitle: 'Everything about getting paid',
-        benefitsIntro: 'One fee per payment, with card processing included, and nothing on tips.',
+        benefitsIntro: 'On Growth you pay only standard card processing, and AfroAllure never takes a cut of tips.',
         benefits: [
             { title: 'Deposits', body: 'Collected at booking, so the time is protected.' },
             { title: 'Automatic pay links', body: 'Sent by text and email near the end of every appointment.' },

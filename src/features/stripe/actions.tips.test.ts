@@ -113,9 +113,22 @@ describe('setBalanceTip', () => {
         expect(update.opts).toEqual({ stripeAccount: 'acct_1' })
     })
 
-    it('takes no platform fee on the tip (3.9% + 30¢ on the balance only)', async () => {
+    it('Free tier: 3.9% + 30¢ on the balance only, nothing on the tip', async () => {
         await setBalanceTip('a1', 2000)
         // 3.9% of the $80 balance = $3.12, plus 30¢.
+        expect(intents.pi_bal.application_fee_amount).toBe(342)
+    })
+
+    it('Pro tier: only Stripe processing (2.9% + 30¢) on the whole charge, at cost', async () => {
+        seed({ biz: { plan_type: 'GROWTH', subscription_status: 'active' } })
+        await setBalanceTip('a1', 2000)
+        // 2.9% of $100 = $2.90, plus 30¢.
+        expect(intents.pi_bal.application_fee_amount).toBe(320)
+    })
+
+    it('a Growth plan without a live subscription pays the Free tier fee', async () => {
+        seed({ biz: { plan_type: 'GROWTH', subscription_status: 'past_due' } })
+        await setBalanceTip('a1', 2000)
         expect(intents.pi_bal.application_fee_amount).toBe(342)
     })
 

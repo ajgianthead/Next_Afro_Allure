@@ -70,7 +70,7 @@ export default function NewSubscription({ businessData }: EmailTemplate) {
                                     <strong style={{ color: '#1A1818' }}>Custom drag-and-drop website builder</strong> — design a fully branded booking site that feels like you.
                                 </Text>
                                 <Text style={FEATURE_STYLE}>
-                                    <strong style={{ color: '#1A1818' }}>Multiple payment options</strong> — accept credit/debit cards, Apple Pay, Google Pay, Cash App, and more. (One simple per-payment fee with card processing included, and never a fee on tips.)
+                                    <strong style={{ color: '#1A1818' }}>Multiple payment options</strong> — accept credit/debit cards, Apple Pay, Google Pay, Cash App, and more. (No AfroAllure platform fee on Growth — only standard card processing, 2.9% + $0.30.)
                                 </Text>
                                 <Text style={FEATURE_STYLE}>
                                     <strong style={{ color: '#1A1818' }}>Automated email reminders</strong> — reduce no-shows and keep clients informed automatically.

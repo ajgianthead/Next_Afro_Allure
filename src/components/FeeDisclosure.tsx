@@ -1,7 +1,7 @@
 import {
     dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS, YEARLY_SAVINGS_PERCENT,
 } from '@/features/billing/plans'
-import { INSTANT_PAYOUT_FEE_LABEL, PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { FREE_FEE_COPY, INSTANT_PAYOUT_FEE_LABEL, PRO_FEE_COPY } from '@/lib/fees'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -20,10 +20,9 @@ export function FeeDisclosure({ signup = false }: { signup?: boolean }) {
             style={{ backgroundColor: '#FAF7F2', border: '1px solid #E8E2D6' }}
         >
             <Row label="Growth" value={`${dollars(GROWTH_MONTHLY_CENTS)}/mo or ${dollars(GROWTH_YEARLY_CENTS)}/yr (save ${YEARLY_SAVINGS_PERCENT}%)`} />
-            <Row label="Starter" value="Free" />
-            <Row label="AfroAllure fee (every plan)" value={`${PLATFORM_FEE_LABEL} per card payment`} />
-            <Row label="Card processing" value="Included" />
-            <Row label="Tips and cash payments" value="No fee" />
+            <Row label="Starter (free)" value={FREE_FEE_COPY} />
+            <Row label={`Growth (${dollars(GROWTH_MONTHLY_CENTS)}/mo)`} value={PRO_FEE_COPY} />
+            <Row label="Tips and cash payments" value="No AfroAllure fee" />
             <Row label="Payouts to your bank" value="Free (about 2 business days)" />
             <Row label="Instant payouts (optional)" value={INSTANT_PAYOUT_FEE_LABEL} />
             {signup && (
@@ -37,8 +36,8 @@ export function FeeDisclosure({ signup = false }: { signup?: boolean }) {
             )}
             <p className="text-xs mt-1" style={{ color: '#6F6863' }}>
                 {signup && `Every account starts on the free Starter plan. Upgrade to Growth whenever you like and try it free for ${TRIAL_DAYS} days, no card needed. `}
-                The fee only applies to card payments you collect from clients (never on tips) and comes out of your
-                payout, not charged to you separately. Cash payments have no fees.
+                Fees only apply to card payments you collect from clients and come out of your payout, not charged to
+                you separately. Cash payments have no fees.
             </p>
         </div>
     )

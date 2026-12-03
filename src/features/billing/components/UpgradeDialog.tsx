@@ -9,6 +9,7 @@ import {
     dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS, YEARLY_FREE_MONTHS,
     YEARLY_SAVINGS_CENTS, YEARLY_SAVINGS_PERCENT, yearlyPerMonth, type BillingInterval,
 } from '../plans'
+import { PRO_FEE_COPY } from '@/lib/fees'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const RED = '#FC6161'
@@ -17,6 +18,7 @@ const MUTED = '#6F6863'
 const LINE = '#E8E2D6'
 
 const GROWTH_INCLUDES = [
+    PRO_FEE_COPY,
     'Unlimited bookings and availability schedules',
     'Analytics, including clients due for a visit',
     'Client referral program',
@@ -95,7 +97,7 @@ export function UpgradeDialog({ open, onOpenChange, hadTrial }: {
                     <DialogTitle style={{ fontFamily: SERIF, color: INK, fontSize: '1.2rem' }}>Upgrade to Growth</DialogTitle>
                     <DialogDescription style={{ color: MUTED }}>
                         {hadTrial
-                            ? 'Everything AfroAllure does, for one simple price.'
+                            ? 'Everything AfroAllure does, with no platform fee on your payments.'
                             : `Try everything free for ${TRIAL_DAYS} days. No card needed to start.`}
                     </DialogDescription>
                 </DialogHeader>

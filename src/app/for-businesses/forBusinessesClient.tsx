@@ -14,7 +14,7 @@ import {
     dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, STARTER_LIMITS, TRIAL_DAYS, YEARLY_FREE_MONTHS,
     YEARLY_FULL_PRICE_CENTS, YEARLY_SAVINGS_CENTS, YEARLY_SAVINGS_PERCENT, yearlyPerMonth, type BillingInterval,
 } from '@/features/billing/plans';
-import { calculateApplicationFee, INSTANT_PAYOUT_FEE_LABEL, PLATFORM_FEE_LABEL } from '@/lib/fees';
+import { calculateApplicationFee, FREE_FEE_COPY, INSTANT_PAYOUT_FEE_LABEL, PRO_FEE_COPY } from '@/lib/fees';
 import { slotMedia, type SlotName } from '@/features/marketing/media';
 import { RealMedia } from '@/features/marketing/components/VisualSlot';
 import { MediaPlaceholder } from '@/features/marketing/components/MediaPlaceholder';
@@ -429,17 +429,18 @@ function Pricing() {
         'Every website layout and animation',
         'No-show & late fees on a saved card',
         'SMS Reminders add-on available',
-        `${PLATFORM_FEE_LABEL} per payment, card processing included`,
+        PRO_FEE_COPY,
     ];
     const starter = [
         `${STARTER_LIMITS.bookingsPerMonth} bookings a month`,
         `${STARTER_LIMITS.availabilitySchedules} availability schedule`,
         'Online booking, deposits & card payments',
         'Website builder',
-        `${PLATFORM_FEE_LABEL} per payment, card processing included`,
+        FREE_FEE_COPY,
     ];
-    // A worked example for the fee line under the cards.
-    const exampleFee = calculateApplicationFee(18000, 3000)
+    // A worked example for the fee line under the cards: $150 + $30 tip.
+    const keepFree = 18000 - calculateApplicationFee(18000, 'FREE', 3000)
+    const keepPro = 18000 - calculateApplicationFee(18000, 'PRO', 3000)
 
     const Check = ({ dark }: { dark?: boolean }) => (
         <span style={{
@@ -467,8 +468,8 @@ function Pricing() {
                         Simple pricing. <em style={{ fontStyle: 'italic' }}>No surprises.</em>
                     </h2>
                     <p style={{ fontFamily: SANS, fontSize: 16, lineHeight: 1.5, color: MUTED, margin: 0 }}>
-                        Try Growth free for {TRIAL_DAYS} days, monthly or yearly. One {PLATFORM_FEE_LABEL} fee per payment:
-                        no separate card processing fee, and nothing on tips or cash.
+                        Try Growth free for {TRIAL_DAYS} days, monthly or yearly. On Growth you pay standard card processing
+                        only, with no platform fee. No AfroAllure fee on tips or cash, on any plan.
                     </p>
                 </div>
 
@@ -580,7 +581,7 @@ function Pricing() {
                             <span style={{ fontFamily: SANS, fontSize: 14, color: MUTED, fontWeight: 500 }}>/month</span>
                         </div>
                         <div style={{ fontFamily: SANS, fontSize: 13, color: MUTED, marginTop: 8 }}>
-                            Free forever · {PLATFORM_FEE_LABEL} per payment
+                            Free forever · {FREE_FEE_COPY}
                         </div>
 
                         <a href="/register" style={{
@@ -608,7 +609,8 @@ function Pricing() {
                 </div>
 
                 <p style={{ fontFamily: SANS, fontSize: 14, color: INK, lineHeight: 1.6, textAlign: 'center', maxWidth: 640, margin: '32px auto 0' }}>
-                    On a $150 appointment with a $30 tip, you keep <strong>{dollars(18000 - exampleFee)}</strong>. AfroAllure&apos;s fee is {dollars(exampleFee)}, and the tip is all yours.
+                    On a $150 appointment with a $30 tip, you keep <strong>{dollars(keepPro)}</strong> on Growth
+                    and <strong>{dollars(keepFree)}</strong> on Starter.
                 </p>
                 <p style={{ fontFamily: SANS, fontSize: 13, color: MUTED, lineHeight: 1.6, textAlign: 'center', maxWidth: 640, margin: '12px auto 0' }}>
                     <strong style={{ color: INK }}>Payouts on every plan:</strong> standard payouts to your bank are free and usually arrive in 2 business days.

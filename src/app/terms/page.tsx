@@ -46,12 +46,16 @@ export default function TermsOfServicePage() {
 
                 <Section title="3. Platform Fee on Bookings">
                     <p>
-                        On every plan, AfroAllure charges a platform fee of 3.9% of the payment amount plus $0.30 on each payment
-                        processed through the platform via Stripe Connect, including deposits, balance payments, payment links
-                        and no-show fees. The platform fee includes card processing; you are not charged a separate card
-                        processing fee. AfroAllure does not charge a platform fee on the tip portion of a payment. The platform
-                        fee is deducted from the payout to your connected Stripe account. Payments you collect in cash outside
-                        the platform, including payments you mark as paid in cash, have no fees.
+                        Fees apply to each payment processed through the platform via Stripe Connect, including deposits,
+                        balance payments, payment links and no-show fees, and depend on your plan at the time of the payment.
+                        On the free Starter plan, AfroAllure charges a platform fee of 3.9% of the payment amount plus $0.30,
+                        which includes card processing; there is no separate card processing fee, and no platform fee on the
+                        tip portion of a payment. On the Growth plan, AfroAllure charges no platform fee: you pay only
+                        Stripe&rsquo;s standard card processing fee (2.9% of the payment amount plus $0.30, including any tip),
+                        passed through at cost with no markup. Growth pricing applies only while your Growth subscription is
+                        active or in its trial; otherwise Starter pricing applies. Fees are deducted from the payout to your
+                        connected Stripe account. Payments you collect in cash outside the platform, including payments you
+                        mark as paid in cash, have no fees.
                     </p>
                     <p>
                         Standard payouts to your bank are free. Instant payouts are optional: each one costs 1.75% of the amount

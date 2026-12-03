@@ -4,10 +4,10 @@
 
 import type { MarketingPageContent } from './content'
 import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '../billing/plans'
-import { PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { FREE_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
 const GROWTH_PRICE = `${dollars(GROWTH_MONTHLY_CENTS)}/mo or ${dollars(GROWTH_YEARLY_CENTS)}/yr`
-const COST_FAQ: [string, string] = ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`]
+const COST_FAQ: [string, string] = ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`]
 
 export type BeautySlug = 'nails' | 'lashes' | 'brows' | 'makeup'
 

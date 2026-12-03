@@ -39,9 +39,10 @@ export default function RefundPolicyPage() {
 
                 <Section title="3. Booking Transaction Fees">
                     <p>
-                        The AfroAllure platform fee taken from booking payments (3.9% of the payment amount plus $0.30, which
-                        includes card processing) is non-refundable once a payment has been processed, regardless of whether the
-                        underlying appointment is later cancelled or refunded by you to your client.
+                        The fees taken from booking payments (on Starter, the 3.9% + $0.30 platform fee; on Growth, the card
+                        processing fee of 2.9% + $0.30 passed through at cost) are non-refundable once a payment has been
+                        processed, regardless of whether the underlying appointment is later cancelled or refunded by you to
+                        your client. Stripe does not return its processing fee on refunds.
                     </p>
                 </Section>
 

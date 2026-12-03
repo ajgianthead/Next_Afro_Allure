@@ -3,8 +3,9 @@
 //
 // A tip rides on the same PaymentIntent as the balance: the PaymentIntent's
 // amount is balance + tip, and the tip is recorded in its metadata
-// (`tip_cents`) by the server. AfroAllure takes no fee on tips and pays
-// Stripe's processing on the tip itself (see calculateApplicationFee).
+// (`tip_cents`) by the server. AfroAllure takes no platform fee on tips. On
+// Growth, Stripe's processing on the whole charge (tip included) is passed
+// through at cost; on Starter, AfroAllure pays it (see calculateApplicationFee).
 
 import { remainingBalance } from '@/features/services/pricing'
 

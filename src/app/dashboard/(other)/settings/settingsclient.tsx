@@ -21,6 +21,7 @@ import {
     YEARLY_FULL_PRICE_CENTS, YEARLY_SAVINGS_CENTS, YEARLY_SAVINGS_PERCENT,
 } from '@/features/billing/plans'
 import { validateBusinessAddress, normalizeBusinessAddress } from '@/lib/businessAddress'
+import { FREE_FEE_COPY } from '@/lib/fees'
 import { saveAccountSettings, cancelSubscription, reactivateSubscription, createBillingPortalSession } from './actions'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
@@ -582,8 +583,9 @@ function SubscriptionSection({
                     <StatusBadge label="Free" color="neutral" />
                 </div>
                 <p className="text-xs" style={{ color: '#6F6863' }}>
-                    Free, with up to {STARTER_LIMITS.bookingsPerMonth} bookings a month.
-                    Growth unlocks unlimited bookings, reminders, analytics, loyalty, referrals and more —{' '}
+                    Free, with {FREE_FEE_COPY} and up to {STARTER_LIMITS.bookingsPerMonth} bookings a month.
+                    Growth has no platform fee (card processing only) and unlocks unlimited bookings, reminders, analytics,
+                    loyalty, referrals and more —{' '}
                     {dollars(GROWTH_MONTHLY_CENTS)}/mo, or {dollars(GROWTH_YEARLY_CENTS)}/yr (save {YEARLY_SAVINGS_PERCENT}%).
                 </p>
                 <div>

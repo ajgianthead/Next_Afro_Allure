@@ -4,7 +4,7 @@ import { FinancialSummary } from '../actions'
 import { ActualPlatformFees } from '../stripeActions'
 import { fmt } from '../analytics-client'
 import { InfoTooltip } from './InfoTooltip'
-import { PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { FREE_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -49,11 +49,11 @@ interface Props {
     platformFees: ActualPlatformFees
 }
 
-// Everything taken from a business's payouts is AfroAllure's platform fee
-// (3.9% + 30¢ per payment, card processing included), a Stripe application
-// fee, so the real total comes straight from Stripe (platformFees). Nothing
-// else is subtracted. Tips and cash payments have no fees.
-const FEES_TIP = `AfroAllure's ${PLATFORM_FEE_LABEL} fee on payments clients made online, with card processing included. Actual amounts from Stripe. Tips and cash payments have no fees.`
+// Everything taken from a business's payouts is a Stripe application fee:
+// 3.9% + 30¢ per payment on Starter, or card processing at cost on Growth.
+// So the real total comes straight from Stripe (platformFees). Nothing else
+// is subtracted. Cash payments have no fees.
+const FEES_TIP = `Fees on payments clients made online: ${FREE_FEE_LABEL} per booking on Starter, or standard card processing only (${STRIPE_PROCESSING_LABEL}) on Growth. Actual amounts from Stripe. Cash payments have no fees.`
 
 export function FinancialSummarySection({ financial, platformFees }: Props) {
     const netThisYear = Math.max(0, financial.total_earned_this_year - platformFees.thisYear)

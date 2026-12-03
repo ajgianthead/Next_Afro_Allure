@@ -5,7 +5,7 @@
 // shows what the product actually does; the wording of the texts comes from
 // the real SMS templates.
 
-import { calculatePlatformFee, PLATFORM_FEE_LABEL } from '@/lib/fees'
+import { calculateApplicationFee, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 import { useEffect, useState } from 'react'
 import './widgets.css'
 import { smsTemplates } from '@/lib/sms/templates'
@@ -292,18 +292,18 @@ function useCountUp(target: number, run: boolean): number {
 }
 
 export function Payout({ amountCents }: { amountCents: number }) {
-    const fee = calculatePlatformFee(amountCents)
+    const fee = calculateApplicationFee(amountCents, 'PRO')
     const keep = amountCents - fee
     const step = useCycle(3, 2200, 2)
     const shown = useCountUp(keep, step === 2)
     return (
         <Card style={{ width: '100%', maxWidth: 400, margin: '0 auto', padding: 24 }}>
             <div className="aa-w">
-                <div style={{ fontSize: 11, color: MUTED, textTransform: 'uppercase', letterSpacing: '.12em', fontWeight: 600 }}>One appointment</div>
+                <div style={{ fontSize: 11, color: MUTED, textTransform: 'uppercase', letterSpacing: '.12em', fontWeight: 600 }}>One appointment on Growth</div>
                 {[
                     ['Client pays', money(amountCents), INK],
-                    [`AfroAllure fee (${PLATFORM_FEE_LABEL})`, `-${money(fee)}`, MUTED],
-                    ['Card processing', 'Included', 'var(--acc)'],
+                    [`Card processing (${STRIPE_PROCESSING_LABEL})`, `-${money(fee)}`, MUTED],
+                    ['AfroAllure fee', '$0', 'var(--acc)'],
                 ].map(([k, v, c], i) => (
                     <div key={k} className={step >= Math.min(i, 1) ? 'aa-w-in' : ''} style={{
                         display: 'flex', justifyContent: 'space-between', fontSize: 14, padding: '11px 0', borderBottom: `1px solid ${LINE}`,
