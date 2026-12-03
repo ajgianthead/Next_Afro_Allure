@@ -4,9 +4,10 @@
 
 import type { MarketingPageContent } from './content'
 import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '../billing/plans'
+import { PLATFORM_FEE_LABEL } from '@/lib/fees'
 
 const GROWTH_PRICE = `${dollars(GROWTH_MONTHLY_CENTS)}/mo or ${dollars(GROWTH_YEARLY_CENTS)}/yr`
-const COST_FAQ: [string, string] = ['What does it cost?', `Growth is ${GROWTH_PRICE} with no fee on your payments. Starter is free and takes 1% per card payment. Every account starts free on Starter, and you can try Growth free for ${TRIAL_DAYS} days when you upgrade, no card needed.`]
+const COST_FAQ: [string, string] = ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`]
 
 export type BeautySlug = 'nails' | 'lashes' | 'brows' | 'makeup'
 
@@ -171,7 +172,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Do I need deposits for a no-show fee?', 'Yes. The card is saved when they pay the deposit, which is what lets you charge the fee later.'],
             COST_FAQ,
         ],
-        related: ['/features/no-show-protection', '/features/reminders', '/for/brows'],
+        related: ['/features/scheduling', '/features/reminders', '/for/brows'],
     },
 
     brows: {
@@ -242,7 +243,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Can clients add a lash lift to their brow appointment?', 'Yes. Make it a priced add-on with its own time, chosen while booking.'],
             COST_FAQ,
         ],
-        related: ['/features/reminders', '/features/no-show-protection', '/for/lashes'],
+        related: ['/features/reminders', '/features/scheduling', '/for/lashes'],
     },
 
     makeup: {
@@ -329,6 +330,6 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Can I charge for lateness?', 'Yes. Set a flat or percentage late fee and a grace period. If someone runs late, add it to their balance from the appointment.'],
             COST_FAQ,
         ],
-        related: ['/features/no-show-protection', '/features/payments', '/for/brows'],
+        related: ['/features/scheduling', '/features/payments', '/for/brows'],
     },
 }

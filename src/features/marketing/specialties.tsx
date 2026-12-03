@@ -4,6 +4,7 @@
 import type { MarketingPageContent } from './content'
 import { BEAUTY, type BeautySlug } from './beauty'
 import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, TRIAL_DAYS } from '../billing/plans'
+import { PLATFORM_FEE_LABEL } from '@/lib/fees'
 
 const GROWTH_PRICE = `${dollars(GROWTH_MONTHLY_CENTS)}/mo or ${dollars(GROWTH_YEARLY_CENTS)}/yr`
 
@@ -100,9 +101,9 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['What if a client wants me to buy the hair?', 'Set hair to optional with a price. Clients tick it when they book and it\'s added to their total. Or set it to "client brings" with a note of exactly what to buy.'],
             ['How do deposits work?', 'Choose a flat amount or a percentage. Clients pay it by card to book, and it comes off the final balance if you choose. If you add a no-show fee, the card is saved so you can charge it if they don\'t come.'],
             ['Can clients book on Instagram?', 'Put your booking link in your bio and stories. Clients book on your own site at yourname.afroallure.co, with your colors and photos.'],
-            ['What does it cost?', `Growth is ${GROWTH_PRICE} with no fee on your payments. Starter is free and takes 1% per card payment. Every account starts free on Starter, and you can try Growth free for ${TRIAL_DAYS} days when you upgrade, no card needed.`],
+            ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`],
         ],
-        related: ['/features/smart-pricing', '/features/no-show-protection', '/switch/styleseat'],
+        related: ['/features/smart-pricing', '/features/scheduling', '/features/client-management'],
     },
 
     locticians: {
@@ -185,10 +186,10 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['How do rebook reminders work?', 'On each service, set how often it should be redone. AfroAllure checks every day and emails clients who are due and haven\'t booked yet, with a link straight to your booking page.'],
             ['Can I price interlocking differently from palm rolling?', 'Yes. Make them separate services, each with its own length or size pricing and time.'],
             ['Can clients choose add-ons like repairs?', 'Yes. Add-ons have their own price and time, and clients pick them while booking.'],
-            ['Can I bring my current clients?', 'Yes. Import a CSV from StyleSeat, GlossGenius, Acuity or a spreadsheet. Nobody gets a message when you import.'],
-            ['What does it cost?', `Growth is ${GROWTH_PRICE} with no fee on your payments. Starter is free and takes 1% per card payment. Every account starts free on Starter, and you can try Growth free for ${TRIAL_DAYS} days when you upgrade, no card needed.`],
+            ['Can I bring my current clients?', 'Yes. Import a CSV from your old booking app or a spreadsheet. Nobody gets a message when you import.'],
+            ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/smart-pricing', '/switch/glossgenius'],
+        related: ['/features/reminders', '/features/smart-pricing', '/features/loyalty'],
     },
 
     'natural-hair': {
@@ -269,9 +270,9 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['How does the waitlist work?', 'Clients join it from your booking page and choose the dates they want. When an appointment is cancelled, everyone on the waitlist whose dates fit that opening gets an email straight away.'],
             ['Do clients get reminders?', 'Yes: email reminders 24 hours and 1 hour before, which you can turn on or off. Growth businesses can add SMS reminders too.'],
             ['Can I take cash?', 'Yes. Mark an appointment paid in cash and there\'s no fee. Card payments go through Stripe.'],
-            ['What does it cost?', `Growth is ${GROWTH_PRICE} with no fee on your payments. Starter is free and takes 1% per card payment. Every account starts free on Starter, and you can try Growth free for ${TRIAL_DAYS} days when you upgrade, no card needed.`],
+            ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/payments', '/switch/acuity'],
+        related: ['/features/reminders', '/features/payments', '/features/analytics'],
     },
 
     'wigs-and-installs': {
@@ -300,7 +301,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             {
                 eyebrow: 'Getting paid', title: 'Checkout before they reach the door.',
                 body: 'Near the end of the install, the client gets a link to pay the balance. On Growth, AfroAllure takes nothing from it.',
-                bullets: ['Pay links by email, and by text with SMS', 'Stripe processing at cost', 'Cash recorded with no fee'],
+                bullets: ['Pay links by email, and by text with SMS', 'Card processing included in one fee', 'Cash recorded with no fee'],
                 visual: { slot: 'row-2', widget: { kind: 'payout', amountCents: 25000 } },
             },
         ],
@@ -350,9 +351,9 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I include hair in the price?', 'Yes. Set hair to included, or optional for an extra charge clients can choose.'],
             ['How do no-show fees work?', 'When you turn them on, the card used for the deposit is saved and the fee is shown to the client before they pay. If they don\'t come, you charge it from the appointment in one tap. Nothing is charged automatically.'],
             ['Can I charge for lateness?', 'Yes. Set a flat or percentage late fee and a grace period, shown to clients when they book. If someone runs late, add it to their balance from the appointment.'],
-            ['What does it cost?', `Growth is ${GROWTH_PRICE} with no fee on your payments. Starter is free and takes 1% per card payment. Every account starts free on Starter, and you can try Growth free for ${TRIAL_DAYS} days when you upgrade, no card needed.`],
+            ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Both pay ${PLATFORM_FEE_LABEL} per card payment, with card processing included and nothing on tips or cash.`],
         ],
-        related: ['/features/no-show-protection', '/features/payments', '/switch/styleseat'],
+        related: ['/features/scheduling', '/features/payments', '/features/client-management'],
     },
 }
 

@@ -5,8 +5,9 @@ import '../../../app/for-businesses/forBusinesses.css'
 import './marketing.css'
 import { TRIAL_DAYS } from '../../billing/plans'
 import type { MarketingPageContent, Row, SampleMenu, Section, Visual } from '../content'
-import { FEATURE_LINKS, SPECIALTY_LINKS, SWITCH_LINKS } from '../menu'
+import { FEATURE_LINKS, SPECIALTY_LINKS } from '../menu'
 import { MarketingNav } from './MarketingNav'
+import { SiteShowcase } from './SiteShowcase'
 import { StylistShowcase } from './StylistShowcase'
 import { VisualSlot } from './VisualSlot'
 
@@ -22,7 +23,7 @@ const SANS = "'Inter', system-ui, sans-serif"
 const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 const ACC = 'var(--acc)'
 
-const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS, ...SWITCH_LINKS]
+const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS]
 
 type Ctx = { c: MarketingPageContent; isLoggedIn: boolean; menu?: SampleMenu }
 
@@ -72,7 +73,7 @@ function Hero({ c, isLoggedIn, menu }: Ctx) {
             </Cta>
             {!isLoggedIn && (
                 <p style={{ fontFamily: SANS, fontSize: 13, color: dark ? 'rgba(250,247,242,.6)' : MUTED, margin: '16px 0 0' }}>
-                    No credit card · No percentage fee on Growth
+                    No credit card · Try Growth free for {TRIAL_DAYS} days
                 </p>
             )}
         </div>
@@ -108,7 +109,8 @@ function Pains({ c, style }: { c: MarketingPageContent; style: 'cards' | 'number
         return (
             <section className="aa-section" style={{ background: WARM, padding: '100px 56px' }}>
                 <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-                    <Eyebrow>{c.painsTitle}</Eyebrow>
+                    <Eyebrow>The problem</Eyebrow>
+                    <H2>{c.painsTitle}</H2>
                     {c.pains.map((p, i) => (
                         <div key={p.title} className="aa-mkt-numbered" style={{ borderTop: `1px solid ${LINE}`, padding: '28px 0' }}>
                             <span style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 1, color: ACC }}>0{i + 1}</span>
@@ -125,7 +127,8 @@ function Pains({ c, style }: { c: MarketingPageContent; style: 'cards' | 'number
             <section className="aa-section" style={{ background: '#fff', padding: '100px 56px', borderBottom: `1px solid ${LINE}` }}>
                 <div style={{ maxWidth: 1100, margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: 44 }}>
-                        <Eyebrow>{c.painsTitle}</Eyebrow>
+                        <Eyebrow>The problem</Eyebrow>
+                        <H2>{c.painsTitle}</H2>
                     </div>
                     <div className="aa-mkt-grid3">
                         {c.pains.map((p, i) => (
@@ -146,7 +149,8 @@ function Pains({ c, style }: { c: MarketingPageContent; style: 'cards' | 'number
     return (
         <section className="aa-section" style={{ background: WARM, padding: '100px 56px' }}>
             <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-                <Eyebrow>{c.painsTitle}</Eyebrow>
+                <Eyebrow>The problem</Eyebrow>
+                <div style={{ marginBottom: 36 }}><H2>{c.painsTitle}</H2></div>
                 <div className="aa-mkt-grid3">
                     {c.pains.map(p => (
                         <div key={p.title} style={{ borderTop: `2px solid ${INK}`, paddingTop: 20 }}>
@@ -190,6 +194,12 @@ function FeatureRow({ c, row, flip, menu }: { c: MarketingPageContent; row: Row;
 function Rows({ c, menu }: { c: MarketingPageContent; menu?: SampleMenu }) {
     return (
         <section className="aa-section" style={{ background: '#fff', padding: '110px 56px', borderTop: `1px solid ${LINE}` }}>
+            {c.solutionTitle && (
+                <div style={{ maxWidth: 760, margin: '0 auto 80px', textAlign: 'center' }}>
+                    <Eyebrow>The solution</Eyebrow>
+                    <H2>{c.solutionTitle}</H2>
+                </div>
+            )}
             <div style={{ maxWidth: 1180, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 110 }}>
                 {c.rows.map((row, i) => <FeatureRow key={row.title} c={c} row={row} flip={i % 2 === 1} menu={menu} />)}
             </div>
@@ -441,7 +451,7 @@ function FinalCta({ c, isLoggedIn }: Ctx) {
                 <h2 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(32px, 4.4vw, 56px)', letterSpacing: '-.02em', margin: '0 0 14px' }}>
                     Your clients, your brand,<br />your booking site.
                 </h2>
-                <p style={{ fontFamily: SANS, fontSize: 16, color: 'rgba(250,247,242,.7)', margin: '0 0 30px' }}>Start free. Try Growth free for {TRIAL_DAYS} days when you upgrade, no card needed.</p>
+                <p style={{ fontFamily: SANS, fontSize: 16, color: 'rgba(250,247,242,.7)', margin: '0 0 30px' }}>Start free. Try Growth free for {TRIAL_DAYS} days, monthly or yearly, no card needed.</p>
                 <Cta href={isLoggedIn ? '/dashboard' : '/register'}>{isLoggedIn ? 'Go to your dashboard' : 'Start free'}</Cta>
             </div>
             {related.length > 0 && (
@@ -465,6 +475,7 @@ function SectionView({ s, ctx }: { s: Section; ctx: Ctx }) {
         case 'demo': return <Demo c={c} s={s} menu={menu} />
         case 'facts': return <Facts c={c} />
         case 'showcase': return <StylistShowcase slug={c.slug} eyebrow={c.kind === 'specialty' ? 'Real work' : 'From the community'} />
+        case 'gallery': return <SiteShowcase eyebrow={s.eyebrow} title={s.title} body={s.body} />
     }
 }
 

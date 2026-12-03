@@ -351,7 +351,7 @@ export const ClientsTable = ({
                             onClick={() => setOpenImport(true)}
                         >
                             <FileUp size={14} className="mr-1.5" />
-                            Import from StyleSeat, GlossGenius or Acuity
+                            Import clients (CSV)
                         </Button>
                     </div>
                 )}

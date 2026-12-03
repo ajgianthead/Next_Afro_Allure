@@ -1,10 +1,11 @@
 // One visual on a marketing page: real media from SLOT_MEDIA when it has been
-// added for this page and slot, otherwise the built-in animated demo.
+// added for this page and slot, otherwise its placeholder or animated demo.
 import Image from 'next/image'
 import type { SampleMenu, Visual } from '../content'
 import { slotMedia, type MarketingPageSlug, type SlotMedia } from '../media'
 import { LaptopFrame, PhoneFrame } from '../widgets/frames'
 import { WidgetView } from '../widgets/Widgets'
+import { MediaPlaceholder } from './MediaPlaceholder'
 
 function MediaBody({ m }: { m: SlotMedia }) {
     if (m.kind === 'image') return <Image src={m.src} alt={m.alt} fill sizes="(max-width: 720px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
@@ -20,7 +21,7 @@ function MediaBody({ m }: { m: SlotMedia }) {
     )
 }
 
-function RealMedia({ m }: { m: SlotMedia }) {
+export function RealMedia({ m }: { m: SlotMedia }) {
     const caption = m.credit && (
         <figcaption style={{ fontFamily: "'Inter', system-ui, sans-serif", fontSize: 12, color: '#6F6863', textAlign: 'center', marginTop: 10 }}>
             {m.credit.name}{m.credit.instagram && <> · <a href={`https://instagram.com/${m.credit.instagram}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>@{m.credit.instagram}</a></>}
@@ -44,5 +45,8 @@ function RealMedia({ m }: { m: SlotMedia }) {
 
 export function VisualSlot({ slug, visual, menu }: { slug: MarketingPageSlug; visual: Visual; menu?: SampleMenu }) {
     const m = slotMedia(slug, visual.slot)
-    return m ? <RealMedia m={m} /> : <WidgetView widget={visual.widget} menu={menu} />
+    if (m) return <RealMedia m={m} />
+    const w = visual.widget
+    if (w.kind === 'placeholder') return <MediaPlaceholder media={w.media} frame={w.frame} description={w.description} slotKey={`${slug}:${visual.slot}`} />
+    return <WidgetView widget={w} menu={menu} />
 }
