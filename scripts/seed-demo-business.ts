@@ -103,6 +103,8 @@ interface ClientDef {
     cash?: boolean
     referredBy?: string
     banned?: boolean
+    /** Booked once, on a day earlier this month. */
+    thisMonth?: boolean
 }
 
 const CLIENTS: ClientDef[] = [
@@ -151,6 +153,13 @@ const CLIENTS: ClientDef[] = [
     { first: 'Ayanna', last: 'Hughes', service: 'silk', visits: 0, every: 0, lastAgo: 0 },
     { first: 'Tamara', last: 'Glover', service: 'retwist', visits: 0, every: 0, lastAgo: 0 },
     { first: 'Bianca', last: 'Rhodes', service: 'stitch', visits: 0, every: 0, lastAgo: 0 },
+    // New clients who came in earlier this month, so the month so far is busy.
+    ...([
+        ['Brielle', 'Dawson', 'knotless'], ['Chanel', 'Ellis', 'silk'], ['Dominique', 'Frazier', 'stitch'], ['Essence', 'Gaines', 'retwist'],
+        ['Faith', 'Holloway', 'silk'], ['Gia', 'Ingram', 'box'], ['Halle', 'Jennings', 'silk'], ['India', 'Knox', 'stitch'],
+        ['Jordan', 'Lyons', 'boho'], ['Kenya', 'Mack', 'retwist'], ['Leah', 'Nash', 'silk'], ['Morgan', 'Oakes', 'stitch'],
+        ['Naomi', 'Parks', 'knotless'], ['Paris', 'Quinn', 'silk'], ['Raven', 'Sims', 'retwist'], ['Sierra', 'Tate', 'silk'],
+    ] as const).map(([first, last, service]): ClientDef => ({ first, last, service, visits: 0, every: 0, lastAgo: 0, thisMonth: true })),
 ]
 
 const REVIEWS = [
@@ -178,22 +187,29 @@ const workday = (d: DateTime) => d.weekday >= 2 && d.weekday <= 6 && !HOLIDAYS.i
 /** Busy minutes per day (non-cancelled appointments can't overlap). */
 const busy = new Map<string, [number, number][]>()
 
+/** Reserves the first free slot on `day` itself, or returns null when it's full or closed. */
+function slotOn(day: DateTime, minutes: number, preferred: number): DateTime | null {
+    const d = day.startOf('day')
+    if (!workday(d)) return null
+    const taken = busy.get(d.toISODate()!) ?? []
+    // Long braid days start at opening and may run past closing.
+    const latest = Math.max(OPEN, closeOf(d) - minutes)
+    const starts: number[] = []
+    for (let s = Math.min(preferred, latest); s <= latest; s += 30) starts.push(s)
+    for (let s = OPEN; s < Math.min(preferred, latest); s += 30) starts.push(s)
+    const start = starts.find(s => !taken.some(([a, b]) => s < b && a < s + minutes))
+    if (start === undefined) return null
+    taken.push([start, start + minutes])
+    busy.set(d.toISODate()!, taken)
+    return d.plus({ minutes: start })
+}
+
 /** The first free slot on or near `day`, moving a day at a time when it's full. */
 function slot(day: DateTime, minutes: number, preferred: number, forward = true): DateTime {
     let d = day.startOf('day')
     for (let tries = 0; tries < 60; tries++, d = d.plus({ days: forward ? 1 : -1 })) {
-        if (!workday(d)) continue
-        const taken = busy.get(d.toISODate()!) ?? []
-        // Long braid days start at opening and may run past closing.
-        const latest = Math.max(OPEN, closeOf(d) - minutes)
-        const starts: number[] = []
-        for (let s = Math.min(preferred, latest); s <= latest; s += 30) starts.push(s)
-        for (let s = OPEN; s < Math.min(preferred, latest); s += 30) starts.push(s)
-        const start = starts.find(s => !taken.some(([a, b]) => s < b && a < s + minutes))
-        if (start === undefined) continue
-        taken.push([start, start + minutes])
-        busy.set(d.toISODate()!, taken)
-        return d.plus({ minutes: start })
+        const when = slotOn(d, minutes, preferred)
+        if (when) return when
     }
     throw new Error(`No free slot near ${day.toISODate()}`)
 }
@@ -423,6 +439,48 @@ async function seed_(b: string) {
         appts.push({ client: c, index, key: c.service, quote: q_, when: today.plus({ minutes: start }), status: 'CONFIRMED', paid: 'deposit' })
     }
 
+    // This month so far: fill the open days with new clients, so the dashboard's
+    // "vs last month" (this month to date against all of last month) is up.
+    const pastDays: DateTime[] = []
+    for (let d = now.startOf('month'); d < now.startOf('day'); d = d.plus({ days: 1 })) if (workday(d)) pastDays.push(d)
+    let cursor = 0
+    for (const [index, c] of CLIENTS.entries()) {
+        if (!c.thisMonth || !pastDays.length) continue
+        const q_ = quote(c.service)
+        for (let t = 0; t < pastDays.length; t++) {
+            const when = slotOn(pastDays[(cursor + t) % pastDays.length], q_.minutes, prefer(c.service))
+            if (!when) continue
+            appts.push({ client: c, index, key: c.service, quote: q_, when, status: 'COMPLETED', paid: 'full', cash: rand() < 0.25 })
+            cursor = (cursor + t + 1) % pastDays.length
+            break
+        }
+    }
+
+    // Then keep last month a little lower than this month so far, by leaving out
+    // some of last month's visits from long-time regulars (never a client's latest visit).
+    const monthOf = (d: DateTime) => d.toUTC().toFormat('yyyy-MM')
+    const thisMonth = monthOf(now), lastMonth = monthOf(now.minus({ months: 1 }))
+    const revenueIn = (m: string) => appts.filter(a => a.status === 'COMPLETED' && monthOf(a.when) === m).reduce((s, a) => s + a.quote.price, 0)
+    const latest = new Map<string, number>()
+    for (const a of appts) if (a.status === 'COMPLETED') latest.set(a.client.first, Math.max(latest.get(a.client.first) ?? 0, a.when.toMillis()))
+    const target = revenueIn(thisMonth) * 0.85
+    const droppable = appts.filter(a => a.status === 'COMPLETED' && monthOf(a.when) === lastMonth && !a.referral
+        && a.client.visits >= 3 && latest.get(a.client.first) !== a.when.toMillis())
+    while (revenueIn(lastMonth) > target && droppable.length) {
+        appts.splice(appts.indexOf(droppable.shift()!), 1)
+    }
+    const up = revenueIn(lastMonth) ? Math.round((revenueIn(thisMonth) / revenueIn(lastMonth) - 1) * 100) : 0
+    console.log(`Revenue: this month so far $${revenueIn(thisMonth) / 100}, last month $${revenueIn(lastMonth) / 100} (${up >= 0 ? '+' : ''}${up}%).`)
+    if (up < 0) console.warn('This month is still behind last month: it is early in the month. Run the script again in a few days.')
+
+    // First-time clients this month who didn't fit (early in the month) aren't kept.
+    for (const c of CLIENTS) {
+        if (!c.thisMonth || appts.some(a => a.client === c)) continue
+        await q('delete from business_clients where business = $1 and client = $2', [b, clientIds.get(c.first)])
+        await q('delete from client_users where client_id = $1', [clientIds.get(c.first)])
+        clientIds.delete(c.first)
+    }
+
     appts.sort((x, y) => x.when.toMillis() - y.when.toMillis())
 
     const policyFor = (a: Appt) => (a.status === 'PENDING' ? null : policyId)
@@ -495,7 +553,7 @@ async function seed_(b: string) {
         (select count(*) from loyalty_rewards where business_id = $1) loyalty_rewards,
         (select count(*) from referrals where business_id = $1) referrals,
         (select count(*) from referral_rewards where business_id = $1 and status = 'available') referral_rewards_available`, [b])).rows[0]
-    console.log(`Seeded ${CLIENTS.length} clients, ${SERVICES.length} services, ${count} appointments.`, stats)
+    console.log(`Seeded ${clientIds.size} clients, ${SERVICES.length} services, ${count} appointments.`, stats)
 }
 
 main().catch(async err => {
