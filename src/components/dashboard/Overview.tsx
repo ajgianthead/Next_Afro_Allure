@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { DateTime } from 'luxon'
-import { bookingUrl } from '@/lib/bookingUrl'
+import { bookingUrl, bookingUrlLabel, isDemoBusiness } from '@/lib/bookingUrl'
 import { TrendingDown, TrendingUp, Copy, Check, Plus, CreditCard, AlertCircle, X, ChevronRight } from 'lucide-react'
 
 import { PostgrestSingleResponse } from '@supabase/supabase-js'
@@ -72,6 +72,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
   )
   const pendingAppointments = weekAppointments.filter(a => a.status === 'PENDING')
   const bookingLink = bookingUrl(businessData.url_name)
+  const demo = isDemoBusiness(businessData.email)
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -90,7 +91,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
       )}
 
       <Greeting businessData={businessData} />
-      <BookingLinkBar url={bookingLink} />
+      <BookingLinkBar url={bookingLink} label={demo ? bookingUrlLabel(businessData.url_name, '', businessData.email) : null} />
       <QuickActions />
       <BookingLimitBanner monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
       <StatRow dashboardAnalytics={dashboardAnalytics} growth={growth} />
@@ -117,7 +118,8 @@ function Greeting({ businessData }: { businessData: Business }) {
   )
 }
 
-function BookingLinkBar({ url }: { url: string }) {
+/** `label` (demo business only) shows the live-style address and links to the real one. */
+function BookingLinkBar({ url, label }: { url: string; label: string | null }) {
   const [copied, setCopied] = useState(false)
   const copy = () => {
     navigator.clipboard.writeText(url)
@@ -126,7 +128,9 @@ function BookingLinkBar({ url }: { url: string }) {
   }
   return (
     <div data-tour="dashboard-booking-link" className="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm" style={{ borderColor: BRAND.sand, backgroundColor: BRAND.cream }}>
-      <span className="flex-1 truncate" style={{ color: BRAND.warm }}>{url}</span>
+      {label
+        ? <a href={url} target="_blank" rel="noreferrer" className="flex-1 truncate hover:underline" style={{ color: BRAND.warm }}>{label}</a>
+        : <span className="flex-1 truncate" style={{ color: BRAND.warm }}>{url}</span>}
       <button
         onClick={copy}
         className="flex items-center gap-1 shrink-0 text-xs font-medium px-2 py-1 rounded-lg transition-colors"

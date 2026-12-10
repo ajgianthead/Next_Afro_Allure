@@ -17,6 +17,23 @@ export function bookingUrl(urlName: string, path: string = ''): string {
     return `${protocol}://${urlName}.${root}${suffix}`
 }
 
+/** The demo business used for marketing screenshots (scripts/seed-demo-business.ts). */
+export const DEMO_BUSINESS_EMAIL = 'kayla.demo@afroallure.co'
+
+export const isDemoBusiness = (email: string | null | undefined) => email?.toLowerCase() === DEMO_BUSINESS_EMAIL
+
+/**
+ * The booking link as the dashboard shows it, without "https://". This is the real
+ * link, except for the demo business: it always reads as its live subdomain
+ * (braidsbykayla.afroallure.co), so captures taken on a preview deployment show
+ * the address a business really gets. Links and copy buttons keep bookingUrl().
+ */
+export function bookingUrlLabel(urlName: string, path: string = '', email?: string | null): string {
+    if (!isDemoBusiness(email)) return bookingUrl(urlName, path).replace(/^https?:\/\//, '')
+    const suffix = path && !path.startsWith('/') ? `/${path}` : path
+    return `${urlName}.afroallure.co${suffix}`
+}
+
 /** Host shown in the dashboard's URL editor ("afroallure.co" or "beta.afroallure.co/business"). */
 export function bookingUrlDisplayParts(): { prefix: string; suffix: string } {
     const root = process.env.NEXT_PUBLIC_BOOKING_ROOT_DOMAIN

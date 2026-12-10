@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import WaitlistClient from '@/features/waitlist/components/WaitlistClient'
 import { getWaitlist } from '@/features/waitlist/server/actions'
-import { bookingUrl } from '@/lib/bookingUrl'
+import { bookingUrlLabel } from '@/lib/bookingUrl'
 import { fetchBusinessUser, fetchUser } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +28,7 @@ export default async function Page() {
         <WaitlistClient
             enabled={res.enabled}
             entries={res.entries}
-            bookingLink={bookingUrl(business.url_name, '/book').replace(/^https?:\/\//, '')}
+            bookingLink={bookingUrlLabel(business.url_name, '/book', business.email)}
         />
     )
 }

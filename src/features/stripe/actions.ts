@@ -6,6 +6,7 @@ import { calculateApplicationFee } from "@/lib/fees"
 import { getFeeTier } from "@/lib/businessPlan"
 import { remainingBalance } from "@/features/services/pricing"
 import { requireOwnStripeAccount } from "@/lib/auth/requireOwnStripeAccount"
+import { appOrigin } from "@/lib/appOrigin"
 import { canPayBalance } from "@/features/stripe/balance"
 import { balanceIntentAmount, canEditTip, tipBaseCents, tipFromMetadata, TIP_METADATA_KEY, validateTip } from "@/features/stripe/tips"
 import Stripe from "stripe"
@@ -167,7 +168,7 @@ export const setBalanceTip = async (appointmentID: string, tipCents: number): Pr
 
 export const createAccountLinkAction = async (accountId: string) => {
     await requireOwnStripeAccount(accountId)
-    const base = process.env.NEXT_PUBLIC_BASE_URL
+    const base = await appOrigin()
 
     const accountLink = await stripe.accountLinks.create({
         account: accountId,
