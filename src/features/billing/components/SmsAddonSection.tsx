@@ -75,7 +75,7 @@ export function SmsAddonSection({ onUpgrade }: { onUpgrade: () => void }) {
                 ) : status.enabled ? (
                     <>
                         <p className="text-xs" style={{ color: MUTED }}>
-                            <strong style={{ color: INK }}>On</strong> · {price} · {SMS_MONTHLY_TEXTS} texts a month. Texts go to clients who agree when they book.
+                            <strong style={{ color: INK }}>On</strong> · {status.included ? 'Included with your plan' : price} · {SMS_MONTHLY_TEXTS} texts a month. Texts go to clients who agree when they book.
                         </p>
                         <div>
                             <div className="flex justify-between text-xs mb-1" style={{ color: MUTED }}>
@@ -112,7 +112,7 @@ export function SmsAddonSection({ onUpgrade }: { onUpgrade: () => void }) {
                                 {busy === 'save' && <Loader2 size={13} className="animate-spin mr-1.5" />}
                                 Save
                             </Button>
-                            {confirmRemove ? (
+                            {status.included ? null : confirmRemove ? (
                                 <>
                                     <Button onClick={handleRemove} disabled={!!busy} variant="outline" className="rounded-xl px-4" style={{ fontSize: '13px', color: '#FC6161' }}>
                                         {busy === 'remove' && <Loader2 size={13} className="animate-spin mr-1.5" />}

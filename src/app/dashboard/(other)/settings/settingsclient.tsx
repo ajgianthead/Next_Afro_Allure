@@ -21,7 +21,8 @@ import {
     YEARLY_FULL_PRICE_CENTS, YEARLY_SAVINGS_CENTS, YEARLY_SAVINGS_PERCENT,
 } from '@/features/billing/plans'
 import { validateBusinessAddress, normalizeBusinessAddress } from '@/lib/businessAddress'
-import { FREE_FEE_COPY } from '@/lib/fees'
+import { FREE_FEE_COPY, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
+import { isLifetime } from '@/features/billing/lifetime'
 import { saveAccountSettings, cancelSubscription, reactivateSubscription, createBillingPortalSession } from './actions'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
@@ -573,6 +574,22 @@ function SubscriptionSection({
 
     const { openUpgrade } = useUpgrade()
     const handleUpgrade = () => openUpgrade()
+
+    // Lifetime (invite-only): Growth with no subscription to manage.
+    if (isLifetime((business as any).subscription_status)) {
+        return (
+            <Section title="Current Plan" last>
+                <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold" style={{ color: '#1A1818' }}>Growth</span>
+                    <StatusBadge label="Lifetime access" color="green" />
+                </div>
+                <p className="text-xs" style={{ color: '#6F6863' }}>
+                    Everything in Growth, including new features as they launch, with nothing to pay for the plan.
+                    You pay only standard card processing ({STRIPE_PROCESSING_LABEL}) on payments, and the instant payout fee when you choose an instant payout.
+                </p>
+            </Section>
+        )
+    }
 
     // Starter / cancelled
     if (!subscription || subscription.status === 'canceled' || subscription.status === 'incomplete_expired') {

@@ -31,7 +31,8 @@ export async function createAdFunnelUser(
     const supabase = await createClient()
 
     try {
-        await BusinessUser.create(supabase, trimmedEmail, tempPassword, trimmedName)
+        const created = await BusinessUser.create(supabase, trimmedEmail, tempPassword, trimmedName)
+        await createAdminClient().from('business_users').update({ account_source: 'dm_ad' } as any).eq('business_id', created.id)
     } catch (err: any) {
         return { error: err.message ?? 'Could not create your account. Please try again.' }
     }

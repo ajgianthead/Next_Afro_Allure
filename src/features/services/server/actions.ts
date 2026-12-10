@@ -1,8 +1,13 @@
 'use server'
 
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { parsePrep, parseStyleOptions } from '@/features/services/pricing'
 import { createClient } from '@/app/utils/supabase/server'
 import { ServiceData, AddonData } from '../types'
+
+/** The caller's database client when one is passed from server code (the admin setting up a business), else the signed-in user's. */
+const clientOr = async (db?: SupabaseClient): Promise<Awaited<ReturnType<typeof createClient>>> =>
+    db && typeof (db as any).from === 'function' ? (db as any) : await createClient()
 
 // ── Image actions ─────────────────────────────────────────────────────────────
 
@@ -47,9 +52,10 @@ function styleFields(serviceData: ServiceData) {
 
 export const createServiceAction = async (
     businessId: string,
-    serviceData: ServiceData
+    serviceData: ServiceData,
+    db?: SupabaseClient
 ) => {
-    const supabase = await createClient()
+    const supabase = await clientOr(db)
     const { data, error } = await supabase
         .from('services')
         .insert({
@@ -74,9 +80,10 @@ export const createServiceAction = async (
 
 export const updateServiceAction = async (
     businessId: string,
-    serviceData: ServiceData
+    serviceData: ServiceData,
+    db?: SupabaseClient
 ) => {
-    const supabase = await createClient()
+    const supabase = await clientOr(db)
     const { data, error } = await supabase
         .from('services')
         .update({
@@ -99,8 +106,8 @@ export const updateServiceAction = async (
     return data
 }
 
-export const deleteServiceAction = async (businessId: string, serviceId: string) => {
-    const supabase = await createClient()
+export const deleteServiceAction = async (businessId: string, serviceId: string, db?: SupabaseClient) => {
+    const supabase = await clientOr(db)
 
     // Keep businesses from deleting their last remaining service — enforced
     // client-side too, but that can be bypassed by a stale tab or a direct call.

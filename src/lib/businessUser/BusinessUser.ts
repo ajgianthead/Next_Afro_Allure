@@ -271,6 +271,81 @@ export class BusinessUser {
         } catch (error: any) {
             throw Error(error.message ?? error)
         }
+    }
+
+    /**
+     * An account the admin sets up for a stylist (done-for-you setup). Same
+     * defaults as sign-up, but no password: the owner chooses one, and accepts
+     * the terms, when they open their invite. Returns the new business id.
+     */
+    static async createForOwner(input: {
+        email: string
+        name: string
+        /** Booking link name; made from the business name when empty. */
+        urlName?: string
+        timezone: string
+        address: { line_1: string; line_2: string; city: string; state: string; zip_code: string; no_address: boolean }
+        consentNote: string
+    }): Promise<string> {
+        const db = createAdminClient()
+        if (await this.emailInUse(input.email, db)) throw Error('An account with this email already exists.')
+        if (await this.businessNameExists(input.name, db)) throw Error('A business with this name already exists.')
+
+        let urlName: string
+        if (input.urlName) {
+            const problem = validateSlug(input.urlName)
+            if (problem) throw Error(problem)
+            const { data: taken } = await db.from('business_users').select('business_id').eq('url_name', input.urlName).limit(1)
+            if (taken && taken.length > 0) throw Error('That booking link is taken.')
+            urlName = input.urlName
+        } else {
+            urlName = await this.uniqueUrlName(input.name, db)
+        }
+
+        // A password nobody knows; the owner sets their own from the invite.
+        const { data: created, error: authError } = await db.auth.admin.createUser({
+            email: input.email,
+            password: crypto.randomUUID() + crypto.randomUUID(),
+            email_confirm: true,
+            user_metadata: { account_type: 'business', needs_password_setup: true, signup_source: 'admin' },
+        })
+        if (authError || !created.user) throw Error(authError?.message ?? 'Could not create the login.')
+
+        try {
+            const account = await createStripeAccount()
+            const customer = await createStripeCustomer(input.email)
+            const { data: row, error } = await db.from('business_users').insert({
+                business_name: input.name,
+                user_id: created.user.id,
+                email: input.email,
+                stripe_acc_id: account.id,
+                stripe_customer_id: customer.id,
+                default_availability: '',
+                url_name: urlName,
+                is_onboarded: true,
+                account_source: 'admin',
+                consent_note: input.consentNote,
+                // An address entered by the admin counts as the owner's location step.
+                tours_completed: input.address.no_address ? {} : { welcome_location: true },
+                account_settings: {
+                    timezone: input.timezone,
+                    app_reminders: { email_1: false, email_24: true },
+                    notifications: { email: true, email_1: false, email_24: true },
+                    business_address: input.address,
+                },
+            } as any).select('business_id').single()
+            if (error || !row) throw Error(error?.message ?? 'Could not save the business.')
+
+            const availability = await Availability.createDefault(db, row.business_id)
+            await Service.createDefault(db, row.business_id, Array.isArray(availability) ? availability[0].id : availability.id)
+            const policy = await BusinessPolicy.createDefault(db, row.business_id)
+            await db.from('business_users').update({ booking_policies: policy.id }).eq('business_id', row.business_id)
+            return row.business_id
+        } catch (error: any) {
+            // Don't leave a login behind with no business, or the email can't be used again.
+            await db.auth.admin.deleteUser(created.user.id).catch(() => {})
+            throw Error(error?.message ?? String(error))
+        }
 
     }
     static async fetch(supabase: SupabaseClient<Database>, businessId: string) {

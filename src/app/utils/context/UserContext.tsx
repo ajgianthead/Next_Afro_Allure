@@ -20,21 +20,26 @@ export function UserWrapper({ children }: { children: React.ReactNode }) {
         client_id: undefined
     });
     useEffect(() => {
-        const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+        const { data } = supabase.auth.onAuthStateChange((event, session) => {
             if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
                 if (session?.user.user_metadata.account_type === 'business') {
-                    let { data, error } = await supabase.from('business_users').select("business_id").eq("user_id", session?.user.id)
-                    if (error) {
-                        console.error(error)
-                    }
-                    if (data?.length) {
-                        setUser({
-                            user_id: session?.user.id,
-                            role: session?.user.user_metadata.account_type,
-                            business_id: data[0].business_id,
-                            client_id: undefined
-                        })
-                    }
+                    // Not awaited inside the callback: Supabase holds its auth lock
+                    // while callbacks run, so a query here deadlocks every later
+                    // auth call on the page (updateUser on /set-password hung).
+                    setTimeout(async () => {
+                        const { data, error } = await supabase.from('business_users').select("business_id").eq("user_id", session.user.id)
+                        if (error) {
+                            console.error(error)
+                        }
+                        if (data?.length) {
+                            setUser({
+                                user_id: session.user.id,
+                                role: session.user.user_metadata.account_type,
+                                business_id: data[0].business_id,
+                                client_id: undefined
+                            })
+                        }
+                    }, 0)
                 }
                 // Clients don't sign in (client_users has no login), so only
                 // business accounts are looked up here.

@@ -1,0 +1,242 @@
+'use server'
+
+// Done-for-you setup: the admin creates accounts for stylists, invites them to
+// claim it, and sets their plan. Server actions are public endpoints, so every
+// one checks adminUser() itself and records what it did in the admin history.
+
+import { revalidatePath } from 'next/cache'
+import { Resend } from 'resend'
+import { createAdminClient } from '@/app/utils/supabase/admin'
+import { adminUser } from '@/lib/auth/requireFounder'
+import { appOrigin } from '@/lib/appOrigin'
+import { bookingUrl } from '@/lib/bookingUrl'
+import { resolveTimezone } from '@/lib/timezone'
+import { BusinessUser } from '@/lib/businessUser/BusinessUser'
+import { stripe } from '@/lib/stripe/stripeClient'
+import { turnOffGrowthPaymentMethods } from '@/lib/stripe/growthPaymentMethods'
+import { planChoiceProblem, planFields, type AdminPlanChoice } from '../plans'
+import { logAdminAction } from './audit'
+import AccountInviteEmail from '../../../../emails/account-invite'
+
+const FROM = 'AfroAllure <noreply@reminder.afroallure.co>'
+const NOT_ALLOWED = { ok: false as const, error: 'Not allowed.' }
+
+type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string; code?: string }
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export interface NewBusinessInput {
+    email: string
+    businessName: string
+    urlName: string
+    timezone: string
+    address: { line_1: string; line_2: string; city: string; state: string; zip_code: string }
+    consentNote: string
+    plan: AdminPlanChoice
+}
+
+export async function createBusinessAccountAction(input: NewBusinessInput): Promise<Result<{ businessId: string }>> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+
+    const email = input.email.trim().toLowerCase()
+    const name = input.businessName.trim()
+    if (!EMAIL.test(email)) return { ok: false, error: 'Enter the owner\'s email address.' }
+    if (!name) return { ok: false, error: 'Enter the business name.' }
+    if (!input.consentNote.trim()) return { ok: false, error: 'Note how the owner agreed, for example "Instagram DM, Dec 9".' }
+    const planProblem = planChoiceProblem(input.plan)
+    if (planProblem) return { ok: false, error: planProblem }
+
+    const a = input.address
+    const hasAddress = !!(a.line_1.trim() && a.city.trim() && a.state.trim())
+
+    let businessId: string
+    try {
+        businessId = await BusinessUser.createForOwner({
+            email,
+            name,
+            urlName: input.urlName.trim().toLowerCase() || undefined,
+            timezone: resolveTimezone(input.timezone),
+            address: {
+                line_1: a.line_1.trim(), line_2: a.line_2.trim(), city: a.city.trim(), state: a.state.trim().toUpperCase(),
+                zip_code: a.zip_code.trim(), no_address: !hasAddress,
+            },
+            consentNote: input.consentNote.trim(),
+        })
+    } catch (err: any) {
+        return { ok: false, error: err?.message ?? 'Could not create the account.' }
+    }
+
+    const { error } = await createAdminClient().from('business_users').update(planFields(input.plan) as any).eq('business_id', businessId)
+    if (error) return { ok: false, error: `Account created, but the plan wasn't saved: ${error.message}` }
+
+    await logAdminAction(admin.email, businessId, 'created_account', { email, plan: input.plan.kind, consent: input.consentNote.trim() })
+    revalidatePath('/admin', 'layout')
+    return { ok: true, data: { businessId } }
+}
+
+/** Emails the owner a link to set their password (works for 24 hours). Can be sent again. */
+export async function sendInviteAction(businessId: string): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const db = createAdminClient()
+    const { data: biz } = await db
+        .from('business_users')
+        .select('business_name, email, url_name, published_site, claimed_at, invite_count')
+        .eq('business_id', businessId)
+        .single() as any
+    if (!biz) return { ok: false, error: 'Business not found.' }
+    if (biz.claimed_at) return { ok: false, error: 'They already set their password. If they forgot it, they can use "Forgot password?" on the sign-in page.' }
+
+    const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'recovery', email: biz.email })
+    const hashed = link?.properties?.hashed_token
+    if (linkError || !hashed) return { ok: false, error: linkError?.message ?? 'Could not make the password link.' }
+
+    const origin = await appOrigin()
+    const setPasswordUrl = `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=recovery&next=/set-password`
+    const site = biz.published_site ? bookingUrl(biz.url_name) : null
+    const siteUrl = site && site.startsWith('/') ? `${origin}${site}` : site
+
+    try {
+        const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+            from: FROM,
+            to: biz.email,
+            subject: `${biz.business_name} is set up on AfroAllure`,
+            react: AccountInviteEmail({ businessName: biz.business_name, setPasswordUrl, siteUrl }),
+        })
+        if (error) return { ok: false, error: `The email didn't send: ${error.message}` }
+    } catch (err: any) {
+        return { ok: false, error: `The email didn't send: ${err?.message ?? err}` }
+    }
+
+    await db.from('business_users').update({ invited_at: new Date().toISOString(), invite_count: (biz.invite_count ?? 0) + 1 } as any).eq('business_id', businessId)
+    await logAdminAction(admin.email, businessId, 'sent_invite', { to: biz.email })
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}
+
+/**
+ * Puts a business on Starter, free Growth until a date, or lifetime access.
+ * A business paying for Growth through Stripe can only be moved to lifetime,
+ * and only with `cancelSubscription` (their subscription is cancelled now,
+ * with no further charges).
+ */
+export async function setPlanAction(businessId: string, choice: AdminPlanChoice, cancelSubscription = false): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const problem = planChoiceProblem(choice)
+    if (problem) return { ok: false, error: problem }
+
+    const db = createAdminClient()
+    const { data: biz } = await db
+        .from('business_users')
+        .select('stripe_customer_id, stripe_acc_id, payment_method_config_id, subscription_status')
+        .eq('business_id', businessId)
+        .single() as any
+    if (!biz) return { ok: false, error: 'Business not found.' }
+
+    const subs = biz.stripe_customer_id
+        ? (await stripe.subscriptions.list({ customer: biz.stripe_customer_id, status: 'all', limit: 10 })).data
+            .filter(s => ['active', 'trialing', 'past_due', 'paused', 'unpaid'].includes(s.status))
+        : []
+    if (subs.length > 0) {
+        if (choice.kind !== 'lifetime') {
+            return { ok: false, error: 'They have a Growth subscription in Stripe. They can cancel it in Settings; it moves them to Starter when it ends.' }
+        }
+        if (!cancelSubscription) {
+            return { ok: false, code: 'has_subscription', error: 'They pay for Growth now. Lifetime access cancels that subscription today, with no further charges.' }
+        }
+    }
+
+    // Saved before cancelling, so the cancellation webhook sees a lifetime account and leaves it alone.
+    const { error } = await db.from('business_users').update(planFields(choice) as any).eq('business_id', businessId)
+    if (error) return { ok: false, error: error.message }
+
+    for (const sub of subs) {
+        try {
+            await stripe.subscriptions.cancel(sub.id, { prorate: false })
+        } catch (err: any) {
+            return { ok: false, error: `Lifetime access is on, but Stripe didn't cancel subscription ${sub.id}: ${err?.message}. Cancel it in Stripe.` }
+        }
+    }
+    if (choice.kind === 'starter') {
+        // Wallets (Apple Pay and others) are a Growth feature.
+        await turnOffGrowthPaymentMethods(biz.stripe_acc_id, biz.payment_method_config_id)
+    }
+
+    await logAdminAction(admin.email, businessId, 'set_plan', {
+        plan: choice.kind,
+        ...(choice.kind === 'growth_free' ? { until: choice.until } : {}),
+        ...(choice.kind === 'lifetime' ? { reason: choice.reason.trim(), cancelled_subscriptions: subs.map(s => s.id) } : {}),
+        from: biz.subscription_status ?? 'starter',
+    })
+    revalidatePath('/admin', 'layout')
+    return { ok: true, data: undefined }
+}
+
+export interface DepositSetting {
+    enabled: boolean
+    type: 'flat' | 'percent'
+    /** Dollars for flat, percent for percent. */
+    value: number
+}
+
+/** The business's deposit setting, for the admin's setup panel. */
+export async function getDepositAction(businessId: string): Promise<Result<DepositSetting>> {
+    if (!(await adminUser())) return NOT_ALLOWED
+    const policy = await activePolicy(businessId)
+    const d = (policy?.deposit ?? {}) as any
+    return { ok: true, data: { enabled: !!d.enabled, type: d.settings?.type === 'flat' ? 'flat' : 'percent', value: Number(d.settings?.value) || (d.settings?.type === 'flat' ? 25 : 20) } }
+}
+
+/**
+ * Sets the deposit clients pay when they book. Like Booking Settings, it saves
+ * a new policy row (appointments keep the one they were booked under) and
+ * carries every other rule over. The deposit always comes off the total.
+ */
+export async function saveDepositAction(businessId: string, deposit: DepositSetting): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    if (deposit.enabled) {
+        if (!Number.isFinite(deposit.value) || deposit.value <= 0) return { ok: false, error: 'Enter the deposit amount.' }
+        if (deposit.type === 'percent' && deposit.value > 100) return { ok: false, error: 'A percentage deposit can be at most 100%.' }
+    }
+    const db = createAdminClient()
+    const current = await activePolicy(businessId)
+    const { id: _id, created_at: _c, updated_at: _u, ...carried } = (current ?? {}) as any
+    const { data: inserted, error } = await db.from('business_policies').insert({
+        late_fee: { enabled: false },
+        no_show: { enabled: false, level: 'strict' },
+        ...carried,
+        business: businessId,
+        deposit: { enabled: deposit.enabled, settings: { type: deposit.type, value: deposit.type === 'flat' ? Math.round(deposit.value * 100) / 100 : Math.round(deposit.value), subtraction: true } },
+    }).select('id').single()
+    if (error || !inserted) return { ok: false, error: error?.message ?? 'Could not save the deposit.' }
+    await db.from('business_users').update({ booking_policies: inserted.id }).eq('business_id', businessId)
+    await logAdminAction(admin.email, businessId, 'setup_deposit', { deposit })
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}
+
+async function activePolicy(businessId: string) {
+    const db = createAdminClient()
+    const { data: biz } = await db.from('business_users').select('booking_policies').eq('business_id', businessId).single()
+    if (biz?.booking_policies) {
+        const { data } = await db.from('business_policies').select('*').eq('id', biz.booking_policies).eq('business', businessId).maybeSingle()
+        if (data) return data
+    }
+    const { data } = await db.from('business_policies').select('*').eq('business', businessId).order('created_at', { ascending: false }).limit(1)
+    return data?.[0] ?? null
+}
+
+export async function saveAdminNotesAction(businessId: string, notes: string): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const { error } = await createAdminClient()
+        .from('business_users')
+        .update({ admin_notes: notes.slice(0, 5000) } as any)
+        .eq('business_id', businessId)
+    if (error) return { ok: false, error: error.message }
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}

@@ -1,8 +1,13 @@
 'use server'
 
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { effectivePlanType } from '@/lib/beta'
 import { createClient } from "@/app/utils/supabase/server"
 import { createAdminClient } from "@/app/utils/supabase/admin"
+
+/** The caller's database client when one is passed from server code (the admin setting up a business), else the signed-in user's. */
+const clientOr = async (db?: SupabaseClient): Promise<Awaited<ReturnType<typeof createClient>>> =>
+    db && typeof (db as any).from === 'function' ? (db as any) : await createClient()
 
 
 export const checkAvailabilityToServices = async (availabilityId: string) => {
@@ -33,8 +38,8 @@ export const getAvailabilitiesAction = async (businessId: string) => {
     }
 }
 
-export const createAvailabilityAction = async (businessId: string, availabilityData: any) => {
-    const supabase = await createClient()
+export const createAvailabilityAction = async (businessId: string, availabilityData: any, db?: SupabaseClient) => {
+    const supabase = await clientOr(db)
 
     const [{ data: planData }, { count }] = await Promise.all([
         supabase.from('business_users').select('plan_type').eq('business_id', businessId).single(),
@@ -58,9 +63,10 @@ export const updateAvailabilityAction = async (
     businessId: string,
     availability: any,
     id: string,
-    defaultAvailability: string
+    defaultAvailability: string,
+    db?: SupabaseClient
 ) => {
-    const supabase = await createClient()
+    const supabase = await clientOr(db)
     const { data: old, error: fetchError } = await supabase
         .from('availabilities')
         .select('id, business_users(default_availability)')
@@ -88,8 +94,8 @@ export const updateAvailabilityAction = async (
     return data
 }
 
-export const deleteAvailabilityAction = async (businessId: string, availabilityId: string) => {
-    const supabase = await createClient()
+export const deleteAvailabilityAction = async (businessId: string, availabilityId: string, db?: SupabaseClient) => {
+    const supabase = await clientOr(db)
 
     const { data: attached, error: serviceError } = await supabase
         .from('services')

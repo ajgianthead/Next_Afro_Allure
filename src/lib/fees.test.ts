@@ -8,6 +8,8 @@ describe('fee tiers', () => {
         expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: 'active' })).toBe('PRO')
         expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: 'trialing' })).toBe('PRO')
         expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: 'complimentary' })).toBe('PRO')
+        expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: 'lifetime' })).toBe('PRO')
+        expect(feeTierFor({ plan_type: 'STARTER', subscription_status: 'lifetime' })).toBe('FREE')
         expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: 'past_due' })).toBe('FREE')
         expect(feeTierFor({ plan_type: 'GROWTH', subscription_status: null })).toBe('FREE')
         expect(feeTierFor({ plan_type: 'STARTER', subscription_status: 'active' })).toBe('FREE')

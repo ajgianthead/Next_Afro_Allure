@@ -12,6 +12,7 @@ import FounderNotification from "../../../../../emails/FounderNotification";
 import { hasLiveSubscription } from "@/features/billing/server/trial";
 import { syncSmsEnabled } from "@/features/billing/server/sms";
 import { turnOffGrowthPaymentMethods } from "@/lib/stripe/growthPaymentMethods";
+import { isLifetime } from "@/features/billing/lifetime";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = 'AfroAllure <noreply@reminder.afroallure.co>';
@@ -73,6 +74,11 @@ export async function POST(request: NextRequest) {
     const subscription = event.data.object as Stripe.Subscription;
     const customerId = subscription.customer.toString();
 
+    // Lifetime accounts have no subscription to follow. Ignoring these events
+    // keeps the one cancelled when lifetime was granted from moving them to
+    // Starter, emailing "cancelled" or switching off SMS.
+    if (await isLifetimeCustomer(customerId)) return webhookAck();
+
     try {
         switch (event.type) {
             case 'customer.subscription.created':
@@ -107,6 +113,15 @@ export async function POST(request: NextRequest) {
     }
 
     return webhookAck();
+}
+
+async function isLifetimeCustomer(customerId: string): Promise<boolean> {
+    const { data } = await createAdminClient()
+        .from('business_users')
+        .select('subscription_status')
+        .eq('stripe_customer_id', customerId)
+        .maybeSingle();
+    return isLifetime(data?.subscription_status);
 }
 
 async function handleSubscriptionActivated(customerId: string) {

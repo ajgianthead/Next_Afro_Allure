@@ -34,8 +34,11 @@ export const STRIPE_PROCESSING_LABEL = `${(STRIPE_PROCESSING_PERCENT * 100).toFi
 export const FREE_FEE_COPY = `${FREE_FEE_LABEL} per booking`
 export const PRO_FEE_COPY = `Standard card processing only (${STRIPE_PROCESSING_LABEL}) — no platform fee`
 
-/** Subscription statuses that count as a live Pro (Growth) subscription. */
-const LIVE_PRO_STATUSES = new Set(['active', 'trialing', 'complimentary'])
+/**
+ * Subscription statuses that count as a live Pro (Growth) subscription.
+ * 'lifetime' is invite-only creator access: Growth for good, no subscription.
+ */
+const LIVE_PRO_STATUSES = new Set(['active', 'trialing', 'complimentary', 'lifetime'])
 
 /**
  * The fee tier for a business, from its business_users row. Pro only while

@@ -10,9 +10,7 @@ import {
     getAllSupportTickets,
     getActivityFeed,
 } from './data'
-import CustomersTable from './CustomersTable'
-import FeedbackPanel from './FeedbackPanel'
-import SupportPanel from './SupportPanel'
+import { adminEmails } from '@/lib/auth/requireFounder'
 
 export const metadata = { title: 'Admin | AfroAllure' }
 export const dynamic = 'force-dynamic'
@@ -23,19 +21,9 @@ const GOLD = '#C9974A'
 const CREAM = '#FAF7F2'
 const MUTED = '#9A9088'
 const GREEN = '#4ADE80'
-const BG = '#0F0E0E'
 const CARD = '#15130F'
 const BORDER = '#2C2822'
 
-const NAV = [
-    { id: 'pulse', label: 'Pulse' },
-    { id: 'revenue', label: 'Revenue' },
-    { id: 'goals', label: 'Goals' },
-    { id: 'customers', label: 'Customers' },
-    { id: 'feedback', label: 'Feedback' },
-    { id: 'support', label: 'Support' },
-    { id: 'health', label: 'Health' },
-]
 
 function money(n: number) {
     return `$${Math.round(n).toLocaleString()}`
@@ -153,44 +141,11 @@ export default async function AdminPage() {
     const atRiskBusinesses = businesses.filter(b => b.at_risk)
 
     return (
-        <div style={{ backgroundColor: BG, minHeight: '100vh', color: CREAM, fontFamily: 'Inter, sans-serif' }}>
-            {/* Mobile top tab nav */}
-            <nav
-                className="lg:hidden flex overflow-x-auto gap-1 px-3 py-2 sticky top-0 z-20"
-                style={{ backgroundColor: BG, borderBottom: `1px solid ${BORDER}` }}
-            >
-                {NAV.map(n => (
-                    <a key={n.id} href={`#${n.id}`} className="text-xs px-3 py-1.5 rounded-full whitespace-nowrap shrink-0" style={{ backgroundColor: CARD, color: CREAM }}>
-                        {n.label}
-                    </a>
-                ))}
-            </nav>
-
-            <div className="flex">
-                {/* Sticky left sidebar (desktop) */}
-                <aside
-                    className="hidden lg:flex flex-col gap-1 sticky top-0 h-screen px-4 py-8 shrink-0"
-                    style={{ width: 200, borderRight: `1px solid ${BORDER}` }}
-                >
-                    <p style={{ fontFamily: SERIF, color: RED, fontSize: 13, letterSpacing: '0.1em' }} className="uppercase mb-6">AfroAllure</p>
-                    {NAV.map(n => (
-                        <a
-                            key={n.id}
-                            href={`#${n.id}`}
-                            className="text-sm px-3 py-2 rounded-lg transition-colors"
-                            style={{ color: MUTED }}
-                        >
-                            {n.label}
-                        </a>
-                    ))}
-                </aside>
-
-                {/* Scrollable main content */}
-                <main className="flex-1 min-w-0 px-5 py-8 lg:px-10 flex flex-col gap-20">
+        <div className="flex flex-col gap-20">
 
                     {/* ── SECTION 1: PULSE ───────────────────────────────────── */}
                     <section id="pulse">
-                        <SectionHeading>The Pulse</SectionHeading>
+                        <SectionHeading>Overview</SectionHeading>
                         <div className="flex flex-wrap gap-3 mb-8">
                             <StatTile label="Active Paying Businesses" value={String(counts.paying)} color={RED} />
                             <StatTile label="MRR" value={money(mrrData.mrr)} color={GOLD} />
@@ -316,24 +271,6 @@ export default async function AdminPage() {
                         )}
                     </section>
 
-                    {/* ── SECTION 4: CUSTOMERS ───────────────────────────────── */}
-                    <section id="customers">
-                        <SectionHeading>Customers</SectionHeading>
-                        <CustomersTable businesses={businesses as any} />
-                    </section>
-
-                    {/* ── SECTION 5: FEEDBACK ────────────────────────────────── */}
-                    <section id="feedback">
-                        <SectionHeading>Feedback</SectionHeading>
-                        <FeedbackPanel feedback={feedback as any} />
-                    </section>
-
-                    {/* ── SECTION 6: SUPPORT ─────────────────────────────────── */}
-                    <section id="support">
-                        <SectionHeading>Support Tickets</SectionHeading>
-                        <SupportPanel supportTickets={supportTickets as any} />
-                    </section>
-
                     {/* ── SECTION 7: HEALTH ──────────────────────────────────── */}
                     <section id="health" className="pb-20">
                         <SectionHeading>Alerts &amp; Platform Health</SectionHeading>
@@ -379,7 +316,7 @@ export default async function AdminPage() {
                                 { label: 'Stripe', value: stripeEvents[0]?.created ? new Date(stripeEvents[0].created * 1000).toLocaleString() : 'No recent events' },
                                 { label: 'Supabase', value: 'Connected' },
                                 { label: 'Resend', value: process.env.RESEND_API_KEY ? 'Configured' : 'Not configured' },
-                                { label: 'FOUNDER_EMAIL', value: process.env.FOUNDER_EMAIL ? 'Set' : 'Not set' },
+                                { label: 'Admin emails', value: `${adminEmails().length} set` },
                             ].map(h => (
                                 <div key={h.label} className="flex items-center justify-between px-4 py-3" style={{ backgroundColor: CARD, borderBottom: `1px solid ${BORDER}` }}>
                                     <span style={{ color: CREAM }}>{h.label}</span>
@@ -388,8 +325,6 @@ export default async function AdminPage() {
                             ))}
                         </div>
                     </section>
-                </main>
-            </div>
         </div>
     )
 }
