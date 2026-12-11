@@ -12,7 +12,7 @@
 // "reduce motion" turns everything off (the editor plays them anyway).
 
 import { animate as animateValue } from 'motion'
-import { DURATIONS, EASINGS, ENTRANCE_KEYFRAMES, SPLIT_ENTRANCES, type Keyframes } from './presets'
+import { CURTAIN_ZOOM, DURATIONS, EASINGS, ENTRANCE_KEYFRAMES, SPLIT_ENTRANCES, type Keyframes } from './presets'
 import type { SectionAnimation } from '../types'
 
 const winOf = (el: Element) => el.ownerDocument.defaultView ?? window
@@ -55,7 +55,11 @@ function stop(el: Element) {
     running.delete(el)
 }
 
-/** Splits a heading's text into word spans once, so words can rise one by one. */
+/**
+ * Splits a heading's text into word spans once, so words can rise one by one.
+ * Builder headings arrive already split (Txt renders the word spans when a
+ * word entrance is on, data-split="1"); this covers any other text.
+ */
 function splitWords(el: HTMLElement): HTMLElement[] {
     if (el.dataset.split === '1') return Array.from(el.querySelectorAll<HTMLElement>('[data-word]'))
     const words = (el.textContent ?? '').split(/(\s+)/)
@@ -70,6 +74,12 @@ function splitWords(el: HTMLElement): HTMLElement[] {
     }
     el.dataset.split = '1'
     return Array.from(el.querySelectorAll<HTMLElement>('[data-word]'))
+}
+
+/** ms left of the site's opening screen (Site look → Opening screen), so entrances start as it lifts. */
+function introLeft(el: Element): number {
+    const end = (winOf(el) as Window & { __aaIntroEnd?: number }).__aaIntroEnd
+    return end ? Math.max(0, end - winOf(el).performance.now()) : 0
 }
 
 /** Calls `onEnter` when `el` scrolls into view. Returning a function makes it run again on the next entry (the function runs on leave); returning nothing stops watching. */
@@ -171,7 +181,7 @@ export function runSectionAnimation(root: HTMLElement, a: SectionAnimation, opts
         const easing = cubic(EASINGS[a.easing] ?? EASINGS.smooth)
 
         const playAll = () => {
-            let offset = a.delay
+            let offset = a.delay + (opts.immediate ? 0 : introLeft(root))
             for (const group of groups) {
                 group.forEach((el, i) => {
                     const delay = offset + (group.length > 1 ? i * a.stagger : 0)
@@ -181,6 +191,16 @@ export function runSectionAnimation(root: HTMLElement, a: SectionAnimation, opts
                         splitWords(el).forEach((w, j) => { stop(w); play(w, frames, { duration, easing, delay: delay + j * split }) })
                     } else {
                         play(el, frames, { duration, easing, delay })
+                    }
+                    // Curtain: the photo inside settles from a slight zoom while it unveils.
+                    if (a.entrance === 'curtain') {
+                        const photos = el.dataset.enter === 'media' ? [el] : Array.from(el.querySelectorAll<HTMLElement>('[data-enter="media"]'))
+                        for (const m of photos) {
+                            const img = m.querySelector<HTMLElement>('img, video')
+                            if (!img) continue
+                            stop(img)
+                            play(img, [{ transform: `scale(${CURTAIN_ZOOM})` }, { transform: 'scale(1)' }], { duration: duration * 1.6, easing, delay })
+                        }
                     }
                 })
                 offset += (group.length ? (group.length - 1) * a.stagger : 0) + duration * 0.5

@@ -2,11 +2,19 @@
 
 import { Render, type Data } from '@puckeditor/core'
 import { renderConfig } from '@/features/builder/config'
-import { templateToBuilder } from '@/features/builder/presets'
+import { isLuxuryStarter, starterPage, templateToBuilder } from '@/features/builder/presets'
 import { SAMPLE_INFO, SAMPLE_METADATA, SAMPLE_PHOTOS } from '@/features/builder/sample'
 import { SiteRenderer } from '@/features/siteBuilder/templates'
 import { defaultSiteData, type SiteData } from '@/features/siteBuilder/siteData'
 import { resolveTheme, type TemplateId } from '@/features/siteBuilder/themes'
+
+/** A luxury starter page, with the sample data. */
+export function StarterPreview({ id }: { id: string }) {
+    if (!isLuxuryStarter(id)) return <p style={{ padding: 24 }}>No starter “{id}”.</p>
+    const p = SAMPLE_PHOTOS
+    const site: SiteData = { ...defaultSiteData('maison-tresse'), media: { logo: null, cover: p.cover, about: p.portrait, gallery: p.gallery } }
+    return <Render config={renderConfig} data={starterPage(id, SAMPLE_INFO, site) as Data} metadata={{ ...SAMPLE_METADATA, planType: 'GROWTH' } as any} />
+}
 
 /** A template site in the old renderer (`old`) or converted to a builder page (`new`), with the same sample data. */
 export function TemplateCompare({ template, which }: { template: TemplateId; which: 'old' | 'new' }) {

@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { buildGoogleFontsUrl } from '@/lib/extractFonts'
+import { siteFontWeights } from '@/features/siteBuilder/themes'
 import { MediaView } from '@/features/siteBuilder/templates/parts'
 import { paletteVars, sectionPalette } from '../palette'
 import { runSectionAnimation } from '../animation/run'
 import type { Divider, SectionProps, SectionType, Size } from '../types'
 import { SectionProvider, useBuilder } from './context'
-import { cx } from './primitives'
+import { cx, FontLink } from './primitives'
 
 const PAD_TOP: Record<Size, string> = { none: 'pt-0', s: 'pt-8', m: 'pt-12 @3xl:pt-14', l: 'pt-14 @3xl:pt-20', xl: 'pt-20 @3xl:pt-32' }
 const PAD_BOTTOM: Record<Size, string> = { none: 'pb-0', s: 'pb-8', m: 'pb-12 @3xl:pb-14', l: 'pb-14 @3xl:pb-20', xl: 'pb-20 @3xl:pb-32' }
@@ -18,7 +20,8 @@ export const anchorFor = (type: SectionType, anchor: string) =>
 
 function DividerShape({ shape, edge }: { shape: Divider; edge: 'top' | 'bottom' }) {
     if (shape === 'none') return null
-    const paths: Record<Exclude<Divider, 'none'>, string> = {
+    if (shape === 'line') return <div aria-hidden className={cx('aa-edge-line', edge === 'top' ? 'top-0' : 'bottom-0')} />
+    const paths: Record<Exclude<Divider, 'none' | 'line'>, string> = {
         wave: 'M0 30 C 240 0 480 60 720 30 C 960 0 1200 60 1440 30 V60 H0 Z',
         curve: 'M0 60 Q 720 -20 1440 60 Z',
         slant: 'M0 60 L1440 0 V60 Z',
@@ -93,6 +96,13 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
         return () => { el.ownerDocument.removeEventListener('aa-preview', onPreview); cleanup?.() }
     }, [editing, still, live, animKey, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Fonts picked for single text roles (Properties → Text → Font) that aren't the site's own.
+    const roleFonts = useMemo(() => {
+        const families = [...new Set(Object.values(style.text).map(t => t.font).filter((f): f is string => !!f && f !== 'heading' && f !== 'body'))]
+            .filter(f => !theme.fonts.some(tf => tf.family === f))
+        return families.length ? buildGoogleFontsUrl(families.map(family => ({ family, weights: siteFontWeights(family) ?? [400] }))) : null
+    }, [style.text, theme.fonts])
+
     const bg = style.background
     const media = bg.kind === 'image' || bg.kind === 'video' ? bg.media : null
     const gradient = bg.kind === 'gradient' && bg.gradient ? `linear-gradient(${bg.gradient.angle}deg, ${bg.gradient.from}, ${bg.gradient.to})` : undefined
@@ -112,6 +122,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
                     animation.ambient === 'kenburns' && 'aa-ambient-kenburns',
                     animation.ambient === 'gradient' && gradient && 'aa-ambient-gradient',
                     bg.pattern && bg.pattern !== 'none' && `aa-pattern-${bg.pattern}`,
+                    style.spacing.frame && 'aa-frame',
                 )}
                 style={{
                     ...(paletteVars(palette) as React.CSSProperties),
@@ -120,6 +131,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
                     borderTop: style.spacing.border ? '1px solid var(--s-border)' : undefined,
                 }}
             >
+                {roleFonts && <FontLink href={roleFonts} />}
                 {media && (
                     <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden" data-parallax="" data-kenburns="">
                         <div className="absolute inset-[-12%]" style={{ filter: bg.blur ? `blur(${bg.blur}px)` : undefined }}>

@@ -4,7 +4,9 @@
 // (text styles per role, button style) and marks itself for animation, so
 // layouts stay short and every layout responds to the same controls.
 
+import { Fragment } from 'react'
 import { ArrowRight, CalendarDays } from 'lucide-react'
+import { SPLIT_ENTRANCES } from '../animation/presets'
 import { MediaView } from '@/features/siteBuilder/templates/parts'
 import type { SiteMedia } from '@/features/siteBuilder/siteData'
 import { useBuilder, useOptionalBuilder, useSection } from './context'
@@ -57,6 +59,58 @@ export function useTextStyle(role: string, defaults: TextStyle = {}): React.CSSP
     }
 }
 
+const ACCENT = /\*([^*\n]+)\*/g
+
+/** "Hair is *heritage*" → [{ text: 'Hair is ', accent: false }, { text: 'heritage', accent: true }]. */
+export function accentSegments(text: string): { text: string; accent: boolean }[] {
+    const out: { text: string; accent: boolean }[] = []
+    let last = 0
+    for (const m of text.matchAll(ACCENT)) {
+        if (m.index! > last) out.push({ text: text.slice(last, m.index), accent: false })
+        out.push({ text: m[1], accent: true })
+        last = m.index! + m[0].length
+    }
+    if (last < text.length) out.push({ text: text.slice(last), accent: false })
+    return out
+}
+
+/** Text with *starred* words as accent words (italic and/or the accent color, per Site look). Other children pass through. */
+export function withAccents(children: React.ReactNode): React.ReactNode {
+    if (typeof children !== 'string' || !children.includes('*')) return children
+    const segs = accentSegments(children)
+    if (!segs.some(s => s.accent)) return children
+    return segs.map((s, i) => (s.accent ? <em key={i} className="aa-accent">{s.text}</em> : s.text))
+}
+
+/** The text without accent stars, for alt text and labels. */
+export const plainText = (text: string) => text.replace(ACCENT, '$1')
+
+/**
+ * A heading as one span per word (accent words keep their <em>; anything
+ * that isn't text, like a photo set into a sentence, is one piece), for the
+ * word-by-word entrances. Rendered here rather than split in the DOM later,
+ * so React keeps owning every node.
+ */
+function wordSpans(children: React.ReactNode): React.ReactNode[] {
+    const out: React.ReactNode[] = []
+    let k = 0
+    const word = (inner: React.ReactNode) => <span key={k++} data-word="" style={{ display: 'inline-block' }}>{inner}</span>
+    for (const part of Array.isArray(children) ? children : [children]) {
+        if (part == null || part === false || part === '') continue
+        if (typeof part === 'string' || typeof part === 'number') {
+            for (const seg of accentSegments(String(part))) {
+                for (const w of seg.text.split(/(\s+)/)) {
+                    if (!w) continue
+                    out.push(/^\s+$/.test(w) ? w : word(seg.accent ? <em className="aa-accent">{w}</em> : w))
+                }
+            }
+        } else {
+            out.push(word(part))
+        }
+    }
+    return out
+}
+
 /** A piece of text in a role ("heading", "body", "price"…). Renders nothing when empty, except while editing. */
 export function Txt({ role, as: Tag = 'p', defaults, className, children, enter = true, count }: {
     role: string
@@ -71,16 +125,20 @@ export function Txt({ role, as: Tag = 'p', defaults, className, children, enter 
 }) {
     const style = useTextStyle(role, defaults)
     const { editing } = useBuilder()
+    const { animation } = useSection()
     if ((children === '' || children == null) && !editing) return null
+    const heading = HEADING_ROLES.has(role)
+    const split = enter && heading && !!SPLIT_ENTRANCES[animation.entrance]
     return (
         <Tag
             className={cx('aa-txt [overflow-wrap:anywhere]', HEADING_ROLES.has(role) && 'text-balance', className)}
             style={style as React.CSSProperties}
-            data-enter={enter ? (HEADING_ROLES.has(role) ? 'heading' : 'text') : undefined}
+            data-enter={enter ? (heading ? 'heading' : 'text') : undefined}
             data-count={count ? '' : undefined}
             data-role={role}
+            data-split={split ? '1' : undefined}
         >
-            {children}
+            {split ? wordSpans(children) : Array.isArray(children) ? children.map((c, i) => <Fragment key={i}>{withAccents(c)}</Fragment>) : withAccents(children)}
         </Tag>
     )
 }

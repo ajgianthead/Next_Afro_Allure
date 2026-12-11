@@ -9,7 +9,7 @@ import { contactLinks } from '@/features/siteBuilder/siteData'
 import { resolveTheme, templateMeta, type SiteTheme, type TemplateId } from '@/features/siteBuilder/themes'
 import { DEFAULT_THEME, newSectionProps, type BuilderData } from './config'
 import { SECTION_BY_TYPE } from './sections'
-import type { SectionStyle, SectionType, SiteThemeProps, TextStyle } from './types'
+import { DEFAULT_STYLE, type SectionAnimation, type SectionStyle, type SectionType, type SiteThemeProps, type TextStyle } from './types'
 
 interface PresetSection {
     type: SectionType
@@ -17,6 +17,7 @@ interface PresetSection {
     content?: Record<string, unknown>
     /** Style tweaks; gets the resolved theme for color choices. */
     style?: (theme: SiteTheme) => Partial<SectionStyle>
+    animation?: Partial<SectionAnimation>
 }
 
 /** Everything a preset can fill in from the business and its old template site. */
@@ -180,6 +181,7 @@ function build(list: PresetSection[], theme: SiteTheme, idPrefix: string, shared
                     for (const role of Object.keys(shared)) if (own.text?.[role]) text[role] = { ...shared[role], ...own.text[role] }
                     return { ...base.style, ...own, text: { ...base.style.text, ...text } }
                 })(),
+                animation: { ...base.animation, ...(s.animation ?? {}) },
             },
         }]
     }) as unknown as BuilderData['content']
@@ -214,3 +216,108 @@ export function templateToBuilder(site: SiteData, info: SiteInfo | null = null):
 }
 
 export const PRESET_IDS = Object.keys(PRESETS) as TemplateId[]
+
+// ─── Luxury starters ─────────────────────────────────────────────────────────
+// Builder-only starting points on the Maison Tresse style (square corners,
+// capital buttons) with a luxury scheme, fonts and slow, editorial motion.
+
+export const LUXURY_STARTER_IDS = ['noir-atelier', 'ivory-maison'] as const
+export type LuxuryStarterId = typeof LUXURY_STARTER_IDS[number]
+export type StarterId = TemplateId | LuxuryStarterId
+
+export interface StarterMeta {
+    id: StarterId
+    name: string
+    tagline: string
+    /** Uses Growth layouts and motion. */
+    growth?: boolean
+}
+
+export const LUXURY_STARTERS: StarterMeta[] = [
+    { id: 'noir-atelier', name: 'Noir Atelier', tagline: 'Dark luxury: noir, ivory and champagne gold', growth: true },
+    { id: 'ivory-maison', name: 'Ivory Maison', tagline: 'Light luxury: ivory, espresso and bronze', growth: true },
+]
+
+export const isLuxuryStarter = (id: string): id is LuxuryStarterId => (LUXURY_STARTER_IDS as readonly string[]).includes(id)
+
+/** Style pieces the luxury starters share. */
+const outlineButtons = (size: 'sm' | 'md' | 'lg' = 'md'): Partial<SectionStyle> => ({ buttons: { style: 'outline', size, icon: 'none' } })
+const roomy = (width: SectionStyle['spacing']['width'] = 'wide', extra: Partial<SectionStyle['spacing']> = {}): SectionStyle['spacing'] =>
+    ({ ...DEFAULT_STYLE.spacing, top: 'xl', bottom: 'xl', width, ...extra })
+const slow = (entrance: SectionAnimation['entrance'], more: Partial<SectionAnimation> = {}): Partial<SectionAnimation> =>
+    ({ entrance, duration: 1000, easing: 'smooth', stagger: 120, ...more })
+
+/** The business's photos as lookbook looks (names and captions left for them to fill in). */
+const looks = (f: Fill) => (f.site?.media.gallery ?? []).slice(0, 8).map(media => ({ media, title: '', caption: '' }))
+
+function luxuryHero(f: Fill, layout: number, eyebrow: string, heading: string, primary: string, style: () => Partial<SectionStyle>): PresetSection {
+    const base = hero(f, () => eyebrow, primary, '', layout)
+    return {
+        ...base,
+        content: { ...base.content, heading: f.site?.content.tagline || heading, secondary: { label: '', href: '#services' } },
+        style,
+        animation: slow('lines', { ambient: 'kenburns' }),
+    }
+}
+
+const LUXURY: Record<LuxuryStarterId, { theme: Partial<SiteThemeProps>; sections: (f: Fill) => PresetSection[] }> = {
+    'noir-atelier': {
+        theme: { scheme: 'noir-champagne', fontPairing: 'bodoni-jost', accentWords: 'both', smoothScroll: true, intro: 'name', viewCursor: true },
+        sections: f => [
+            { ...navbar(f, 9), style: () => outlineButtons('sm'), animation: { entrance: 'fade' } },
+            luxuryHero(f, 5, f.info?.place ? `Atelier · ${f.info.place}` : 'By appointment only', 'Beauty, *unhurried*.', 'Reserve',
+                () => ({ ...outlineButtons('lg'), text: { heading: { size: 104, weight: 400, leading: 0.95, tracking: -0.02 }, eyebrow: { size: 12, tracking: 0.32 } } })),
+            { type: 'Statement', layout: 10, content: { eyebrow: 'Our philosophy' }, style: () => ({ spacing: roomy('wide') }), animation: slow('fade-up') },
+            about(f, 20, 'The artist', { style: () => ({ spacing: roomy('wide', { frame: true }), text: { heading: { italic: true } } }), animation: slow('soft-rise') }),
+            services(15, 'The menu', 'Services', { style: () => ({ spacing: roomy('wide', { border: true }), tint: true, ...outlineButtons('sm'), text: { name: { size: 52, weight: 400 } } }), animation: slow('reveal-up') }),
+            { type: 'Lookbook', layout: 1, content: { eyebrow: 'Portfolio', heading: 'Recent *work*', items: looks(f) }, style: () => ({ spacing: roomy('wide', { dividerTop: 'line' }) }), animation: slow('curtain', { hover: 'mono' }) },
+            { type: 'Experience', layout: 5, style: () => ({ spacing: roomy('wide'), ...outlineButtons('md') }), animation: slow('fade-up') },
+            reviews(1, 'Kind words', 'In their *words*', { style: () => ({ spacing: roomy('narrow'), tint: true, text: { quote: { size: 40, italic: true, font: 'heading', weight: 400 } } }), animation: slow('blur-in') }),
+            { type: 'BookNow', layout: 9, content: { heading: 'Your chair is *waiting*.', text: '', media: f.site?.media.about ?? f.site?.media.cover ?? null },
+                style: () => ({ ...outlineButtons('lg'), background: { kind: 'solid', pattern: 'grain' }, text: { heading: { size: 72, weight: 400 } } }), animation: slow('words', { scroll: 'parallax-slow' }) },
+            footer(f, 7, { style: () => ({ spacing: { ...DEFAULT_STYLE.spacing, border: true, dividerTop: 'line' } }), animation: { entrance: 'fade' } }),
+        ],
+    },
+    'ivory-maison': {
+        theme: { scheme: 'ivory-bronze', fontPairing: 'cormorant-montserrat', accentWords: 'italic', smoothScroll: true },
+        sections: f => [
+            { ...navbar(f, 14), style: () => outlineButtons('sm'), animation: { entrance: 'fade' } },
+            luxuryHero(f, 14, 'Welcome', 'Where care becomes *ritual*.', 'Book an appointment',
+                () => ({ ...outlineButtons('lg'), spacing: { ...DEFAULT_STYLE.spacing, top: 'l', bottom: 'xl', width: 'wide' }, text: { heading: { size: 88, weight: 300, leading: 1 } } })),
+            { type: 'Statement', layout: 3, content: { statement: 'Every appointment is [photo] unhurried. Every detail, *considered*.', media: f.site?.media.gallery[0] ?? null }, style: () => ({ spacing: roomy('wide') }), animation: slow('words') },
+            about(f, 9, 'About', { style: () => ({ spacing: roomy('normal'), tint: true }), animation: slow('soft-rise') }),
+            services(1, 'Services', 'The *menu*', { style: () => ({ spacing: roomy('narrow'), ...outlineButtons('sm') }), animation: slow('fade-up') }),
+            { type: 'Lookbook', layout: 3, content: { eyebrow: 'Portfolio', heading: 'Recent *work*', items: looks(f) }, style: () => ({ spacing: roomy('wide', { frame: true }) }), animation: slow('curtain') },
+            { type: 'Experience', layout: 2, style: () => ({ spacing: roomy('normal'), tint: true, ...outlineButtons('md') }), animation: slow('fade-up') },
+            reviews(1, 'Kind words', 'In their *words*', { style: () => ({ spacing: roomy('narrow'), text: { quote: { size: 36, italic: true, font: 'heading', weight: 400 } } }), animation: slow('blur-in') }),
+            hours('Visit', 'Hours & *location*', { style: () => ({ spacing: roomy('normal') }) }),
+            bookBand('Take a little time for *you*.', { layout: 15, style: () => ({ ...outlineButtons('lg'), invert: true }), animation: slow('words') }),
+            footer(f, 7, { style: () => ({ spacing: { ...DEFAULT_STYLE.spacing, border: true, dividerTop: 'line' } }), animation: { entrance: 'fade' } }),
+        ],
+    },
+}
+
+/** Any starter page: one of the six templates, or a luxury starter. */
+export function starterPage(id: StarterId, info: SiteInfo | null = null, site: SiteData | null = null): BuilderData {
+    if (!isLuxuryStarter(id)) return presetPage(id, info, site)
+    const lux = LUXURY[id]
+    const root: SiteThemeProps = {
+        ...DEFAULT_THEME,
+        templateId: 'maison-tresse',
+        scheme: '',
+        customColors: null,
+        fontPairing: '',
+        logo: (site?.media.logo ?? null) as SiteMedia | null,
+        bookingMatchesSite: site?.bookingMatchesSite ?? true,
+        radius: 0,
+        buttonRadius: 0,
+        buttonCase: 'uppercase',
+        ...lux.theme,
+    }
+    const theme = resolveTheme(root.templateId, root.scheme, root.customColors, root.fontPairing)
+    return {
+        root: { props: root },
+        content: build(lux.sections({ info, site }), theme, id),
+        zones: {},
+    } as unknown as BuilderData
+}

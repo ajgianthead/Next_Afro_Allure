@@ -303,6 +303,10 @@ export function ListInput({ spec, value, onChange }: { spec: Extract<FieldSpec, 
     )
 }
 
+/** Headline fields mention accent words (*stars* make a word italic or accent-colored). */
+const ACCENT_HELP = 'Put *stars* around a word to make it stand out.'
+const accentHelp = (f: FieldSpec) => f.help ?? (/^(heading|statement)$/.test(f.key) ? ACCENT_HELP : undefined)
+
 /** Draws a section's content fields from its FieldSpec list. */
 export function ContentFields({ fields, content, onChange }: { fields: FieldSpec[]; content: Record<string, any>; onChange: (patch: Record<string, unknown>) => void }) {
     return (
@@ -312,8 +316,8 @@ export function ContentFields({ fields, content, onChange }: { fields: FieldSpec
                 const set = (v: unknown) => onChange(f.key === '' ? (v as Record<string, unknown>) : { [f.key]: v })
                 const v = f.key === '' ? content : content[f.key]
                 switch (f.kind) {
-                    case 'text': return <TextInput key={f.key} label={f.label} value={v ?? ''} onChange={set} placeholder={f.placeholder} max={f.max} help={f.help} />
-                    case 'textarea': return <TextArea key={f.key} label={f.label} value={v ?? ''} onChange={set} placeholder={f.placeholder} max={f.max} rows={f.rows} help={f.help} />
+                    case 'text': return <TextInput key={f.key} label={f.label} value={v ?? ''} onChange={set} placeholder={f.placeholder} max={f.max} help={accentHelp(f)} />
+                    case 'textarea': return <TextArea key={f.key} label={f.label} value={v ?? ''} onChange={set} placeholder={f.placeholder} max={f.max} rows={f.rows} help={accentHelp(f)} />
                     case 'media': return <MediaInput key={f.key} label={f.label} value={v ?? null} onChange={set} accept={f.accept} help={f.help} />
                     case 'mediaList': return <MediaListInput key={f.key} label={f.label} value={v ?? []} onChange={set} max={f.max} help={f.help} />
                     case 'link': return <LinkInput key={f.key} label={f.label} value={v} onChange={set} help={f.help} />

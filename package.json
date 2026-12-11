@@ -90,6 +90,7 @@
     "dotenv": "^16.5.0",
     "dropzone": "^6.0.0-beta.2",
     "framer-motion": "^11.11.8",
+    "lenis": "^1.3.27",
     "lodash.throttle": "^4.1.1",
     "lucide-react": "^0.428.0",
     "mailgun.js": "^12.0.1",

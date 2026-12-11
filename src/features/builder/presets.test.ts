@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSiteData, type SiteData } from '@/features/siteBuilder/siteData'
 import { TEMPLATE_IDS } from '@/features/siteBuilder/themes'
-import { presetPage, templateToBuilder } from './presets'
+import { LUXURY_STARTER_IDS, presetPage, starterPage, templateToBuilder } from './presets'
+import { SECTION_BY_TYPE } from './sections'
 import { sanitizePage } from './page'
 import { SAMPLE_INFO } from './sample'
 
@@ -53,5 +54,37 @@ describe('templateToBuilder', () => {
         const hero = blank.content.find(c => c.type === 'Hero')?.props as any
         expect(hero.content.heading).toBe('')
         expect(hero.content.primary).toEqual({ label: 'Book an appointment', href: 'book' })
+    })
+})
+
+describe('luxury starters', () => {
+    const site: SiteData = {
+        ...defaultSiteData('maison-tresse'),
+        media: { logo: null, cover: photo('cover'), about: photo('about'), gallery: [photo('g1'), photo('g2'), photo('g3')] },
+    }
+    it('builds valid pages from sections and layouts that exist', () => {
+        for (const id of LUXURY_STARTER_IDS) {
+            const page = starterPage(id, SAMPLE_INFO, site)
+            expect(sanitizePage(page).ok).toBe(true)
+            const ids = page.content.map(c => (c.props as { id: string }).id)
+            expect(new Set(ids).size).toBe(ids.length)
+            for (const c of page.content) {
+                const def = SECTION_BY_TYPE[c.type as keyof typeof SECTION_BY_TYPE]
+                expect(def, c.type).toBeDefined()
+                expect((c.props as { layout: number }).layout).toBeLessThanOrEqual(def!.layouts.length)
+            }
+            expect(page.content[0].type).toBe('Navbar')
+            expect(page.content.at(-1)?.type).toBe('Footer')
+        }
+    })
+    it('uses the luxury scheme, fonts and motion, and the business’s photos', () => {
+        const page = starterPage('noir-atelier', SAMPLE_INFO, site)
+        expect(page.root.props).toMatchObject({ templateId: 'maison-tresse', scheme: 'noir-champagne', fontPairing: 'bodoni-jost', smoothScroll: true, radius: 0 })
+        const lookbook = page.content.find(c => c.type === 'Lookbook')?.props as any
+        expect(lookbook.content.items.map((i: { media: unknown }) => i.media)).toEqual([photo('g1'), photo('g2'), photo('g3')])
+        expect(lookbook.animation.entrance).toBe('curtain')
+    })
+    it('passes template ids through to the template presets', () => {
+        expect(starterPage('fade-house', SAMPLE_INFO)).toEqual(presetPage('fade-house', SAMPLE_INFO))
     })
 })

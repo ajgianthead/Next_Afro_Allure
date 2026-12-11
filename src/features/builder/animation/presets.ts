@@ -25,7 +25,12 @@ export const ENTRANCE_KEYFRAMES: Record<Exclude<Entrance, 'none'>, Keyframes> = 
     'lines': { opacity: [0, 1], y: ['0.6em', '0em'] },
     'words': { opacity: [0, 1], y: ['0.4em', '0em'] },
     'flip-in': { opacity: [0, 1], rotateX: [35, 0], transformPerspective: [800, 800] },
+    // Unveils from the top down; photos also settle from a slight zoom (the runner adds that).
+    'curtain': { opacity: [1, 1], clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'] },
 }
+
+/** Curtain: how far photos start zoomed in, settling to 1 as they unveil. */
+export const CURTAIN_ZOOM = 1.18
 
 /** Entrances that animate a heading word by word, and the gap between words (ms). */
 export const SPLIT_ENTRANCES: Partial<Record<Entrance, number>> = { lines: 35, words: 90 }
@@ -45,6 +50,7 @@ export const ENTRANCE_LABELS: Record<Entrance, string> = {
     'slide-left': 'Slide from left', 'slide-right': 'Slide from right', 'zoom-in': 'Zoom in', 'zoom-out': 'Zoom out',
     'blur-in': 'Blur in', 'soft-rise': 'Soft rise', 'reveal-up': 'Reveal up', 'reveal-sides': 'Reveal from sides',
     'lines': 'Heading line by line', 'words': 'Heading word by word', 'flip-in': 'Gentle flip in',
+    'curtain': 'Curtain reveal (photos settle)',
 }
 export const SCROLL_LABELS: Record<ScrollEffect, string> = {
     'none': 'None', 'parallax-slow': 'Parallax background (slow)', 'parallax-medium': 'Parallax background (medium)',
@@ -52,6 +58,7 @@ export const SCROLL_LABELS: Record<ScrollEffect, string> = {
 }
 export const HOVER_LABELS: Record<HoverEffect, string> = {
     'none': 'None', 'lift': 'Lift', 'zoom': 'Zoom photo', 'glow': 'Glow', 'underline': 'Underline grows', 'tilt': 'Slight tilt',
+    'mono': 'Black and white until hovered',
 }
 export const AMBIENT_LABELS: Record<AmbientEffect, string> = {
     'none': 'None', 'kenburns': 'Slow zoom on photo', 'gradient': 'Gradient drift',

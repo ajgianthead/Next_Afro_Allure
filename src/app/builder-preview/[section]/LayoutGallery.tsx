@@ -45,6 +45,27 @@ function sampleContent(type: string, base: Record<string, unknown>): Record<stri
                 { q: 'Can I bring my kids?', a: 'Kids are welcome with an adult.', topic: 'Your visit' },
                 { q: 'How should I come prepared?', a: 'Hair washed, detangled and blow-dried, please.', topic: 'Your visit' },
             ] }
+        case 'Statement':
+            return { ...base, eyebrow: 'Our philosophy', statement: 'Every appointment is [photo] unhurried. Every detail, *considered*.', attribution: 'Kay, founder', media: p.portrait, media2: p.gallery[2], button: { label: 'Book with Kay', href: 'book' } }
+        case 'Lookbook':
+            return { ...base, intro: 'A few favorites from this season.', items: [
+                { media: p.gallery[0], title: 'Boho knotless', caption: 'Waist length · 6 hours' },
+                { media: p.gallery[1], title: 'Silk press', caption: 'Shoulder length · 2 hours' },
+                { media: p.cover, title: 'Goddess locs', caption: 'Mid-back · 5 hours' },
+                { media: p.gallery[3], title: 'Feed-in cornrows', caption: 'Six rows · 2 hours' },
+                { media: p.second, title: 'Loc retwist', caption: 'With style · 3 hours' },
+                { media: p.third, title: 'Knotless bob', caption: 'Chin length · 4 hours' },
+            ], button: { label: 'Book your look', href: 'book' } }
+        case 'Experience':
+            return { ...base, steps: (base.steps as { title: string; text: string }[]).map((st, i) => ({ ...st, time: ['15 min', '30 min', '4–6 hours', '20 min'][i] ?? '', media: [p.portrait, p.gallery[1], p.gallery[0], p.cover][i] ?? null })) }
+        case 'Press':
+            return { ...base, items: [
+                { name: 'Essence', logo: null, quote: 'The most precise knotless braids in Brooklyn.', href: '' },
+                { name: 'Allure', logo: null, quote: 'A studio that treats hair care as a ritual.', href: '' },
+                { name: 'Refinery29', logo: null, quote: 'Worth the two-week wait.', href: '' },
+                { name: 'Brooklyn Magazine', logo: null, quote: '', href: '' },
+                { name: 'Mielle', logo: null, quote: '', href: '' },
+            ] }
         default:
             return base
     }
@@ -56,7 +77,7 @@ export function LayoutGallery({ section, template, scheme, only }: { section: st
     const names = WIREFRAME_SECTIONS.find(w => w.id === def.wireframeId)?.layouts ?? []
     const theme = { ...DEFAULT_THEME, templateId: (template as TemplateId) ?? DEFAULT_THEME.templateId, scheme: scheme ?? '' }
     const base = newSectionProps(def)
-    const layouts = Array.from({ length: 20 }, (_, i) => i + 1).filter(n => !only || n === only)
+    const layouts = Array.from({ length: def.layouts.length }, (_, i) => i + 1).filter(n => !only || n === only)
 
     return (
         <BuilderRoot themeProps={theme} metadata={SAMPLE_METADATA} editing={false}>

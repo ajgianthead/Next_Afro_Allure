@@ -79,10 +79,15 @@ export function normalizeFont(font: string) {
         .trim();                  // clean whitespace
 }
 
-type GoogleFont = { family: string; weights?: number[] };
+/** `italic`: also load the italic of each weight (only for families Google has italics for, or the whole request fails). */
+type GoogleFont = { family: string; weights?: number[]; italic?: boolean };
 
 export function buildGoogleFontsUrl(fonts: GoogleFont[]): string {
     const families = fonts.map(f => {
+        if (f.weights?.length && f.italic) {
+            const sorted = [...f.weights].sort((a, b) => a - b);
+            return `${f.family.replace(/ /g, "+")}:ital,wght@${[...sorted.map(w => `0,${w}`), ...sorted.map(w => `1,${w}`)].join(";")}`;
+        }
         if (f.weights?.length) {
             return `${f.family.replace(/ /g, "+")}:wght@${f.weights.join(";")}`;
         }
