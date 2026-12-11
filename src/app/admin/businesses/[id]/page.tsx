@@ -6,6 +6,7 @@ import { bookingUrl } from '@/lib/bookingUrl'
 import { ADMIN, Card, PageTitle, Pill, fmtDate, handoverPill, money, planPill } from '../../ui'
 import { InviteButton, NotesEditor, PlanControl } from './controls'
 import { AdminSetup } from './AdminSetup'
+import { SiteControls } from './SiteControls'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,8 @@ const ACTIONS: Record<string, string> = {
     setup_policies: 'Set up booking rules',
     setup_location: 'Set up the location',
     setup_deposit: 'Set the deposit',
+    sent_site_review: 'Sent the site to review',
+    published_site: 'Published their site',
 }
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
@@ -84,6 +87,11 @@ export default async function AdminBusinessPage({ params, searchParams }: { para
                         <AdminSetup businessId={biz.business_id} done={{
                             services: !!tours.welcome_services, hours: !!tours.welcome_hours, policies: !!tours.welcome_policies, location: !!tours.welcome_location,
                         }} />
+                    </Card>
+
+                    <Card title="Booking site">
+                        <SiteControls businessId={biz.business_id} hasDraft={detail.website.hasDraft} unpublishedChanges={detail.website.unpublishedChanges}
+                            publishedAt={detail.website.publishedAt} unclaimed={isAdminCreated && !biz.claimed_at} />
                     </Card>
 
                     {isAdminCreated && !biz.claimed_at && (

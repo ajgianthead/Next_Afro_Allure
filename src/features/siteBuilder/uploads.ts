@@ -1,7 +1,16 @@
 'use client'
 
 import { createClient } from '@/app/utils/supabase/client'
+import { createAdminSiteUploadAction } from '@/features/admin/server/uploads'
 import { MAX_VIDEO_BYTES, type SiteMedia } from './siteData'
+
+/**
+ * Set while an admin edits another business's site (done-for-you setup).
+ * Storage only takes the owner's own uploads, so the admin's go through a
+ * one-time signed upload the server makes after checking they're an admin.
+ */
+let adminUploadFor: string | null = null
+export function setAdminUploadTarget(businessId: string | null) { adminUploadFor = businessId }
 
 /**
  * Uploads a photo or video for a template site straight from the browser to
@@ -67,15 +76,26 @@ export async function uploadSiteMedia(file: File, businessId: string, onProgress
     const path = `${businessId}/${crypto.randomUUID()}.${extensionFor(type, kind)}`
 
     const supabase = createClient()
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) throw new UploadError('You are signed out. Please sign in again.')
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL!
+    let url = `${base}/storage/v1/object/site-media/${path}`
+    let method = 'POST'
+    let auth: string | null = null
+    if (adminUploadFor && adminUploadFor === businessId) {
+        const signed = await createAdminSiteUploadAction(businessId, path)
+        if (!signed.ok) throw new UploadError(signed.error)
+        url = `${base}/storage/v1/object/upload/sign/site-media/${path}?token=${encodeURIComponent(signed.token)}`
+        method = 'PUT'
+    } else {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) throw new UploadError('You are signed out. Please sign in again.')
+        auth = `Bearer ${session.access_token}`
+    }
 
     // XHR rather than supabase-js so we can show upload progress.
-    const base = process.env.NEXT_PUBLIC_SUPABASE_URL!
     await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
-        xhr.open('POST', `${base}/storage/v1/object/site-media/${path}`)
-        xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`)
+        xhr.open(method, url)
+        if (auth) xhr.setRequestHeader('Authorization', auth)
         xhr.setRequestHeader('apikey', process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
         xhr.setRequestHeader('Content-Type', type)
         xhr.setRequestHeader('Cache-Control', 'max-age=31536000')

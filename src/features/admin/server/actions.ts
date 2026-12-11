@@ -17,6 +17,9 @@ import { turnOffGrowthPaymentMethods } from '@/lib/stripe/growthPaymentMethods'
 import { planChoiceProblem, planFields, type AdminPlanChoice } from '../plans'
 import { logAdminAction } from './audit'
 import AccountInviteEmail from '../../../../emails/account-invite'
+import SiteReadyEmail from '../../../../emails/site-ready'
+import { sanitizePage } from '@/features/builder/page'
+import { editingBusiness, publishPage } from '@/features/builder/server/draft'
 
 const FROM = 'AfroAllure <noreply@reminder.afroallure.co>'
 const NOT_ALLOWED = { ok: false as const, error: 'Not allowed.' }
@@ -227,6 +230,83 @@ async function activePolicy(businessId: string) {
     }
     const { data } = await db.from('business_policies').select('*').eq('business', businessId).order('created_at', { ascending: false }).limit(1)
     return data?.[0] ?? null
+}
+
+async function siteDraft(businessId: string) {
+    const db = createAdminClient()
+    const [{ data: biz }, { data: editor }] = await Promise.all([
+        db.from('business_users').select('business_name, email, url_name, account_source, claimed_at').eq('business_id', businessId).single() as any,
+        db.from('web_editors').select('builder_draft').eq('business_id', businessId).maybeSingle() as any,
+    ])
+    const clean = editor?.builder_draft ? sanitizePage(editor.builder_draft) : null
+    return { biz, page: clean?.ok ? clean.page : null }
+}
+
+async function emailSiteReady(to: string, businessName: string, mode: 'review' | 'live', url: string): Promise<string | null> {
+    try {
+        const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+            from: FROM,
+            to,
+            subject: mode === 'review' ? `Your new ${businessName} website is ready to review` : `Your new ${businessName} website is live`,
+            react: SiteReadyEmail({ businessName, mode, url }),
+        })
+        return error ? error.message : null
+    } catch (err: any) {
+        return err?.message ?? String(err)
+    }
+}
+
+/**
+ * Emails the owner that the site built for them is in their website editor,
+ * as a draft for them to review and publish. Nothing goes live.
+ */
+export async function sendSiteForReviewAction(businessId: string): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const { biz, page } = await siteDraft(businessId)
+    if (!biz) return { ok: false, error: 'Business not found.' }
+    if (!page) return { ok: false, error: 'Build their site first: Open website builder.' }
+    if (biz.account_source === 'admin' && !biz.claimed_at) {
+        return { ok: false, error: 'They haven\'t set a password yet, so they can\'t review it. Publish it instead (they agreed to the setup), and their invite will link to it.' }
+    }
+    const failed = await emailSiteReady(biz.email, biz.business_name, 'review', `${await appOrigin()}/dashboard/booking-site`)
+    if (failed) return { ok: false, error: `The email didn't send: ${failed}` }
+    await logAdminAction(admin.email, businessId, 'sent_site_review', { to: biz.email })
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}
+
+/**
+ * Publishes the site built for a business. Accounts you set up that they
+ * haven't claimed yet can be published straight away (they agreed to the
+ * setup); for anyone else, only with `ownerApproved`. Owners who already use
+ * AfroAllure get an email that it's live.
+ */
+export async function publishSiteForBusinessAction(businessId: string, ownerApproved: boolean): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const { biz, page } = await siteDraft(businessId)
+    if (!biz) return { ok: false, error: 'Business not found.' }
+    if (!page) return { ok: false, error: 'Build their site first: Open website builder.' }
+    const unclaimed = biz.account_source === 'admin' && !biz.claimed_at
+    if (!unclaimed && !ownerApproved) {
+        return { ok: false, error: 'Tick "The owner approved this site" first, or send it to them to review.' }
+    }
+
+    const editing = await editingBusiness(businessId)
+    if (!editing) return NOT_ALLOWED
+    const published = await publishPage(editing, page)
+    if (!published.ok) return published
+
+    let note = ''
+    if (!unclaimed) {
+        const site = bookingUrl(biz.url_name)
+        const failed = await emailSiteReady(biz.email, biz.business_name, 'live', site.startsWith('/') ? `${await appOrigin()}${site}` : site)
+        if (failed) note = ` (the "it's live" email didn't send: ${failed})`
+    }
+    await logAdminAction(admin.email, businessId, 'published_site', { owner_approved: ownerApproved, before_claim: unclaimed })
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return note ? { ok: false, error: `Published${note}.` } : { ok: true, data: undefined }
 }
 
 export async function saveAdminNotesAction(businessId: string, notes: string): Promise<Result> {

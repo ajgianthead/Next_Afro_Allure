@@ -73,13 +73,21 @@ export async function getBusinessDetail(businessId: string) {
     if (!biz) return null
 
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
-    const [{ data: user }, services, upcoming, completed, history] = await Promise.all([
+    const [{ data: user }, services, upcoming, completed, history, editor] = await Promise.all([
         biz.user_id ? db.auth.admin.getUserById(biz.user_id) : Promise.resolve({ data: { user: null } } as any),
         db.from('services').select('id, name, description, categories').eq('business', businessId),
         db.from('appointments').select('id', { count: 'exact', head: true }).eq('business', businessId).in('status', ['CONFIRMED', 'PENDING']).gte('start', new Date().toISOString()),
         db.from('appointments').select('paid_amount').eq('business', businessId).eq('status', 'COMPLETED').gte('start', since),
         adminHistory(businessId),
+        db.from('web_editors').select('builder_draft, builder_data, builder_published_at').eq('business_id', businessId).maybeSingle() as any,
     ])
+    const ed = (editor as any)?.data
+    const website = {
+        hasDraft: !!ed?.builder_draft,
+        publishedAt: (ed?.builder_published_at as string | null) ?? null,
+        // A draft that differs from what's live: changes not published yet.
+        unpublishedChanges: !!ed?.builder_draft && JSON.stringify(ed.builder_draft) !== JSON.stringify(ed.builder_data ?? null),
+    }
 
     // Sign-up's placeholder service doesn't count as setting up services.
     const realServices = (services.data ?? []).filter((s: any) => !isUntouchedExampleService(s))
@@ -91,6 +99,7 @@ export async function getBusinessDetail(businessId: string) {
         completed30d: (completed.data ?? []).length,
         volume30dCents: (completed.data ?? []).reduce((s: number, a: any) => s + (Number(a.paid_amount) || 0), 0),
         history,
+        website,
     }
 }
 

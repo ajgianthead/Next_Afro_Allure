@@ -19,6 +19,7 @@ export async function POST(req: Request) {
     let body: unknown
     try { body = JSON.parse(text) } catch { return NextResponse.json({ ok: false }, { status: 400 }) }
 
-    const r = await saveDraft(body)
+    // ?business=<id>: an admin building a site for that business (checked in saveDraft).
+    const r = await saveDraft(body, new URL(req.url).searchParams.get('business') ?? undefined)
     return NextResponse.json(r, { status: r.ok ? 200 : 400 })
 }
