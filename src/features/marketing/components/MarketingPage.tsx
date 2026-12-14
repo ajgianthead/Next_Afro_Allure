@@ -6,6 +6,7 @@ import './marketing.css'
 import { TRIAL_DAYS } from '../../billing/plans'
 import type { MarketingPageContent, Row, SampleMenu, Section, Visual } from '../content'
 import { FEATURE_LINKS, SPECIALTY_LINKS } from '../menu'
+import { slotMedia } from '../media'
 import { MarketingNav } from './MarketingNav'
 import { SiteShowcase } from './SiteShowcase'
 import { StylistShowcase } from './StylistShowcase'
@@ -95,7 +96,8 @@ function Hero({ c, isLoggedIn, menu }: Ctx) {
             ) : (
                 <div className="aa-mkt-split" style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
                     {text}
-                    <div className="aa-w-float"><Shot c={c} v={c.heroVisual} menu={menu} /></div>
+                    {/* Animated demos float as a whole; real graphics stay put and float their cards instead. */}
+                    <div className={slotMedia(c.slug, c.heroVisual.slot) ? undefined : 'aa-w-float'}><Shot c={c} v={c.heroVisual} menu={menu} /></div>
                 </div>
             )}
         </section>

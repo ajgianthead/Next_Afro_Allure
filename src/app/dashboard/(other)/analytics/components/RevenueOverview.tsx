@@ -56,13 +56,13 @@ export function RevenueOverviewSection({ overview, byMonth, financial }: Props) 
     ]
 
     return (
-        <div className="flex flex-col gap-4">
-            {/* Stat cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="@container flex flex-col gap-4">
+            {/* Stat cards: sized by the card's width, not the window's, so amounts never wrap */}
+            <div className="grid grid-cols-2 @md:grid-cols-3 @3xl:grid-cols-4 gap-3">
                 {stats.map((s, i) => (
                     <div
                         key={i}
-                        className={`rounded-xl p-4 flex flex-col gap-2 ${s.hero ? 'col-span-2 lg:col-span-1' : ''}`}
+                        className={`rounded-xl p-4 flex flex-col gap-2 ${s.hero ? 'col-span-2 @md:col-span-3 @3xl:col-span-1' : ''}`}
                         style={{
                             backgroundColor: s.hero ? '#0F0E0E' : '#FFFFFF',
                             border: s.hero ? 'none' : '1px solid #E8E2D6',

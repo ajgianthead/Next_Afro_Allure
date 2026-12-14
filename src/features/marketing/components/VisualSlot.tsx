@@ -6,8 +6,10 @@ import { slotMedia, type MarketingPageSlug, type SlotMedia } from '../media'
 import { LaptopFrame, PhoneFrame } from '../widgets/frames'
 import { WidgetView } from '../widgets/Widgets'
 import { MediaPlaceholder } from './MediaPlaceholder'
+import { Stage, StagePhone } from './Stage'
 
 function MediaBody({ m }: { m: SlotMedia }) {
+    if (m.kind === 'steps') return null
     if (m.kind === 'image') return <Image src={m.src} alt={m.alt} fill sizes="(max-width: 720px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
     if (m.kind === 'video') {
         return (
@@ -22,6 +24,9 @@ function MediaBody({ m }: { m: SlotMedia }) {
 }
 
 export function RealMedia({ m }: { m: SlotMedia }) {
+    if (m.frame === 'stage-phone') return <StagePhone m={m} />
+    // Screenshot sequences only play on a stage.
+    if (m.frame === 'stage' || m.kind === 'steps') return <Stage m={m} />
     const caption = m.credit && (
         <figcaption style={{ fontFamily: "'Inter', system-ui, sans-serif", fontSize: 12, color: '#6F6863', textAlign: 'center', marginTop: 10 }}>
             {m.credit.name}{m.credit.instagram && <> · <a href={`https://instagram.com/${m.credit.instagram}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>@{m.credit.instagram}</a></>}

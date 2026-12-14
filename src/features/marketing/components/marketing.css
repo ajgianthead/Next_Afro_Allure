@@ -1,3 +1,5 @@
+/* Graphics may run past their column (hero bleeds, floating cards); never scroll sideways. */
+.aa-business-root { overflow-x: clip; }
 .aa-business-root .aa-menu-item:hover { background: #FAF7F2; }
 .aa-business-root .aa-mkt-h1 em { color: var(--acc, #FC6161); font-style: italic; }
 .aa-business-root .aa-mkt-on-accent .aa-mkt-h1 em { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 8px; }

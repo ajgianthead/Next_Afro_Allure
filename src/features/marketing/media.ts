@@ -24,6 +24,30 @@ export type MediaSource =
     | { kind: 'video'; src: string; poster?: string }
     /** A public Instagram reel or post, embedded. `code` is the part after /reel/ or /p/ in its link. */
     | { kind: 'instagram'; code: string }
+    /**
+     * Screenshots played in order with a crossfade, standing in for a screen
+     * recording. `tap` marks where the next click lands (percent of the image),
+     * shown as a ripple just before the next screenshot.
+     */
+    | { kind: 'steps'; steps: Step[] }
+
+export interface Step {
+    src: string
+    /** How long this screenshot stays up, in ms (default 2600). */
+    ms?: number
+    /** [x, y] in percent of the image. */
+    tap?: [number, number]
+}
+
+/** A UI card cropped from a screenshot, floated over a stage. */
+export interface Callout {
+    src: string
+    alt: string
+    /** Position and width in percent of the stage. */
+    x: number
+    y: number
+    w: number
+}
 
 export interface Credit {
     name: string
@@ -32,7 +56,7 @@ export interface Credit {
     city?: string
 }
 
-export type StylistMedia = MediaSource & {
+export type StylistMedia = Exclude<MediaSource, { kind: 'steps' }> & {
     /** What the picture shows, for screen readers: "Medium knotless braids, waist length". */
     alt: string
     credit: Credit
@@ -60,8 +84,21 @@ export type SlotMedia = MediaSource & {
      * How to show it: 'laptop' for screen recordings of the dashboard or booking
      * site (16:10), 'phone' for vertical reels and phone recordings (9:16),
      * 'plain' for anything else. Instagram reels always use the phone frame.
+     * 'stage' sets a crop of the dashboard straight on the page with a soft
+     * shadow; 'stage-phone' sets a phone screenshot in a slim phone. Both slide
+     * in as they scroll into view.
      */
-    frame?: 'laptop' | 'phone' | 'plain'
+    frame?: 'laptop' | 'phone' | 'plain' | 'stage' | 'stage-phone'
+    /**
+     * For 'stage': the edge the graphic runs off ('right' in heroes, 'bottom'
+     * in rows). That edge fades into the page and the graphic slides in from
+     * that side. 'none' (default) shows it whole, sliding up from below.
+     */
+    bleed?: 'right' | 'bottom' | 'none'
+    /** UI cards around the graphic; they bob gently. */
+    callouts?: Callout[]
+    /** True when AfroAllure made this from the demo business, so it can be swapped for a real capture later. */
+    demo?: boolean
 }
 
 export const STYLIST_MEDIA: StylistMedia[] = [
@@ -78,6 +115,26 @@ export const STYLIST_MEDIA: StylistMedia[] = [
 
 /** Keyed `${page}:${slot}`, e.g. 'braiders:hero' or 'payments:demo'. */
 export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, SlotMedia>> = {
+    // Made from the Braids by Kayla demo business (demo: true). Swap any of these
+    // for a real capture by replacing the file or the entry.
+
+    // /features/analytics
+    'analytics:hero': {
+        kind: 'image', src: '/demos/analytics-hero.webp', frame: 'stage', bleed: 'right', demo: true,
+        alt: 'AfroAllure Analytics: $3,835 this month, up 20.8%, with revenue for the last 12 months',
+        callouts: [
+            { src: '/demos/analytics-callout-top.webp', alt: 'Top service: Silk Press, $5,595 from 65 bookings', x: -8, y: -4, w: 50 },
+            { src: '/demos/analytics-callout-due.webp', alt: 'Nia R. is due for a visit: usually every 42 days, last seen 60 days ago', x: -6, y: 97, w: 62 },
+        ],
+    },
+    'analytics:row-1': { kind: 'image', src: '/demos/analytics-row-1.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Financial summary: gross earned, deposits, fees and net earnings for the year and all time' },
+    'analytics:row-2': { kind: 'image', src: '/demos/analytics-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Service analytics ranking services by revenue, with bookings, returning clients and average price' },
+    'analytics:row-3': { kind: 'image', src: '/demos/analytics-row-3.webp', frame: 'stage', bleed: 'none', demo: true, alt: 'Booking performance: completion and cancellation rates, and bookings by day and by hour' },
+    'analytics:row-4': { kind: 'image', src: '/demos/analytics-row-4.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The Due for a Visit list: clients past their usual time between visits' },
+    'for-businesses:bento-analytics': {
+        kind: 'image', src: '/demos/analytics-hero.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Revenue this month and over the last 12 months in AfroAllure Analytics',
+    },
+
     // 'payments:hero': { kind: 'video', src: '/demos/payments-hero.mp4', poster: '/demos/payments-hero.jpg', alt: 'A client paying and tipping from the end-of-appointment link', frame: 'phone' },
     // 'scheduling:row-1': { kind: 'image', src: '/demos/create-appointment.png', alt: 'The Create Appointment form in the AfroAllure dashboard', frame: 'laptop' },
     // 'braiders:row-1': { kind: 'video', src: '/demos/booking-braids.mp4', poster: '/demos/booking-braids.jpg', alt: 'A client booking medium knotless braids on a phone', frame: 'phone' },
