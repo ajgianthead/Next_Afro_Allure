@@ -209,6 +209,34 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'payments:demo': { kind: 'image', src: '/demos/payments-demo.webp', frame: 'stage', demo: true, alt: 'Earnings: total balance, the next payout and when it arrives, and Instant Payout terms' },
     'for-businesses:bento-payments': { kind: 'image', src: '/demos/payments-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The pay page with tip options' },
 
+    // /features/loyalty (emails rendered from the real templates by scripts/render-demo-emails.tsx)
+    'loyalty:hero': {
+        kind: 'image', src: '/demos/email-loyalty-progress.webp', frame: 'stage', demo: true,
+        alt: 'The loyalty email: "Thanks for coming in." Nia is 2 more visits away from $20 off, with 3 of 5 stamps filled',
+        callouts: [
+            { src: '/demos/loyalty-stats.webp', alt: '44 members, 113 repeat visits, 35 rewards earned', x: 4, y: -14, w: 92 },
+            { src: '/demos/loyalty-members.webp', alt: 'Loyalty members and how close each is to a reward', x: -12, y: 80, w: 58 },
+        ],
+    },
+    'loyalty:row-1': { kind: 'image', src: '/demos/loyalty-row-1.webp', frame: 'stage', demo: true, alt: 'Rewards settings: a punch card, $20 off every 5 visits, rewards expire after 180 days' },
+    'loyalty:row-2': { kind: 'image', src: '/demos/email-loyalty-earned.webp', frame: 'stage', demo: true, alt: 'The "You earned $20 off" email with the reward code' },
+    'loyalty:row-3': { kind: 'image', src: '/demos/loyalty-row-3.webp', frame: 'stage', demo: true, alt: 'The rebook bonus: an extra visit when a client comes back within 35 days' },
+    'loyalty:row-4': { kind: 'image', src: '/demos/loyalty-row-4.webp', frame: 'stage-phone', demo: true, alt: 'The booking page\'s contact step with "Have a reward code?"' },
+    'for-businesses:bento-loyalty': { kind: 'image', src: '/demos/email-loyalty-earned.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The "You earned $20 off" email' },
+
+    // /features/referrals
+    'referrals:hero': {
+        kind: 'image', src: '/demos/referrals-hero.webp', frame: 'stage-phone', demo: true,
+        alt: 'The booking page from a referral link: "Bri sent you here. New clients get $10 off their first visit."',
+        callouts: [{ src: '/demos/referrals-callout-recent.webp', alt: 'Recent referrals: who came in through whose link', x: 60, y: 56, w: 50 }],
+    },
+    'referrals:row-1': { kind: 'image', src: '/demos/referrals-row-1.webp', frame: 'stage', demo: true, alt: 'Referral settings: $10 off for both the client who shared and the new friend' },
+    'referrals:row-2': { kind: 'image', src: '/demos/email-referral-invite.webp', frame: 'stage', demo: true, alt: 'The referral invite email with the client\'s link to share' },
+    'referrals:row-3': { kind: 'image', src: '/demos/referrals-row-3.webp', frame: 'stage-phone', demo: true, alt: 'Checkout with the "Bri sent you here" banner' },
+    'referrals:row-4': { kind: 'image', src: '/demos/email-referral-earned.webp', frame: 'stage', demo: true, alt: 'The "You earned $10 off" email after a friend\'s visit' },
+    'referrals:demo': { kind: 'image', src: '/demos/referrals-demo.webp', frame: 'stage', demo: true, alt: 'How it\'s going: referred clients, bookings, revenue, rewards and top referrers' },
+    'for-businesses:bento-referrals': { kind: 'image', src: '/demos/referrals-hero.webp', frame: 'stage-phone', demo: true, alt: 'The "Bri sent you here" banner on the booking page' },
+
     // /features/smart-pricing
     'smart-pricing:hero': {
         kind: 'steps', frame: 'stage-phone', demo: true,

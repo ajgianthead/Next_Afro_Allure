@@ -544,6 +544,11 @@ async function seed_(b: string) {
     // Every client gets a referral link (Clients page "copy link").
     for (const id of clientIds.values()) await q('select public.referral_code_for($1, $2)', [b, id])
 
+    // The database records loyalty visits as the seed completes appointments, so they'd all be dated
+    // today; date each one to its appointment (Rewards shows "last visit" from these).
+    await q(`update loyalty_ledger l set created_at = a."end" from appointments a
+             where l.appointment_id = a.id and l.business_id = $1`, [b])
+
     // One loyalty reward already used, so "redeemed" shows up in the stats.
     await q(`update loyalty_rewards set status = 'used', used_at = now() - interval '12 days', used_amount_cents = value
              where id = (select id from loyalty_rewards where business_id = $1 and source = 'program' order by issued_at limit 1)`, [b])
