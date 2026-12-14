@@ -19,12 +19,12 @@ const fmt = (ms: number[], zone = NY) => ms.map(t => DateTime.fromMillis(t, { zo
 const day = (d = 2) => ({ from: ny(0, 0, d).toISO()!, to: ny(0, 0, d).endOf('day').toISO()!, notBefore: 0 })
 
 describe('startTimes', () => {
-    it('offers every 10 minutes while the whole service still fits', () => {
+    it('offers every 15 minutes while the whole service still fits', () => {
         const times = startTimes({ schedule: everyDay(hours(9, 0, 12, 0)), busy: [], tz: NY, durationMinutes: 120, ...day() })
-        expect(fmt(times)).toEqual(['09:00', '09:10', '09:20', '09:30', '09:40', '09:50', '10:00'])
+        expect(fmt(times)).toEqual(['09:00', '09:15', '09:30', '09:45', '10:00'])
     })
 
-    it('uses the whole gap between appointments, even when it does not end on a 10-minute mark', () => {
+    it('uses the whole gap between appointments, even when it does not end on a 15-minute mark', () => {
         const busy = [{ start: ny(9).toISO()!, end: ny(13, 45).toISO()! }, { start: ny(15).toISO()!, end: ny(17).toISO()! }]
         const times = startTimes({ schedule: everyDay(hours(9, 0, 17, 0)), busy, tz: NY, durationMinutes: 75, ...day() })
         expect(fmt(times)).toEqual(['13:45'])
@@ -38,7 +38,7 @@ describe('startTimes', () => {
 
     it('keeps evening hours that cross midnight UTC', () => {
         const times = startTimes({ schedule: everyDay(hours(18, 0, 22, 0)), busy: [], tz: NY, durationMinutes: 180, ...day() })
-        expect(fmt(times)).toEqual(['18:00', '18:10', '18:20', '18:30', '18:40', '18:50', '19:00'])
+        expect(fmt(times)).toEqual(['18:00', '18:15', '18:30', '18:45', '19:00'])
     })
 
     it('lets a specific date replace the weekly hours', () => {
@@ -63,7 +63,7 @@ describe('startTimes', () => {
 
     it('never offers a time that has already passed', () => {
         const times = startTimes({ schedule: everyDay(hours(9, 0, 11, 0)), busy: [], tz: NY, durationMinutes: 60, ...day(), notBefore: ny(9, 35).toMillis() })
-        expect(fmt(times)).toEqual(['09:40', '09:50', '10:00'])
+        expect(fmt(times)).toEqual(['09:45', '10:00'])
     })
 
     it('treats an end of 12:00 AM as midnight', () => {

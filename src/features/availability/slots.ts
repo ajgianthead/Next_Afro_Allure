@@ -17,8 +17,8 @@ type Instant = string | Date | number
 type Busy = { start: Instant; end: Instant }
 type Schedule = Pick<AvailabilityData, 'week' | 'specificDates'> | null | undefined
 
-/** Start times are offered every 10 minutes from the start of each free window. */
-export const SLOT_STEP_MINUTES = 10
+/** Start times are offered every 15 minutes from the start of each free window. */
+export const SLOT_STEP_MINUTES = 15
 
 const MINUTE = 60_000
 

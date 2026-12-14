@@ -4,7 +4,6 @@ import {
     ConnectBalances,
     ConnectPayments,
     ConnectPayoutsList,
-    ConnectReportingChart,
 } from '@stripe/react-connect-js'
 import { INSTANT_PAYOUT_FEE_LABEL } from '@/lib/fees'
 
@@ -27,8 +26,6 @@ function SectionCard({ label, children, className }: { label?: string; children:
 }
 
 export function EarningsTab() {
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
-
     return (
         <div className="flex gap-3 flex-col pb-6 mt-3">
             <SectionCard>
@@ -39,19 +36,11 @@ export function EarningsTab() {
                 </p>
             </SectionCard>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-                <SectionCard label="Net Volume (90 days)" className="sm:flex-1">
-                    <ConnectReportingChart
-                        reportName="net_volume"
-                        intervalStart={ninetyDaysAgo}
-                        intervalEnd={new Date()}
-                        intervalType="day"
-                    />
-                </SectionCard>
-                <SectionCard label="Recent Payments" className="sm:flex-1">
-                    <ConnectPayments />
-                </SectionCard>
-            </div>
+            {/* No net volume chart: Stripe's reporting chart isn't available in this version of Connect
+                (it rendered an empty box). Revenue over time is on the Analytics page. */}
+            <SectionCard label="Recent Payments">
+                <ConnectPayments />
+            </SectionCard>
 
             <SectionCard label="Payout History">
                 <ConnectPayoutsList />

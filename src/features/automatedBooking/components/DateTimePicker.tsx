@@ -24,6 +24,8 @@ export const DateTimePicker = () => {
     const [month, setMonth] = useState<Date>(() => selectedDate ?? new Date())
     const [slotsLoading, setSlotsLoading] = useState<boolean>(false)
     const [slots, setSlots] = useState<Record<string, string[]>>({})
+    // The days `slots` covers (ISO dates): a day in this range with no start times is closed or full.
+    const [loadedRange, setLoadedRange] = useState<{ from: string; to: string } | null>(null)
     const [currSlots, setCurrSlots] = useState<DateTime[]>([]);
 
     // Real duration for the chosen size/length (falls back to the service length).
@@ -45,6 +47,10 @@ export const DateTimePicker = () => {
             durationMinutes: getServiceLength(),
         })
         setSlots(result)
+        setLoadedRange({
+            from: DateTime.fromISO(startDate).setZone(userZone).toISODate()!,
+            to: DateTime.fromISO(endDate).setZone(userZone).toISODate()!,
+        })
         return result
     }
 
@@ -107,7 +113,11 @@ export const DateTimePicker = () => {
         const n = Number(amount) || 1
         const plusData = unit?.startsWith('week') ? { weeks: n } : unit?.startsWith('day') ? { days: n } : { months: n }
         const endDate = today.plus(plusData).endOf('day')
-        return !(luxon >= today && luxon <= endDate)
+        if (!(luxon >= today && luxon <= endDate)) return true
+        // Closed or fully booked: no start times on a day we have times for.
+        const key = luxon.toISODate()!
+        if (loadedRange && key >= loadedRange.from && key <= loadedRange.to) return !(slots[key]?.length)
+        return false
     }
 
     const selectedLuxon = selectedDate ? DateTime.fromJSDate(selectedDate).setZone(userZone) : null
