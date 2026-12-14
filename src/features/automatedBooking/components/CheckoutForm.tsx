@@ -98,11 +98,11 @@ export const CheckoutForm = ({
                 elements,
                 redirect: 'if_required',
                 confirmParams: {
-                    return_url: `${window.location.origin}${businessSitePath(businessName, '/book/complete', window.location.host)}`,
+                    return_url: `${window.location.origin}${businessSitePath(businessName, '/book/complete', window.location.host)}?deposit=1`,
                 },
             })
             if (error) throw new Error(error.message)
-            router.push(businessSitePath(businessName, '/book/complete', window.location.host))
+            router.push(`${businessSitePath(businessName, '/book/complete', window.location.host)}?deposit=1`)
         } catch (err: any) {
             setError(err.message ?? 'Something went wrong. Please try again.')
             setOpenErrorDialog(true)
