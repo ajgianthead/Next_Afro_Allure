@@ -9,6 +9,7 @@ import LoyaltyUpdateEmail from '../emails/loyalty-update'
 import ReferralInviteEmail from '../emails/referral-invite'
 import ReminderClient from '../emails/reminder-client'
 import RebookReminderEmail from '../emails/rebook-reminder'
+import { formatWhen, payLink, smsTemplates } from '../src/lib/sms/templates'
 
 const out = process.argv[2] ?? 'demo-emails'
 fs.mkdirSync(out, { recursive: true })
@@ -34,10 +35,39 @@ const emails: Record<string, React.ReactElement> = {
     'rebook': <RebookReminderEmail clientFirstName="Maya" businessName={BUSINESS} serviceName="Knotless Braids" sinceText="8 weeks" bookingUrl={`${SITE}/book`} />,
 }
 
+// The client's texts, worded by the real SMS templates, as a plain message thread.
+function textsPage(): string {
+    const when = formatWhen('2026-12-15T15:00:00.000Z', 'America/New_York')
+    const service = 'Knotless Braids'
+    const msgs: [string, string][] = [
+        ['Fri, Dec 11', smsTemplates.clientConfirmation({ business: BUSINESS, service, when })],
+        ['Mon, Dec 14', smsTemplates.clientReminder({ business: BUSINESS, service, when, kind: 'day' })],
+        ['Tue, Dec 15 · 9:00 AM', smsTemplates.clientReminder({ business: BUSINESS, service, when, kind: 'hour' })],
+        ['Tue, Dec 15 · 4:45 PM', smsTemplates.clientPaymentLink({ business: BUSINESS, service, url: payLink(SITE, 'a7k2m9') })],
+    ]
+    const esc = (s: string) => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+    const linkify = (s: string) => esc(s).replace(/(https?:\/\/\S+)/g, '<u>$1</u>')
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { margin: 0; background: #fff; font: 15px/1.38 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; color: #1A1818; }
+  .top { padding: 54px 16px 12px; text-align: center; border-bottom: 1px solid #EEE; background: #FAFAFA; }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 6px; background: #0F0E0E; color: #C9974A; display: flex; align-items: center; justify-content: center; font: 600 17px Georgia, serif; }
+  .name { font-size: 12px; color: #6F6863; }
+  .thread { padding: 10px 14px 24px; }
+  .stamp { text-align: center; font-size: 11px; color: #8E8E93; margin: 16px 0 6px; }
+  .bubble { max-width: 78%; background: #E9E9EB; border-radius: 18px; padding: 9px 13px; margin: 0 0 4px; overflow-wrap: anywhere; }
+</style></head><body>
+<div class="top"><div class="avatar">BK</div><div class="name">Braids by Kayla</div></div>
+<div class="thread">${msgs.map(([t, m]) => `<div class="stamp">${t}</div><div class="bubble">${linkify(m)}</div>`).join('')}</div>
+</body></html>`
+}
+
 ;(async () => {
     for (const [name, el] of Object.entries(emails)) {
         const html = await render(el)
         fs.writeFileSync(path.join(out, `${name}.html`), html)
         console.log('rendered', name)
     }
+    fs.writeFileSync(path.join(out, 'texts.html.txt'), textsPage())
+    console.log('rendered texts')
 })()

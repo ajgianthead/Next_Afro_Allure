@@ -209,6 +209,20 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'payments:demo': { kind: 'image', src: '/demos/payments-demo.webp', frame: 'stage', demo: true, alt: 'Earnings: total balance, the next payout and when it arrives, and Instant Payout terms' },
     'for-businesses:bento-payments': { kind: 'image', src: '/demos/payments-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The pay page with tip options' },
 
+    // /features/reminders (texts and emails from the real templates, scripts/render-demo-emails.tsx)
+    'reminders:hero': {
+        kind: 'image', src: '/demos/reminders-texts.webp', frame: 'stage-phone', demo: true,
+        alt: 'Texts from Braids by Kayla: the booking confirmation, reminders the day before and an hour before, and the pay link',
+        callouts: [{ src: '/demos/email-rebook.webp', alt: 'The "time for your next appointment" email', x: 58, y: 58, w: 52 }],
+    },
+    'reminders:row-1': {
+        kind: 'image', src: '/demos/email-reminder.webp', frame: 'stage', bleed: 'bottom', demo: true,
+        alt: 'The reminder email: date, time, service, location and the prep checklist',
+        callouts: [{ src: '/demos/reminders-callout-text.webp', alt: 'The reminder text: your Knotless Braids is tomorrow at 10:00 AM', x: 46, y: 58, w: 62 }],
+    },
+    'reminders:row-3': { kind: 'image', src: '/demos/email-rebook.webp', frame: 'stage', demo: true, alt: 'The rebooking reminder email: time for your next Knotless Braids' },
+    'for-businesses:bento-reminders': { kind: 'image', src: '/demos/reminders-texts.webp', frame: 'stage-phone', demo: true, alt: 'Reminder texts on a client\'s phone' },
+
     // /features/loyalty (emails rendered from the real templates by scripts/render-demo-emails.tsx)
     'loyalty:hero': {
         kind: 'image', src: '/demos/email-loyalty-progress.webp', frame: 'stage', demo: true,
