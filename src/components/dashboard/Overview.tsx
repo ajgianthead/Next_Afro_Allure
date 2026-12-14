@@ -154,7 +154,7 @@ function QuickActions() {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <PillButton href="/dashboard/appointments" icon={<Plus size={13} />} label="New appointment" />
+        <PillButton href="/dashboard/appointments?new=1" icon={<Plus size={13} />} label="New appointment" />
         <PillButton onClick={() => setSendPaymentOpen(true)} icon={<CreditCard size={13} />} label="Send payment link" />
       </div>
       <SendPaymentModal open={sendPaymentOpen} onClose={() => setSendPaymentOpen(false)} />

@@ -66,6 +66,14 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
 
     useEffect(() => { if (isOpen) setEndEdited(false) }, [isOpen])
 
+    // The dashboard's "New appointment" button links here with ?new=1: open the form straight away.
+    const ready = !!manualBookingData
+    useEffect(() => {
+        if (!ready || new URLSearchParams(window.location.search).get('new') !== '1') return
+        setManualBookingData!(prev => ({ ...prev, openCreateAppointment: true }))
+        window.history.replaceState(null, '', window.location.pathname)
+    }, [ready, setManualBookingData])
+
     const updateForm = (patch: Partial<AppointmentData>) => {
         setManualBookingData!(prev => ({
             ...prev,
