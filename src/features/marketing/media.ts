@@ -220,7 +220,11 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
         alt: 'The reminder email: date, time, service, location and the prep checklist',
         callouts: [{ src: '/demos/reminders-callout-text.webp', alt: 'The reminder text: your Knotless Braids is tomorrow at 10:00 AM', x: 46, y: 58, w: 62 }],
     },
-    'reminders:row-3': { kind: 'image', src: '/demos/email-rebook.webp', frame: 'stage', demo: true, alt: 'The rebooking reminder email: time for your next Knotless Braids' },
+    'reminders:row-2': { kind: 'image', src: '/demos/reminders-row-2.webp', frame: 'stage', demo: true, alt: 'Reminder settings: booking notifications for you, and reminders to clients 24 hours and 1 hour before' },
+    'reminders:row-3': {
+        kind: 'image', src: '/demos/email-rebook.webp', frame: 'stage', demo: true, alt: 'The rebooking reminder email: time for your next Knotless Braids',
+        callouts: [{ src: '/demos/reminders-callout-rebook.webp', alt: 'A service\'s Rebooking reminder: 8 weeks after their visit', x: 30, y: 84, w: 78 }],
+    },
     'for-businesses:bento-reminders': { kind: 'image', src: '/demos/reminders-texts.webp', frame: 'stage-phone', demo: true, alt: 'Reminder texts on a client\'s phone' },
 
     // /features/loyalty (emails rendered from the real templates by scripts/render-demo-emails.tsx)

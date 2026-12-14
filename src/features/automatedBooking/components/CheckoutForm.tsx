@@ -165,7 +165,10 @@ export const CheckoutForm = ({
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--t-muted)' }}>Client</p>
                         <p className="text-sm" style={{ color: 'var(--t-text)' }}>{data.clientInfo.firstName} {data.clientInfo.lastName}</p>
-                        <p className="text-sm" style={{ color: 'var(--t-muted)' }}>{data.clientInfo.email}</p>
+                        {/* A long email wraps at the @, not mid-word. */}
+                        <p className="text-sm" style={{ color: 'var(--t-muted)', overflowWrap: 'anywhere' }}>
+                            {data.clientInfo.email.split('@').map((part, i) => <span key={i}>{i > 0 && <><wbr />@</>}{part}</span>)}
+                        </p>
                     </div>
                 </div>
 
