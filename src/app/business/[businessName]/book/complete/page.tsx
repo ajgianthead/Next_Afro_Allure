@@ -1,22 +1,20 @@
-import { Caption, Title } from '@tailus-ui/typography';
-import { CircleCheckBig } from 'lucide-react';
-import React from 'react';
-import { ClearBookingProgress } from '@/features/automatedBooking/components/ClearBookingProgress';
+import { fetchBusinessSiteTheme } from '@/features/automatedBooking/server/siteTheme'
+import { BookCompleteClient } from './bookCompleteClient'
 
-const Page = () => {
-    return (
-        <div>
-            <ClearBookingProgress />
-            <div className='flex h-[500px] gap-2 px-5 flex-col w-full justify-center items-center'>
-                <div className='flex gap-3'>
-                    <CircleCheckBig color='green' />
-                    <Title>Appointment Booked</Title></div>
-                <div className='text-center'>
-                    <Caption>Please check email for confirmation</Caption>
-                </div>
-            </div>
-        </div>
-    );
+export const dynamic = 'force-dynamic'
+
+export const metadata = {
+    title: 'Appointment Booked',
 }
 
-export default Page;
+export default async function Page({ params }: { params: Promise<{ businessName: string }> }) {
+    const { businessName } = await params
+    const site = await fetchBusinessSiteTheme({ urlName: decodeURIComponent(businessName) })
+    return (
+        <BookCompleteClient
+            urlName={site?.urlName ?? decodeURIComponent(businessName)}
+            businessName={site?.businessName ?? ''}
+            themeData={site?.theme ?? null}
+        />
+    )
+}
