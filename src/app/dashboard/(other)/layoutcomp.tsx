@@ -55,6 +55,7 @@ import { TourProvider } from '@/features/tour/TourProvider'
 import { UpgradeProvider } from '@/features/billing/components/UpgradeDialog'
 import { PlanBanner } from '@/features/billing/components/PlanBanner'
 import { HelpSheet } from '@/features/tour/HelpSheet'
+import './reveal.css'
 
 interface NavItem {
     title: string
@@ -162,10 +163,10 @@ export default function LayoutComp({ children, businessData }: { children: React
                 <TooltipProvider>
                     <Sidebar variant="inset">
                         <SidebarHeader className="px-4 py-4 border-b" style={{ borderColor: '#E8E2D6' }}>
-                            <Image src={LOGO} alt="AfroAllure" className="w-28" />
+                            <Image src={LOGO} alt="AfroAllure" className="w-28 aa-dash-drop" />
                         </SidebarHeader>
 
-                        <SidebarContent className="py-3 gap-0">
+                        <SidebarContent className="py-3 gap-0 aa-dash-side">
                             {NAV_GROUPS.map((group, gi) => (
                                 <SidebarGroup key={gi} className="px-3 py-2">
                                     {group.label && (
@@ -298,10 +299,12 @@ export default function LayoutComp({ children, businessData }: { children: React
                     </Sidebar>
 
                     <SidebarInset className="px-5 min-w-0">
+                        <div className="aa-dash-drop">
                         <SiteHeader
                             businessId={businessData?.business_id ?? ''}
                             initialUnreadCount={((businessData?.notifications ?? []) as { read: boolean }[]).filter(n => !n.read).length}
                         />
+                        </div>
                         <PlanBanner
                             subscriptionStatus={businessData?.subscription_status}
                             complimentaryUntil={businessData?.complimentary_until}

@@ -62,7 +62,12 @@ interface PageProps {
   planType: 'STARTER' | 'GROWTH'
 }
 
+// The overview's entrance plays once per page load, not on every return to the dashboard.
+let revealed = false
+
 export const StackedCards = ({ weekAppointments, upcomingAppointments, businessData, dashboardAnalytics, growth, monthlyBookingCount, planType }: PageProps) => {
+  const [reveal] = useState(() => typeof window === 'undefined' || !revealed)
+  useEffect(() => { revealed = true }, [])
   const params = useSearchParams()
   const subscriptionSuccess = params.get('success')
   const [successDismissed, setSuccessDismissed] = useState(false)
@@ -75,7 +80,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
   const demo = isDemoBusiness(businessData.email)
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className={`space-y-6 max-w-5xl ${reveal ? 'aa-dash-reveal' : ''}`}>
       <DashboardTour />
       {subscriptionSuccess === 'true' && !successDismissed && (
         <div className="flex items-center justify-between px-4 py-3 rounded-xl text-sm" style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#16a34a' }}>
