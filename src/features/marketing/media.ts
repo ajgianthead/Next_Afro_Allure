@@ -155,6 +155,30 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'client-management:row-4': { kind: 'image', src: '/demos/client-management-row-4.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Importing clients from a CSV: found 7 clients, with a preview before importing' },
     'for-businesses:bento-client-management': { kind: 'image', src: '/demos/client-management-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The AfroAllure client table' },
 
+    // /features/scheduling
+    'scheduling:hero': {
+        // A narrow form: it runs off the bottom at about its real size rather than being blown up to run off the right.
+        kind: 'image', src: '/demos/scheduling-row-1.webp', frame: 'stage', bleed: 'bottom', demo: true,
+        alt: 'Creating an appointment in AfroAllure: Knotless Braids, medium, mid-back, with Require deposit ticked',
+        callouts: [
+            { src: '/demos/scheduling-callout-due.webp', alt: 'The client\'s pay page: $50.00 due now', x: 58, y: 24, w: 52 },
+            { src: '/demos/scheduling-callout-pending.webp', alt: 'The new appointment, Pending until the deposit is paid', x: -5, y: 60, w: 52 },
+        ],
+    },
+    'scheduling:row-1': { kind: 'image', src: '/demos/scheduling-row-1.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The Create Appointment form, filled in for a new client with a deposit required' },
+    'scheduling:row-2': { kind: 'image', src: '/demos/scheduling-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The client\'s Pay Deposit & Confirm page on a phone: appointment summary and $50.00 due now' },
+    'scheduling:row-3': { kind: 'image', src: '/demos/scheduling-row-3.webp', frame: 'stage', demo: true, alt: 'A Pending appointment with the deposit pending and the Send Confirmation Link button' },
+    'scheduling:row-4': {
+        kind: 'steps', frame: 'stage-phone', demo: true,
+        alt: 'The client picks Card, pays the $50 deposit with a card, and sees Payment received from Braids by Kayla',
+        steps: [
+            { src: '/demos/scheduling-pay-1.webp', tap: [50, 67.7] },
+            { src: '/demos/scheduling-pay-2.webp', tap: [50, 93.4], ms: 3000 },
+            { src: '/demos/scheduling-pay-3.webp', ms: 3400 },
+        ],
+    },
+    'for-businesses:bento-scheduling': { kind: 'image', src: '/demos/scheduling-row-3.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'A Pending appointment waiting on its deposit' },
+
     // /features/smart-pricing
     'smart-pricing:hero': {
         kind: 'steps', frame: 'stage-phone', demo: true,
