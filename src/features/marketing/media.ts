@@ -131,6 +131,30 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'analytics:row-2': { kind: 'image', src: '/demos/analytics-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Service analytics ranking services by revenue, with bookings, returning clients and average price' },
     'analytics:row-3': { kind: 'image', src: '/demos/analytics-row-3.webp', frame: 'stage', bleed: 'none', demo: true, alt: 'Booking performance: completion and cancellation rates, and bookings by day and by hour' },
     'analytics:row-4': { kind: 'image', src: '/demos/analytics-row-4.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The Due for a Visit list: clients past their usual time between visits' },
+    // /features/client-management
+    'client-management:hero': {
+        kind: 'image', src: '/demos/client-management-hero.webp', frame: 'stage', bleed: 'right', demo: true,
+        alt: 'Manage Clientele in AfroAllure: every client with their email and phone, plus Banned List, Import and Add Client',
+        callouts: [
+            { src: '/demos/client-management-callout-history.webp', alt: 'A client\'s history: 3 appointments, $750 total', x: -9, y: -12, w: 50 },
+            { src: '/demos/client-management-callout-banned.webp', alt: 'The Banned List with an Unban button for each client', x: -6, y: 74, w: 50 },
+        ],
+    },
+    'client-management:row-1': {
+        kind: 'steps', frame: 'stage', demo: true,
+        alt: 'Opening a client, tapping Ban Client, and finding them on the Banned List',
+        steps: [
+            { src: '/demos/client-management-ban-1.webp', tap: [9.2, 52.4] },
+            { src: '/demos/client-management-ban-2.webp', tap: [34.5, 75.4] },
+            { src: '/demos/client-management-ban-3.webp', tap: [62, 13.9] },
+            { src: '/demos/client-management-ban-4.webp', ms: 3400 },
+        ],
+    },
+    'client-management:row-2': { kind: 'image', src: '/demos/client-management-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The client table: first name, last name, email and phone' },
+    'client-management:row-3': { kind: 'image', src: '/demos/client-management-row-3.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Appointments grouped by client, with each client\'s visit count, total and every appointment' },
+    'client-management:row-4': { kind: 'image', src: '/demos/client-management-row-4.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Importing clients from a CSV: found 7 clients, with a preview before importing' },
+    'for-businesses:bento-client-management': { kind: 'image', src: '/demos/client-management-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The AfroAllure client table' },
+
     'for-businesses:bento-analytics': {
         kind: 'image', src: '/demos/analytics-hero.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Revenue this month and over the last 12 months in AfroAllure Analytics',
     },

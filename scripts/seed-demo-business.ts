@@ -247,7 +247,12 @@ async function ensureBusiness(): Promise<string> {
 }
 
 async function wipe(b: string) {
-    const clientIds = (await q('select client from business_clients where business = $1', [b])).rows.map(r => r.client)
+    // Linked clients, plus the demo's own clients that a ban in the dashboard unlinked.
+    const clientIds = (await q(
+        `select client from business_clients where business = $1
+         union select client_id from client_users where email = any($2::text[])`,
+        [b, CLIENTS.map(emailFor)],
+    )).rows.map(r => r.client)
     await q('delete from referral_rewards where business_id = $1', [b])
     await q('delete from referrals where business_id = $1', [b])
     await q('delete from referral_codes where business_id = $1', [b])
