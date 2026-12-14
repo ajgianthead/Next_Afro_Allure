@@ -138,9 +138,23 @@ export const DateTimePicker = () => {
                     }}
                 >
                     {/* Calendar */}
+                    {/* The calendar takes the booking theme's colors instead of the app's white. */}
                     <div
                         className="flex justify-center py-4"
-                        style={{ borderRight: '1px solid var(--t-border)' }}
+                        style={{
+                            borderRight: '1px solid var(--t-border)',
+                            color: 'var(--t-text)',
+                            '--background': 'var(--t-card)',
+                            '--popover': 'var(--t-card)',
+                            '--foreground': 'var(--t-text)',
+                            '--muted': 'color-mix(in srgb, var(--t-text) 8%, var(--t-card))',
+                            '--muted-foreground': 'var(--t-muted)',
+                            '--primary': 'var(--t-primary)',
+                            '--primary-foreground': 'var(--t-primary-text)',
+                            '--accent': 'color-mix(in srgb, var(--t-primary) 18%, var(--t-card))',
+                            '--accent-foreground': 'var(--t-text)',
+                            '--ring': 'var(--t-primary)',
+                        } as React.CSSProperties}
                     >
                         <Calendar
                             mode="single"

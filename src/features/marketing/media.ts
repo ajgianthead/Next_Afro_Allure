@@ -179,6 +179,36 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     },
     'for-businesses:bento-scheduling': { kind: 'image', src: '/demos/scheduling-row-3.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'A Pending appointment waiting on its deposit' },
 
+    // /features/payments
+    'payments:hero': {
+        kind: 'steps', frame: 'stage-phone', demo: true,
+        alt: 'The end-of-appointment pay page: the client adds a 20% tip, pays $64.00 by card and sees Payment received',
+        steps: [
+            { src: '/demos/payments-hero-1.webp', tap: [77, 64.3] },
+            { src: '/demos/payments-hero-2.webp', tap: [50, 64.8] },
+            { src: '/demos/payments-hero-3.webp', tap: [50, 93.3], ms: 3000 },
+            { src: '/demos/payments-hero-4.webp', ms: 3400 },
+        ],
+        callouts: [
+            { src: '/demos/payments-callout-qr.webp', alt: 'Scan to pay: a $45.00 payment QR code to show the client', x: -14, y: 10, w: 38 },
+            { src: '/demos/payments-cash-2.webp', alt: 'Paid in cash: Alexis Ward, $150.00 paid', x: 66, y: 70, w: 50 },
+        ],
+    },
+    'payments:row-1': { kind: 'image', src: '/demos/payments-row-1.webp', frame: 'stage-phone', demo: true, alt: 'Booking checkout on a phone: Silk Press, $95 total, $50 deposit due now' },
+    'payments:row-2': { kind: 'image', src: '/demos/payments-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The pay page with 15%, 20% and 25% tips: 20% picked, $64.00 due' },
+    'payments:row-3': {
+        kind: 'image', src: '/demos/payments-row-3.webp', frame: 'stage', demo: true,
+        alt: 'Today\'s appointment with Send Payment Link and Show Payment QR',
+        callouts: [{ src: '/demos/payments-callout-qr.webp', alt: 'The payment QR code', x: 74, y: -8, w: 38 }],
+    },
+    'payments:row-4': {
+        kind: 'image', src: '/demos/payments-cash-1.webp', frame: 'stage', demo: true,
+        alt: 'An unpaid appointment with "They came — Mark Paid (Cash)"',
+        callouts: [{ src: '/demos/payments-cash-2.webp', alt: 'After marking paid: Completed, $150.00 paid', x: 62, y: 30, w: 56 }],
+    },
+    'payments:demo': { kind: 'image', src: '/demos/payments-demo.webp', frame: 'stage', demo: true, alt: 'Earnings: total balance, the next payout and when it arrives, and Instant Payout terms' },
+    'for-businesses:bento-payments': { kind: 'image', src: '/demos/payments-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The pay page with tip options' },
+
     // /features/smart-pricing
     'smart-pricing:hero': {
         kind: 'steps', frame: 'stage-phone', demo: true,

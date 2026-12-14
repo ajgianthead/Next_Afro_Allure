@@ -497,6 +497,8 @@ async function seed_(b: string) {
         const tip = a.status === 'COMPLETED' && !a.cash ? Math.round(q_.price * pick([0, 0.15, 0.18, 0.2, 0.2, 0.25]) / 100) * 100 : 0
         const depositPaid = a.paid !== 'none'
         const paidAmount = a.paid === 'full' ? q_.price : a.paid === 'deposit' ? DEPOSIT : 0
+        // As in the app: with the deposit coming off the total, paying it takes it off amount_due.
+        const amountDue = depositPaid ? q_.price - DEPOSIT : q_.price
         const serviceData = { ...row, created_at: row.created_at, updated_at: row.updated_at }
         const finalStatus = a.referral && a.status === 'COMPLETED' ? 'CONFIRMED' : a.status
         const created = a.status === 'PENDING' ? now.minus({ hours: pick([2, 5, 9]) }) : a.when.minus({ days: pick([3, 7, 10, 14, 21]) })
@@ -511,7 +513,7 @@ async function seed_(b: string) {
             [b, clientIds.get(a.client.first), {
                 email: emailFor(a.client), firstName: a.client.first, lastName: a.client.last, phoneNumber: phoneFor(a.index), smsConsent: rand() < 0.6,
             }, finalStatus, serviceData, a.when.toUTC().toISO(), end.toUTC().toISO(),
-                depositPaid, DEPOSIT, q_.price, a.paid === 'full', a.paid === 'full' ? (a.cash ? 'CASH' : 'PLATFORM') : null, paidAmount, tip,
+                depositPaid, DEPOSIT, amountDue, a.paid === 'full', a.paid === 'full' ? (a.cash ? 'CASH' : 'PLATFORM') : null, paidAmount, tip,
                 policyFor(a), q_.selected, { client: '', business: '', paymentCheck: '' },
                 a.reason ? [a.reason] : null,
                 a.status === 'COMPLETED' || end < now ? end.toUTC().toISO() : null,
@@ -531,8 +533,9 @@ async function seed_(b: string) {
         await q('insert into business_clients (business, client, banned) values ($1, $2, false)', [b, clientIds.get(a.client.first)])
         await q('update referrals set created_at = $2 where appointment_id = $1', [apptId, created.toUTC().toISO()])
         if (a.status === 'COMPLETED') {
-            // They paid the total after the friend discount (attribution took it off amount_due).
-            await q('update appointments set paid_amount = amount_due where id = $1', [apptId])
+            // They paid the total after the friend discount (attribution took it off amount_due,
+            // which is already net of the deposit they paid).
+            await q('update appointments set paid_amount = amount_due + case when paid_deposit then deposit_price else 0 end where id = $1', [apptId])
             await q(`update appointments set status = 'COMPLETED' where id = $1`, [apptId])
             await q('update referrals set completed_at = $2 where appointment_id = $1', [apptId, end.toUTC().toISO()])
         }
