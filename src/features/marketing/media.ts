@@ -155,6 +155,26 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'client-management:row-4': { kind: 'image', src: '/demos/client-management-row-4.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Importing clients from a CSV: found 7 clients, with a preview before importing' },
     'for-businesses:bento-client-management': { kind: 'image', src: '/demos/client-management-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The AfroAllure client table' },
 
+    // /features/smart-pricing
+    'smart-pricing:hero': {
+        kind: 'steps', frame: 'stage-phone', demo: true,
+        alt: 'A client picks Medium, then Waist, then Butt for Knotless Braids, and the total updates to $340 and 9 hours',
+        steps: [
+            { src: '/demos/smart-pricing-hero-1.webp', tap: [63.2, 36.5] },
+            { src: '/demos/smart-pricing-hero-2.webp', tap: [68, 53.6] },
+            { src: '/demos/smart-pricing-hero-3.webp', tap: [86.6, 57.7] },
+            { src: '/demos/smart-pricing-hero-4.webp', ms: 3400 },
+        ],
+        callouts: [
+            { src: '/demos/smart-pricing-callout-above.webp', alt: 'Small · Butt: $420 for 11 hours, $35.45 an hour, above your rate', x: -8, y: 18, w: 72 },
+            { src: '/demos/smart-pricing-callout-under.webp', alt: 'Jumbo · Shoulder: $27.50 an hour, suggested price $150', x: 36, y: 72, w: 72 },
+        ],
+    },
+    'smart-pricing:row-1': { kind: 'image', src: '/demos/smart-pricing-row-1.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The size × length grid for Knotless Braids: a price and extra time for every combination' },
+    'smart-pricing:row-2': { kind: 'image', src: '/demos/smart-pricing-row-2.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Am I charging enough? Take-home per hour for each size and length against a $29 hourly goal' },
+    'smart-pricing:row-3': { kind: 'image', src: '/demos/smart-pricing-row-3.webp', frame: 'stage', demo: true, alt: 'Jumbo · Shoulder is under the hourly goal with a suggested price of $150, and the Use suggested price button' },
+    'for-businesses:bento-smart-pricing': { kind: 'image', src: '/demos/smart-pricing-row-1.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'The size × length price grid' },
+
     'for-businesses:bento-analytics': {
         kind: 'image', src: '/demos/analytics-hero.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'Revenue this month and over the last 12 months in AfroAllure Analytics',
     },

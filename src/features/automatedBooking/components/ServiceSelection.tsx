@@ -223,6 +223,7 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                     boxShadow: selected ? '0 0 0 3px rgba(252,97,97,0.12)' : undefined,
                 }}
             >
+                {/* No photo: just the name, price and description, not an empty "No Image" box. */}
                 {service.photo_url?.length ? (
                     <div className="w-full h-32 overflow-hidden">
                         <Image
@@ -233,14 +234,7 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />
                     </div>
-                ) : (
-                    <div
-                        className="w-full h-32 flex items-center justify-center text-sm"
-                        style={{ backgroundColor: 'var(--t-bg)', color: 'var(--t-muted)' }}
-                    >
-                        No Image
-                    </div>
-                )}
+                ) : null}
                 <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-semibold" style={{ color: 'var(--t-text)' }}>{service.name}</p>
