@@ -36,8 +36,8 @@ In the Vercel dashboard under **Project → Settings → Environment Variables**
 | `NEXT_PUBLIC_APP_ENV` | General | `development` locally, `production` in Vercel prod |
 | `STRIPE_SECRET_KEY` | `src/lib/utils.ts` | Server-side Stripe client |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Multiple client components | Stripe.js / Connect init |
-| `STRIPE_GROWTH_PRICE_ID` | `src/app/for-businesses/actions.ts`, `src/features/billing/server/trial.ts` | Growth monthly price ($25/mo). Test price in Preview, live price in Production |
-| `STRIPE_GROWTH_YEARLY_PRICE_ID` | Same as above | Growth yearly price ($250/yr). Test price in Preview, live price in Production |
+| `STRIPE_GROWTH_PRICE_ID` | `src/app/for-businesses/actions.ts`, `src/features/billing/server/trial.ts` | Growth monthly price ($35/mo). Test price in Preview, live price in Production |
+| `STRIPE_GROWTH_YEARLY_PRICE_ID` | Same as above | Growth yearly price ($350/yr). Test price in Preview, live price in Production |
 | `STRIPE_SMS_PRICE_ID` | `src/features/billing/server/sms.ts` | SMS Reminders add-on monthly price ($10/mo, Growth only). Test price in Preview, live price in Production |
 | `STRIPE_SMS_YEARLY_PRICE_ID` | Same as above | SMS Reminders add-on yearly price ($100/yr), for yearly Growth subscriptions |
 | `TWILIO_ACCOUNT_SID` | `src/lib/sms/twilio.ts` | Twilio account. Needed in Vercel and Trigger.dev |

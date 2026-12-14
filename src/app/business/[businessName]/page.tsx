@@ -9,7 +9,6 @@ import { buildGoogleFontsUrl, extractFontsFromPuckData, normalizeFont } from '@l
 import { RuntimeFontLoader } from './runtimeFontLoader';
 import { Button } from '@/components/ui/button';
 import { SectionsRenderer } from './sectionsRenderer';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Metadata } from 'next';
 import { createAdminClient } from '@/app/utils/supabase/admin';
 import { parseSiteData } from '@/features/siteBuilder/siteData';
@@ -18,38 +17,6 @@ import { BuilderPage } from '@/features/builder/render/BuilderPage';
 import { loadBuilderExtras } from '@/features/builder/server/loadExtras';
 import { sanitizePage } from '@/features/builder/page';
 import { effectivePlanType } from '@/lib/beta';
-
-function FoundingMemberBadge({ memberNumber, bottom = 20 }: { memberNumber: number; bottom?: number }) {
-    const padded = String(memberNumber).padStart(3, '0')
-    return (
-        <TooltipProvider>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div style={{
-                        position: 'fixed', bottom, right: 20, zIndex: 50,
-                        display: 'inline-flex', alignItems: 'center', gap: 6,
-                        background: '#C9974A', color: '#fff',
-                        fontFamily: "'Inter', system-ui, sans-serif",
-                        fontSize: 11, fontWeight: 700, letterSpacing: '0.14em',
-                        textTransform: 'uppercase',
-                        padding: '8px 14px', borderRadius: 999,
-                        boxShadow: '0 4px 16px rgba(201,151,74,0.4)',
-                        cursor: 'default',
-                        userSelect: 'none',
-                    }}>
-                        ✦ Founding Member #{padded}
-                    </div>
-                </TooltipTrigger>
-                <TooltipContent side="left" style={{ maxWidth: 220 }}>
-                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-                        This stylist is founding member #{padded} of AfroAllure — one of the first 250 professionals on the platform.
-                    </p>
-                </TooltipContent>
-            </Tooltip>
-        </TooltipProvider>
-    )
-}
-
 
 interface PageProps {
     params: {
@@ -120,9 +87,6 @@ export default async function Page({ params }: PageProps) {
     // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
     const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
 
-    const isFoundingMember = result.result.founding_member === true
-    const memberNumber = result.result.founding_member_number as number | null
-
     if ((result.result.web_editors[0].type as string) === 'BUILDER') {
         const clean = sanitizePage((result.result.web_editors[0] as any).builder_data)
         const info = result.result.published_site && clean.ok ? await loadSiteInfo(result.result.business_id) : null
@@ -138,7 +102,6 @@ export default async function Page({ params }: PageProps) {
         return (
             <div className="min-h-screen">
                 <BuilderPage page={clean.page} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
-                {isFoundingMember && memberNumber && <FoundingMemberBadge memberNumber={memberNumber} bottom={96} />}
             </div>
         )
     }
@@ -163,8 +126,6 @@ export default async function Page({ params }: PageProps) {
         return (
             <div className="min-h-screen">
                 <BuilderPage site={site} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
-                {/* Raised so it clears the sticky Book bar on phones. */}
-                {isFoundingMember && memberNumber && <FoundingMemberBadge memberNumber={memberNumber} bottom={96} />}
             </div>
         )
     }
@@ -182,7 +143,6 @@ export default async function Page({ params }: PageProps) {
                 <a href={`${basePath}/book`}>
                     <Button className='my-10'>Book Now</Button>
                 </a>
-                {isFoundingMember && memberNumber && <FoundingMemberBadge memberNumber={memberNumber} />}
             </div>
         )
     }
@@ -198,7 +158,6 @@ export default async function Page({ params }: PageProps) {
         <div>
             <RuntimeFontLoader fonts={fontsUsed} />
             <PuckRenderer editorData={JSON.parse(result.result.web_editors[0].editor_data!)} />
-            {isFoundingMember && memberNumber && <FoundingMemberBadge memberNumber={memberNumber} />}
         </div>
     )
 }

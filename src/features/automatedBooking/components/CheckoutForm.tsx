@@ -13,6 +13,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useBooking } from "../hooks/useBookingData";
 import { useParams, useRouter } from "next/navigation";
 import { clearStoredReferral, storedReferralCode } from '@/features/referrals/clientStorage'
+import { getReferralOfferAction, type ReferralOffer } from '@/features/referrals/server/offer'
 
 /** $170 / $12.50 from cents. */
 const money = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`
@@ -77,6 +78,13 @@ export const CheckoutForm = ({
         setAddonSum(sum)
     }, [])
 
+    // A referral link's discount, shown here as the banner promised; it's applied when the booking is made.
+    const [referral, setReferral] = useState<ReferralOffer | null>(null)
+    useEffect(() => {
+        const code = storedReferralCode(businessName)
+        if (code && data.business_id) getReferralOfferAction(data.business_id, code).then(setReferral).catch(() => { })
+    }, [businessName, data.business_id])
+
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!stripe || !elements || submitting) return;
@@ -98,11 +106,11 @@ export const CheckoutForm = ({
                 elements,
                 redirect: 'if_required',
                 confirmParams: {
-                    return_url: `${window.location.origin}${businessSitePath(businessName, '/book/complete', window.location.host)}`,
+                    return_url: `${window.location.origin}${businessSitePath(businessName, '/book/complete', window.location.host)}?deposit=1`,
                 },
             })
             if (error) throw new Error(error.message)
-            router.push(businessSitePath(businessName, '/book/complete', window.location.host))
+            router.push(`${businessSitePath(businessName, '/book/complete', window.location.host)}?deposit=1`)
         } catch (err: any) {
             setError(err.message ?? 'Something went wrong. Please try again.')
             setOpenErrorDialog(true)
@@ -157,7 +165,10 @@ export const CheckoutForm = ({
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--t-muted)' }}>Client</p>
                         <p className="text-sm" style={{ color: 'var(--t-text)' }}>{data.clientInfo.firstName} {data.clientInfo.lastName}</p>
-                        <p className="text-sm" style={{ color: 'var(--t-muted)' }}>{data.clientInfo.email}</p>
+                        {/* A long email wraps at the @, not mid-word. */}
+                        <p className="text-sm" style={{ color: 'var(--t-muted)', overflowWrap: 'anywhere' }}>
+                            {data.clientInfo.email.split('@').map((part, i) => <span key={i}>{i > 0 && <><wbr />@</>}{part}</span>)}
+                        </p>
                     </div>
                 </div>
 
@@ -172,6 +183,21 @@ export const CheckoutForm = ({
                                     <span>{money(Number(addon.price ?? 0))}</span>
                                 </div>
                             ))}
+                        </div>
+                    </>
+                )}
+
+                {referral?.friendReward && (
+                    <>
+                        <div style={{ height: 1, backgroundColor: 'var(--t-border)' }} />
+                        <div>
+                            <div className="flex items-center justify-between text-sm" style={{ color: 'var(--t-text)' }}>
+                                <span>{referral.referrerFirstName}&apos;s referral</span>
+                                <span style={{ color: 'var(--t-primary)' }}>{referral.friendReward}</span>
+                            </div>
+                            <p className="text-xs mt-1" style={{ color: 'var(--t-muted)' }}>
+                                For new clients. It comes off your total, so you pay less at your appointment.
+                            </p>
                         </div>
                     </>
                 )}

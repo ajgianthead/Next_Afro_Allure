@@ -1,6 +1,6 @@
 'use client'
 
-// The marketing site's top menu: Features, Who it's for, Switch and Pricing,
+// The marketing site's top menu: Features, Who it's for and Pricing,
 // with a dropdown per group on desktop and a grouped list on phones.
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
@@ -58,7 +58,7 @@ export function MarketingMenuDesktop({ dark = false }: { dark?: boolean }) {
                             <div style={{
                                 background: '#fff', border: `1px solid ${LINE}`, borderRadius: 16, padding: 8, minWidth: 280,
                                 boxShadow: '0 12px 32px rgba(15,14,14,.12)',
-                                display: 'grid', gridTemplateColumns: `repeat(${columnsOf(group.links).length}, minmax(240px, 1fr))`, gap: 4,
+                                display: 'grid', gridTemplateColumns: `repeat(${columnsOf(group.links).length}, minmax(220px, 1fr))`, gap: 4,
                             }}>
                                 {columnsOf(group.links).map(([heading, links]) => (
                                     <div key={heading || 'links'}>
@@ -111,7 +111,7 @@ export function MarketingMenuMobileLinks({ onNavigate, dark = true }: { onNaviga
     )
 }
 
-/** Full light nav bar for the specialty, feature and switch pages. */
+/** Full light nav bar for the specialty and feature pages. */
 export function MarketingNav({ isLoggedIn }: { isLoggedIn: boolean }) {
     const [mobileOpen, setMobileOpen] = useState(false)
     return (

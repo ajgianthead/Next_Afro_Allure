@@ -11,8 +11,8 @@ import { sanitizePage, type StoredPage } from '../page'
  * definitions are client modules): from the template site in `site`, or the
  * Quickstart starter page.
  */
-export async function loadBuilderEditor(businessId: string) {
-    const supabase = await createClient()
+export async function loadBuilderEditor(businessId: string, db?: Awaited<ReturnType<typeof createClient>>) {
+    const supabase = db ?? await createClient()
     const [{ data: row }, info] = await Promise.all([
         supabase.from('web_editors').select('site_data, builder_draft, builder_data, builder_published_at' as '*').eq('business_id', businessId).maybeSingle(),
         loadSiteInfo(businessId),

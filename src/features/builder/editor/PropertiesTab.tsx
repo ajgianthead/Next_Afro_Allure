@@ -10,7 +10,7 @@ import { NameLogoFields } from './ThemePanel'
 import { useTheme } from './useSection'
 
 const SIZES: { value: Size; label: string }[] = [{ value: 'none', label: 'None' }, { value: 's', label: 'S' }, { value: 'm', label: 'M' }, { value: 'l', label: 'L' }, { value: 'xl', label: 'XL' }]
-const DIVIDERS: { value: Divider; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'wave', label: 'Wave' }, { value: 'curve', label: 'Curve' }, { value: 'slant', label: 'Slant' }, { value: 'zigzag', label: 'Zigzag' }]
+const DIVIDERS: { value: Divider; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'wave', label: 'Wave' }, { value: 'curve', label: 'Curve' }, { value: 'slant', label: 'Slant' }, { value: 'zigzag', label: 'Zigzag' }, { value: 'line', label: 'Thin line' }]
 const FONTS = [...new Set(FONT_PAIRINGS.flatMap(f => [f.heading.family, f.body.family]))].sort()
 
 function Group({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
@@ -114,6 +114,7 @@ export function PropertiesTab({ def, props, setContent, setStyle }: {
                     onChange={radius => spacing({ radius })} onReset={style.spacing.radius !== undefined ? () => spacing({ radius: undefined }) : undefined} />
                 <Toggle label="Shadows on cards" checked={style.spacing.shadow} onChange={shadow => spacing({ shadow })} />
                 <Toggle label="Borders on cards" checked={style.spacing.border} onChange={border => spacing({ border })} />
+                <Toggle label="Frame inside photos" checked={!!style.spacing.frame} onChange={frame => spacing({ frame: frame || undefined })} help="A thin line inset inside each photo, like a print mount." />
                 <Select label="Top edge" value={style.spacing.dividerTop} options={DIVIDERS} onChange={dividerTop => spacing({ dividerTop })} />
                 <Select label="Bottom edge" value={style.spacing.dividerBottom} options={DIVIDERS} onChange={dividerBottom => spacing({ dividerBottom })} />
             </Group>

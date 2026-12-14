@@ -229,11 +229,30 @@ export const banClient = async (
 export const unbanClient = async (bannedClientId: string) => {
     const businessId = await requireOwnBusinessId()
     const supabase = await createClient()
-    const { error } = await supabase
+    const { data: removed, error } = await supabase
         .from('banned_clients')
         .delete()
         .eq('id', bannedClientId)
         .eq('business_id', businessId)
+        .select('client_id')
     if (error) return error
-    return { id: bannedClientId }
+
+    // Banning took them off the client list; unbanning puts them back.
+    // The service role writes the link (ownership checked above), as adding a client does.
+    const clientId = removed?.[0]?.client_id
+    if (clientId) {
+        const admin = createAdminClient()
+        const { data: linked } = await admin
+            .from('business_clients')
+            .select('id')
+            .eq('business', businessId)
+            .eq('client', clientId)
+            .limit(1)
+        if (linked?.length) {
+            await admin.from('business_clients').update({ banned: false }).eq('id', linked[0].id)
+        } else {
+            await admin.from('business_clients').insert({ business: businessId, client: clientId, banned: false })
+        }
+    }
+    return { id: bannedClientId, client_id: clientId ?? null }
 }

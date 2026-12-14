@@ -6,6 +6,7 @@ import { createAdminClient } from '@/app/utils/supabase/admin'
 import { requireOwnBusinessId } from '@/lib/auth/requireBusinessOwner'
 import { toE164 } from '@/lib/sms/phone'
 import { SMS_MONTHLY_TEXTS, type BillingInterval } from '../plans'
+import { isLifetime } from '../lifetime'
 import { growthItemOf, intervalOf, liveSubscription, smsAddonAvailable, smsItemOf, smsPriceId, syncSmsEnabled } from './sms'
 
 export type SmsAddonStatus = {
@@ -18,6 +19,8 @@ export type SmsAddonStatus = {
     limit: number
     smsPhone: string | null
     smsBusinessTexts: boolean
+    /** Part of the plan (lifetime access): nothing to buy or remove. */
+    included: boolean
 }
 
 type Result = { ok: true } | { ok: false; error: string }
@@ -26,7 +29,7 @@ async function ownBusiness() {
     const businessId = await requireOwnBusinessId()
     const { data: biz } = await createAdminClient()
         .from('business_users')
-        .select('business_id, plan_type, stripe_customer_id, sms_enabled, sms_phone, sms_business_texts')
+        .select('business_id, plan_type, subscription_status, stripe_customer_id, sms_enabled, sms_phone, sms_business_texts')
         .eq('business_id', businessId)
         .single()
     if (!biz) throw new Error('Business not found')
@@ -43,16 +46,18 @@ export async function getSmsAddonStatus(): Promise<SmsAddonStatus> {
         .eq('month', month)
         .maybeSingle()
 
-    const sub = biz.stripe_customer_id ? await liveSubscription(biz.stripe_customer_id) : undefined
+    const included = isLifetime(biz.subscription_status)
+    const sub = !included && biz.stripe_customer_id ? await liveSubscription(biz.stripe_customer_id) : undefined
     const growth = sub ? growthItemOf(sub) : undefined
     let reason: SmsAddonStatus['reason'] = null
-    if (!smsAddonAvailable()) reason = 'unavailable'
+    if (included) reason = null
+    else if (!smsAddonAvailable()) reason = 'unavailable'
     else if (biz.plan_type !== 'GROWTH') reason = 'not_growth'
     else if (!sub || !growth) reason = 'no_subscription'
     else if (sub.status === 'trialing') reason = 'trialing'
 
     return {
-        canAdd: reason === null,
+        canAdd: !included && reason === null,
         reason,
         enabled: !!biz.sms_enabled,
         interval: growth ? intervalOf(growth) : 'month',
@@ -60,6 +65,7 @@ export async function getSmsAddonStatus(): Promise<SmsAddonStatus> {
         limit: SMS_MONTHLY_TEXTS,
         smsPhone: biz.sms_phone ?? null,
         smsBusinessTexts: biz.sms_business_texts !== false,
+        included,
     }
 }
 
@@ -70,6 +76,7 @@ export async function getSmsAddonStatus(): Promise<SmsAddonStatus> {
  */
 export async function addSmsAddon(): Promise<Result> {
     const biz = await ownBusiness()
+    if (isLifetime(biz.subscription_status)) return { ok: false, error: 'SMS Reminders are already included with your plan.' }
     if (!smsAddonAvailable()) return { ok: false, error: 'SMS Reminders are coming soon.' }
     if (biz.plan_type !== 'GROWTH' || !biz.stripe_customer_id) return { ok: false, error: 'SMS Reminders are part of the Growth plan.' }
     const sub = await liveSubscription(biz.stripe_customer_id)
@@ -95,6 +102,7 @@ export async function addSmsAddon(): Promise<Result> {
 /** Removes SMS straight away. No refund for the rest of the period: those texts may already be sent. */
 export async function removeSmsAddon(): Promise<Result> {
     const biz = await ownBusiness()
+    if (isLifetime(biz.subscription_status)) return { ok: false, error: 'SMS Reminders are included with your plan.' }
     if (!biz.stripe_customer_id) return { ok: true }
     const sub = await liveSubscription(biz.stripe_customer_id)
     const item = sub ? smsItemOf(sub) : undefined

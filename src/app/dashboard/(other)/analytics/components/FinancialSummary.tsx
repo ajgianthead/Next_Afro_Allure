@@ -4,6 +4,7 @@ import { FinancialSummary } from '../actions'
 import { ActualPlatformFees } from '../stripeActions'
 import { fmt } from '../analytics-client'
 import { InfoTooltip } from './InfoTooltip'
+import { FREE_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -48,12 +49,11 @@ interface Props {
     platformFees: ActualPlatformFees
 }
 
-// Everything taken from a business's payouts — the 1% Starter-plan fee (if any) and card
-// processing passed through at cost — is a Stripe application fee, so the
-// real total comes straight from Stripe (platformFees). Businesses aren't
-// billed by Stripe separately, so nothing else is subtracted. Cash payments
-// have no fees.
-const FEES_TIP = "Card processing (Stripe's 2.9% + $0.30, at cost), plus a 1% AfroAllure fee on the free Starter plan only, on payments clients made online. Actual amounts from Stripe. Cash payments have no fees."
+// Everything taken from a business's payouts is a Stripe application fee:
+// 3.9% + 30¢ per payment on Starter, or card processing at cost on Growth.
+// So the real total comes straight from Stripe (platformFees). Nothing else
+// is subtracted. Cash payments have no fees.
+const FEES_TIP = `Fees on payments clients made online: ${FREE_FEE_LABEL} per booking on Starter, or standard card processing only (${STRIPE_PROCESSING_LABEL}) on Growth. Actual amounts from Stripe. Cash payments have no fees.`
 
 export function FinancialSummarySection({ financial, platformFees }: Props) {
     const netThisYear = Math.max(0, financial.total_earned_this_year - platformFees.thisYear)
@@ -77,7 +77,7 @@ export function FinancialSummarySection({ financial, platformFees }: Props) {
                     tip="Sum of all deposit amounts collected at booking this year."
                 />
                 <StatRow
-                    label="Fees (platform + card processing)"
+                    label="AfroAllure fees"
                     value={fmt(platformFees.thisYear)}
                     highlight="muted"
                     tip={FEES_TIP}
@@ -114,7 +114,7 @@ export function FinancialSummarySection({ financial, platformFees }: Props) {
                     tip="Sum of all deposit amounts collected at booking across all time."
                 />
                 <StatRow
-                    label="Fees (platform + card processing)"
+                    label="AfroAllure fees"
                     value={fmt(platformFees.allTime)}
                     highlight="muted"
                     tip={FEES_TIP}

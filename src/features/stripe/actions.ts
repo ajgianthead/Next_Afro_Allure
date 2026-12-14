@@ -3,9 +3,10 @@
 import { stripe } from "@/lib/stripe/stripeClient"
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { calculateApplicationFee } from "@/lib/fees"
-import { getEffectivePlanType } from "@/lib/businessPlan"
+import { getFeeTier } from "@/lib/businessPlan"
 import { remainingBalance } from "@/features/services/pricing"
 import { requireOwnStripeAccount } from "@/lib/auth/requireOwnStripeAccount"
+import { appOrigin } from "@/lib/appOrigin"
 import { canPayBalance } from "@/features/stripe/balance"
 import { balanceIntentAmount, canEditTip, tipBaseCents, tipFromMetadata, TIP_METADATA_KEY, validateTip } from "@/features/stripe/tips"
 import Stripe from "stripe"
@@ -49,7 +50,7 @@ export const createCheckoutAction = async (params: {
         throw new Error('This business hasn\'t finished setting up payments yet. Please check back soon or contact them directly.')
     }
     const stripeAccount = data.stripe_acc_id
-    const planType = await getEffectivePlanType(supabase, appt.business)
+    const tier = await getFeeTier(supabase, appt.business)
 
     // Reuse this appointment's existing PaymentIntent (never one passed in).
     const existingId = isBalance ? appt.service_charge_id : appt.deposit_charge_id
@@ -71,7 +72,7 @@ export const createCheckoutAction = async (params: {
             if (next) {
                 const updated = await stripe.paymentIntents.update(
                     existing.id,
-                    { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, planType, next.tipCents) },
+                    { amount: next.amount, application_fee_amount: calculateApplicationFee(next.amount, tier, next.tipCents) },
                     { stripeAccount }
                 )
                 return result(updated)
@@ -95,7 +96,7 @@ export const createCheckoutAction = async (params: {
             ...(isBalance ? { [TIP_METADATA_KEY]: '0' } : {}),
         },
         payment_method_configuration: data.payment_method_config_id || undefined,
-        application_fee_amount: calculateApplicationFee(price, planType),
+        application_fee_amount: calculateApplicationFee(price, tier),
     }, { stripeAccount })
 
     if (isBalance) {
@@ -142,6 +143,7 @@ export const setBalanceTip = async (appointmentID: string, tipCents: number): Pr
         return { ok: false, error: 'This business hasn\'t finished setting up payments yet.' }
     }
     const stripeAccount = biz.stripe_acc_id
+    const tier = await getFeeTier(supabase, appt.business)
 
     try {
         const existing = await stripe.paymentIntents.retrieve(appt.service_charge_id, { stripeAccount })
@@ -152,10 +154,9 @@ export const setBalanceTip = async (appointmentID: string, tipCents: number): Pr
 
         const balance = remainingBalance(appt)
         const amount = balance + tipCents
-        const planType = await getEffectivePlanType(supabase, appt.business)
         const updated = await stripe.paymentIntents.update(existing.id, {
             amount,
-            application_fee_amount: calculateApplicationFee(amount, planType, tipCents),
+            application_fee_amount: calculateApplicationFee(amount, tier, tipCents),
             metadata: { [TIP_METADATA_KEY]: String(tipCents) },
         }, { stripeAccount })
         return { ok: true, amountDue: updated.amount, tipCents: tipFromMetadata(updated.metadata), balanceCents: balance }
@@ -167,7 +168,7 @@ export const setBalanceTip = async (appointmentID: string, tipCents: number): Pr
 
 export const createAccountLinkAction = async (accountId: string) => {
     await requireOwnStripeAccount(accountId)
-    const base = process.env.NEXT_PUBLIC_BASE_URL
+    const base = await appOrigin()
 
     const accountLink = await stripe.accountLinks.create({
         account: accountId,

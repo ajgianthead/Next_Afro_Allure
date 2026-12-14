@@ -1,8 +1,7 @@
-// The marketing site's menu: one page per specialty, per feature, and per
-// platform people switch from. Page content lives in ./specialties.tsx,
-// ./features.tsx and src/app/switch/platforms.tsx.
+// The marketing site's menu: one page per specialty and per feature. Page
+// content lives in ./specialties.tsx, ./beauty.tsx and ./features.tsx.
 
-export interface MenuLink { label: string; href: string; blurb?: string; /** Column heading in a two-column dropdown. */ column?: string }
+export interface MenuLink { label: string; href: string; blurb?: string; /** Column heading in a multi-column dropdown. */ column?: string }
 export interface MenuGroup { label: string; links: MenuLink[] }
 
 export const SPECIALTY_LINKS: MenuLink[] = [
@@ -17,26 +16,20 @@ export const SPECIALTY_LINKS: MenuLink[] = [
 ]
 
 export const FEATURE_LINKS: MenuLink[] = [
-    { label: 'Calendar & scheduling', href: '/features/calendar', blurb: 'Hours, online booking, waitlist', column: 'Get booked' },
-    { label: 'Website builder', href: '/features/website-builder', blurb: 'Templates, layouts and animations', column: 'Get booked' },
-    { label: 'Smart pricing', href: '/features/smart-pricing', blurb: 'Price by size, length and hair', column: 'Get booked' },
-    { label: 'Reminders & SMS', href: '/features/reminders', blurb: 'Email, text, rebook nudges', column: 'Get booked' },
-    { label: 'Payments & 0% fees', href: '/features/payments', blurb: 'Deposits, pay links, payouts', column: 'Run your business' },
-    { label: 'No-show protection', href: '/features/no-show-protection', blurb: 'Deposits, fees and a ban list', column: 'Run your business' },
-    { label: 'Loyalty program', href: '/features/loyalty', blurb: 'Rewards by visits or spend', column: 'Run your business' },
-    { label: 'Client management', href: '/features/client-management', blurb: 'Your list, import, bans', column: 'Run your business' },
-]
-
-export const SWITCH_LINKS: MenuLink[] = [
-    { label: 'From StyleSeat', href: '/switch/styleseat' },
-    { label: 'From GlossGenius', href: '/switch/glossgenius' },
-    { label: 'From Acuity', href: '/switch/acuity' },
+    { label: 'Scheduling & Appointments', href: '/features/scheduling', blurb: 'Deposits that confirm themselves', column: 'Get booked' },
+    { label: 'Website Builder', href: '/features/website-builder', blurb: 'Your colors, fonts, logo and layout', column: 'Get booked' },
+    { label: 'Smart Pricing', href: '/features/smart-pricing', blurb: 'Size × length, checked against your rate', column: 'Get booked' },
+    { label: 'Reminders', href: '/features/reminders', blurb: 'Email, text and rebook reminders', column: 'Get booked' },
+    { label: 'Accepting Payments', href: '/features/payments', blurb: 'Deposits, pay links, tips, payouts', column: 'Get paid & grow' },
+    { label: 'Analytics', href: '/features/analytics', blurb: 'Your numbers, and who’s due back', column: 'Get paid & grow' },
+    { label: 'Loyalty Program', href: '/features/loyalty', blurb: 'Rewards by visits or spend', column: 'Keep clients' },
+    { label: 'Client Referral Program', href: '/features/referrals', blurb: 'Clients bring their friends', column: 'Keep clients' },
+    { label: 'Client Management', href: '/features/client-management', blurb: 'Your list, history and a ban list', column: 'Keep clients' },
 ]
 
 export const MARKETING_MENU: MenuGroup[] = [
     { label: 'Features', links: FEATURE_LINKS },
     { label: 'Who it’s for', links: SPECIALTY_LINKS },
-    { label: 'Switch', links: SWITCH_LINKS },
 ]
 
 export const PRICING_HREF = '/for-businesses#pricing'

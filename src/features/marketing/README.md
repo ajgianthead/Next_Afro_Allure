@@ -1,14 +1,14 @@
 # Marketing pages
 
-One page per specialty (`/for/<slug>`) and per feature (`/features/<slug>`), plus
-the switch pages (`/switch/<platform>`). All share the menu in `menu.ts`.
+One page per specialty (`/for/<slug>`) and per feature (`/features/<slug>`).
+All share the menu in `menu.ts`. No page compares AfroAllure with other apps.
 
 | File | What it holds |
 | --- | --- |
-| `menu.ts` | The menu: Features, Who it's for, Switch, Pricing |
+| `menu.ts` | The menu: Features, Who it's for, Pricing |
 | `specialties.tsx` | Copy for the hair pages (braiders, locticians, natural hair, wigs) |
 | `beauty.tsx` | Copy for the beauty pages (nails, lashes, brows, makeup) |
-| `features.tsx` | Copy for the four feature pages |
+| `features.tsx` | Copy for the nine feature pages, each a problem → solution story |
 | `media.ts` | Real photos, reels and recordings, and where they appear |
 | `widgets/Widgets.tsx` | The animated product demos |
 | `components/MarketingPage.tsx` | The building blocks pages are put together from |
@@ -29,19 +29,17 @@ with the same layout.
 
 ## Demos, videos and screen recordings
 
-Every visual on a page (the hero, each feature row, the phone beside the menu,
-a demo frame) is an animated widget drawn in code: DMs turning into a booking,
-texts landing on a phone, a deposit checkout, a booking site, a calendar
-filling from the waitlist, a payout, a rebook email, a size × length picker.
-To swap one for a real video or screen recording, add it to `SLOT_MEDIA` in
-`media.ts` under `'<page>:<slot>'` (slots: `hero`, `demo`, `menu`, `row-1`,
-`row-2`, `row-3`). Set `phone: true` to show it in a phone frame. Remove the
-entry and the widget comes back.
+On the feature pages and /for-businesses, every visual (the hero, each feature
+row, a demo frame, each feature card) is a dashed placeholder that says what
+to capture and shows its slot key, e.g. `payments:row-2`. On the specialty
+pages, visuals are animated widgets drawn in code. To show a real screenshot,
+video or screen recording in either, add it to `SLOT_MEDIA` in `media.ts`
+under that key (slots: `hero`, `demo`, `menu`, `row-1` … `row-4`, and
+`bento-<feature>` on /for-businesses). Remove the entry and the placeholder or
+widget comes back. Sites made with the website builder go in `SITE_SHOWCASE`.
 
 Frames: `frame: 'laptop'` for dashboard and booking-site recordings (16:10),
-`frame: 'phone'` for phone recordings and vertical reels (9:16). Until a
-recording exists, laptops show a drawn demo of the real dashboard
-(`widgets/Dashboard.tsx`: appointments, services editor, no-show flow).
+`frame: 'phone'` for phone recordings and vertical reels (9:16).
 
 ### Recording a demo
 

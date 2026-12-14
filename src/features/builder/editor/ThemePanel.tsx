@@ -8,6 +8,7 @@ import { LOGO_SIZE_DEFAULT, type LogoShape } from '../types'
 import { LogoBackgroundDialog } from './LogoBackgroundDialog'
 import { ColorInput, MediaInput, Segmented, Slider, TextInput, Toggle } from './controls'
 import { useEditor } from './EditorContext'
+import { ProNotice } from './LayoutTab'
 import { useTheme } from './useSection'
 
 const LOGO_SHAPES: { value: LogoShape; label: string; radius: string }[] = [
@@ -51,6 +52,7 @@ export function ThemePanel() {
     const scheme = theme.scheme === 'custom' ? null : meta.schemes.find(s => s.id === theme.scheme) ?? meta.schemes[0]
     const custom: SchemeColors = theme.customColors ?? { bg: meta.schemes[0].bg, fg: meta.schemes[0].fg, accent: meta.schemes[0].accent }
     const font = theme.fontPairing || meta.defaultFont
+    const { plan } = useEditor()
 
     return (
         <div className="grid gap-5 p-3.5">
@@ -92,16 +94,23 @@ export function ThemePanel() {
 
             <section className="grid gap-2">
                 <h3 className="bld-label">Fonts</h3>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Fonts">
-                    {FONT_PAIRINGS.map(f => (
-                        <button key={f.id} type="button" role="radio" aria-checked={f.id === font} className="bld-card !gap-0.5" onClick={() => setTheme({ fontPairing: f.id })}>
-                            <span className="truncate text-[17px] leading-tight" style={{ fontFamily: `"${f.heading.family}", serif` }}>{f.name}</span>
-                            <span className="bld-card-sub truncate">{f.heading.family} + {f.body.family}</span>
-                        </button>
-                    ))}
-                </div>
+                {[{ title: 'Luxury', list: FONT_PAIRINGS.filter(f => f.luxury) }, { title: 'More', list: FONT_PAIRINGS.filter(f => !f.luxury) }].map(g => (
+                    <div key={g.title} className="grid gap-1.5">
+                        <p className="bld-help !mt-0">{g.title}</p>
+                        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${g.title} fonts`}>
+                            {g.list.map(f => (
+                                <button key={f.id} type="button" role="radio" aria-checked={f.id === font} className="bld-card !gap-0.5" onClick={() => setTheme({ fontPairing: f.id })}>
+                                    <span className="truncate text-[17px] leading-tight" style={{ fontFamily: `"${f.heading.family}", serif` }}>{f.name}</span>
+                                    <span className="bld-card-sub truncate">{f.heading.family} + {f.body.family}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+                <Segmented label="Accent words" value={theme.accentWords ?? 'italic'} onChange={accentWords => setTheme({ accentWords })}
+                    options={[{ value: 'italic', label: <em>Italic</em> }, { value: 'color', label: <span style={{ color: 'var(--b-coral)' }}>Color</span> }, { value: 'both', label: <em style={{ color: 'var(--b-coral)' }}>Both</em> }]}
+                    help="In any headline, put *stars* around a word to make it stand out, e.g. Hair is *heritage*." />
             </section>
-
 
             <section className="grid gap-3">
                 <h3 className="bld-label">Corners and buttons</h3>
@@ -111,6 +120,19 @@ export function ThemePanel() {
                     onChange={buttonRadius => setTheme({ buttonRadius: buttonRadius >= 40 ? 999 : buttonRadius })} onReset={theme.buttonRadius !== undefined ? () => setTheme({ buttonRadius: undefined }) : undefined} />
                 <Segmented label="Button text" value={theme.buttonCase ?? meta.buttonCase} onChange={buttonCase => setTheme({ buttonCase })}
                     options={[{ value: 'none', label: 'Book now' }, { value: 'uppercase', label: 'BOOK NOW' }]} />
+            </section>
+
+            <section className="grid gap-3">
+                <h3 className="bld-label">Motion {plan !== 'GROWTH' && <span className="bld-tag" data-pro="">Growth</span>}</h3>
+                <p className="bld-help !mt-0">Shows on your published website (not in the editor). Off for visitors who turn down motion on their device.</p>
+                <Segmented label="Opening screen" value={theme.intro ?? 'none'} onChange={intro => setTheme({ intro })}
+                    options={[{ value: 'none', label: 'None' }, { value: 'name', label: 'Name' }, { value: 'logo', label: 'Logo', title: theme.logo ? undefined : 'Shows your name until you add a logo' }]}
+                    help="Your name or logo on a plain screen that lifts away to the page. Once per visit." />
+                <Toggle label="Smooth scrolling" checked={!!theme.smoothScroll} onChange={smoothScroll => setTheme({ smoothScroll })}
+                    help="Scrolling with a mouse or trackpad glides to a stop. Phones keep their own scrolling." />
+                <Toggle label="View cursor on photos" checked={!!theme.viewCursor} onChange={viewCursor => setTheme({ viewCursor })}
+                    help="On computers, a small View circle follows the pointer over gallery and lookbook photos." />
+                {plan !== 'GROWTH' && (theme.intro && theme.intro !== 'none' || theme.smoothScroll || theme.viewCursor) && <ProNotice what="Motion" />}
             </section>
 
             <Toggle label="Book bar on phones" checked={theme.mobileBookBar !== false} onChange={mobileBookBar => setTheme({ mobileBookBar })}

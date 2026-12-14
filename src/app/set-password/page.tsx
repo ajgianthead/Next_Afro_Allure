@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/app/utils/supabase/client'
+import { completeClaim, getClaimState } from './actions'
 import Image from 'next/image'
 import LOGO from '../../../public/images/logo_transparent_background.png'
 
@@ -20,7 +21,14 @@ export default function SetPasswordPage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [done, setDone] = useState(false)
+    // Accounts set up for the owner by AfroAllure haven't accepted the terms yet.
+    const [needsTerms, setNeedsTerms] = useState(false)
+    const [acceptedTerms, setAcceptedTerms] = useState(false)
     const router = useRouter()
+
+    useEffect(() => {
+        getClaimState().then(s => setNeedsTerms(s.needsTerms)).catch(() => {})
+    }, [])
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
@@ -34,6 +42,10 @@ export default function SetPasswordPage() {
             setError('Passwords do not match.')
             return
         }
+        if (needsTerms && !acceptedTerms) {
+            setError('Please accept the Terms of Service and Privacy Policy to continue.')
+            return
+        }
 
         setLoading(true)
         const supabase = createClient()
@@ -44,6 +56,13 @@ export default function SetPasswordPage() {
             setError(/session/i.test(updateError.message)
                 ? 'This reset link has expired. Request a new one from the "Forgot password?" page.'
                 : updateError.message)
+            setLoading(false)
+            return
+        }
+
+        const claim = await completeClaim(acceptedTerms)
+        if (!claim.ok) {
+            setError(claim.error)
             setLoading(false)
             return
         }
@@ -138,6 +157,16 @@ export default function SetPasswordPage() {
                                     }}
                                 />
                             </div>
+
+                            {needsTerms && (
+                                <label htmlFor="accept-terms" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontFamily: SANS, fontSize: 13, color: INK, lineHeight: 1.5, cursor: 'pointer' }}>
+                                    <input id="accept-terms" type="checkbox" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} disabled={loading} style={{ marginTop: 3 }} />
+                                    <span>
+                                        I agree to the <a href="/terms" target="_blank" rel="noreferrer" style={{ color: INK }}>Terms of Service</a> and{' '}
+                                        <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: INK }}>Privacy Policy</a>.
+                                    </span>
+                                </label>
+                            )}
 
                             {error && (
                                 <p style={{

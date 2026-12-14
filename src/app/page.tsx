@@ -1,15 +1,11 @@
 import AfroAllureLanding from './landingPage';
 import { getWaitlistCount } from '@/app/waitlist/actions';
-import { getFoundingMemberCount } from '@/lib/foundingMember';
 
 const Page = async () => {
-  const [waitlistCount, foundingMemberCount] = await Promise.all([
-    getWaitlistCount(),
-    getFoundingMemberCount(),
-  ])
+  const waitlistCount = await getWaitlistCount()
   return (
     <div>
-      <AfroAllureLanding waitlistCount={waitlistCount} foundingMemberCount={foundingMemberCount} />
+      <AfroAllureLanding waitlistCount={waitlistCount} />
     </div>
   );
 }

@@ -1,8 +1,12 @@
 'use client'
 
-import { useId } from 'react'
+import { createContext, useContext, useId } from 'react'
 import type { Icon } from '@tabler/icons-react'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
+
+/** Set when the steps are shown outside the welcome dialog (the admin's setup panel): headings are plain elements then. */
+const OutsideDialog = createContext(false)
+export const StepsOutsideDialog = ({ children }: { children: React.ReactNode }) => <OutsideDialog.Provider value>{children}</OutsideDialog.Provider>
 
 export const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 export const BRAND = {
@@ -33,6 +37,9 @@ export function StepHeader({ icon: StepIcon, eyebrow, title, children, tone = 'g
     tone?: 'gold' | 'coral'
 }) {
     const color = tone === 'gold' ? BRAND.gold : BRAND.coral
+    const outside = useContext(OutsideDialog)
+    const Title = outside ? 'h2' : DialogTitle
+    const Description = outside ? 'div' : DialogDescription
     return (
         <div className="flex flex-col gap-4">
             <div
@@ -43,13 +50,13 @@ export function StepHeader({ icon: StepIcon, eyebrow, title, children, tone = 'g
             </div>
             <div>
                 <p className="text-[11px] font-semibold tracking-widest uppercase" style={{ color }}>{eyebrow}</p>
-                <DialogTitle className="mt-1" style={{ fontFamily: SERIF, fontSize: 22, color: BRAND.ink, lineHeight: 1.25 }}>
+                <Title className="mt-1" style={{ fontFamily: SERIF, fontSize: 22, color: BRAND.ink, lineHeight: 1.25 }}>
                     {title}
-                </DialogTitle>
+                </Title>
                 {children && (
-                    <DialogDescription className="mt-2 text-sm leading-relaxed" style={{ color: BRAND.warm }}>
+                    <Description className="mt-2 text-sm leading-relaxed" style={{ color: BRAND.warm }}>
                         {children}
-                    </DialogDescription>
+                    </Description>
                 )}
             </div>
         </div>

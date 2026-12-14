@@ -3,25 +3,29 @@
 import { useMemo } from 'react'
 import { Check } from 'lucide-react'
 import type { SiteData, SiteInfo } from '@/features/siteBuilder/siteData'
-import { TEMPLATES, type TemplateId } from '@/features/siteBuilder/themes'
-import { presetPage } from '../presets'
+import { TEMPLATES } from '@/features/siteBuilder/themes'
+import { starterPage, type StarterId, type StarterMeta } from '../presets'
 import { PageThumbnail } from '../render/PageThumbnail'
 
+/** The six templates, as starters. */
+export const TEMPLATE_STARTERS: StarterMeta[] = TEMPLATES.map(t => ({ id: t.id, name: t.name, tagline: t.tagline }))
+
 /**
- * The six templates as starter pages, previewed live with the business's own
- * name, services and photos. `row` is a swipeable strip (phones, the welcome
- * modal); `grid` is for wider screens.
+ * Starter pages, previewed live with the business's own name, services and
+ * photos. `row` is a swipeable strip (phones, the welcome modal); `grid` is
+ * for wider screens. Defaults to the six templates.
  */
-export function StarterPicker({ info, site, selected, onPick, layout = 'grid', previewHeight = 300 }: {
+export function StarterPicker<Id extends StarterId>({ info, site, selected, onPick, layout = 'grid', previewHeight = 300, starters = TEMPLATE_STARTERS as (StarterMeta & { id: Id })[] }: {
     info: SiteInfo
     /** Photos, text and colors to show in the previews (the business's template site, or what onboarding collected). */
     site: SiteData | null
-    selected: TemplateId | null
-    onPick: (id: TemplateId) => void
+    selected: Id | null
+    onPick: (id: Id) => void
     layout?: 'grid' | 'row'
     previewHeight?: number
+    starters?: (StarterMeta & { id: Id })[]
 }) {
-    const pages = useMemo(() => Object.fromEntries(TEMPLATES.map(t => [t.id, presetPage(t.id, info, site)])), [info, site])
+    const pages = useMemo(() => Object.fromEntries(starters.map(t => [t.id, starterPage(t.id, info, site)])), [starters, info, site])
     return (
         <div
             className={layout === 'row'
@@ -30,7 +34,7 @@ export function StarterPicker({ info, site, selected, onPick, layout = 'grid', p
             role="radiogroup"
             aria-label="Templates"
         >
-            {TEMPLATES.map(t => {
+            {starters.map(t => {
                 const active = selected === t.id
                 return (
                     // A div, not a <button>: the preview inside contains the page's links, and a button can't contain links.
@@ -54,7 +58,10 @@ export function StarterPicker({ info, site, selected, onPick, layout = 'grid', p
                             )}
                         </div>
                         <span className="flex flex-col gap-0.5 px-3.5 py-3" style={{ borderTop: '1px solid #E8E2D6' }}>
-                            <span className="text-sm font-semibold" style={{ color: '#1A1818' }}>{t.name}</span>
+                            <span className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: '#1A1818' }}>
+                                {t.name}
+                                {t.growth && <span className="bld-tag" data-pro="">Growth</span>}
+                            </span>
                             <span className="text-xs" style={{ color: '#6F6863' }}>{t.tagline}</span>
                         </span>
                     </div>

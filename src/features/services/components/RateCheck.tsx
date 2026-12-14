@@ -143,7 +143,7 @@ function Row({ row }: { row: RateRow }) {
             <span className="w-20 text-right font-medium" style={{ color: v.color }}>
                 {row.hourlyCents > 0 ? `${dollars(row.hourlyCents)}/hr` : '—'}
             </span>
-            <span className="w-20 text-right text-xs" style={{ color: v.color }}>
+            <span className="min-w-20 text-right text-xs whitespace-nowrap" style={{ color: v.color }}>
                 {row.suggestedCents != null ? `→ ${dollars(row.suggestedCents)}` : v.text}
             </span>
         </div>

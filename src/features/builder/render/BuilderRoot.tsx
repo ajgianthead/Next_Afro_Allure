@@ -8,6 +8,7 @@ import { defaultSiteData, EMPTY_CONTENT } from '@/features/siteBuilder/siteData'
 import { resolveTheme } from '@/features/siteBuilder/themes'
 import { BuilderProvider, type BuilderMetadata } from './context'
 import { FontLink } from './primitives'
+import { IntroScreen, SmoothScroll, ViewCursor } from './SiteExtras'
 import type { SiteThemeProps } from '../types'
 import './builder.css'
 
@@ -64,11 +65,16 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
         '--s-button-radius': `${theme.buttonRadius}px`,
     } as React.CSSProperties
 
+    // Site-wide motion (Site look): live Growth pages only.
+    const extras = !editing && !metadata.still && metadata.planType === 'GROWTH'
+    const intro = themeProps.intro && themeProps.intro !== 'none' ? themeProps.intro : null
+
     return (
         <BuilderProvider value={{ ...metadata, info, theme, themeProps, editing, bookHref }}>
             <SiteProvider info={info} site={site} theme={theme} basePath={metadata.basePath} editing={editing}>
                 <div
                     className={`aa-root @container relative w-full min-h-full overflow-x-clip text-base antialiased${editing || metadata.still ? '' : ' aa-anim'}`}
+                    data-accent={themeProps.accentWords ?? 'italic'}
                     style={{ ...vars, background: 'var(--s-bg)', color: 'var(--s-fg)', fontFamily: 'var(--s-body)', fontSynthesis: 'none' }}
                 >
                     <FontLink href={buildGoogleFontsUrl(theme.fonts)} live={!editing && !metadata.still} />
@@ -81,6 +87,10 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
                         thumbnails, and when the menu bar brings its own (Bottom booking bar). */}
                     {themeProps.mobileBookBar !== false && !metadata.still && <div className="aa-root-bookbar"><MobileBookBar /></div>}
                 </div>
+                {/* Outside the page box: fixed layers need the window, not the container, as their frame. */}
+                {extras && themeProps.smoothScroll && <SmoothScroll />}
+                {extras && intro && <IntroScreen kind={intro} style={vars} />}
+                {extras && themeProps.viewCursor && <ViewCursor style={vars} />}
             </SiteProvider>
         </BuilderProvider>
     )

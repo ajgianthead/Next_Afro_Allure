@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from './features'
 import { ALL_SPECIALTIES as SPECIALTIES } from './specialties'
-import { FEATURE_LINKS, SPECIALTY_LINKS, SWITCH_LINKS } from './menu'
+import { FEATURE_LINKS, SPECIALTY_LINKS } from './menu'
 import { STYLIST_MEDIA } from './media'
 
 const pages = [...Object.values(SPECIALTIES), ...Object.values(FEATURES)]
-const allHrefs = new Set([...SPECIALTY_LINKS, ...FEATURE_LINKS, ...SWITCH_LINKS].map(l => l.href))
+const allHrefs = new Set([...SPECIALTY_LINKS, ...FEATURE_LINKS].map(l => l.href))
 
 describe('marketing pages', () => {
     it('every menu link has a page', () => {
@@ -40,6 +40,19 @@ describe('marketing pages', () => {
     it('pages do not all share one layout', () => {
         const shapes = new Set(pages.map(p => [p.theme.hero, ...p.sections.map(s => s.type + ('style' in s ? ':' + s.style : ''))].join('|')))
         expect(shapes.size).toBe(pages.length)
+    })
+
+    it('feature pages tell a story and use placeholders until real media is added', () => {
+        for (const p of Object.values(FEATURES)) {
+            expect(p.solutionTitle).toBeTruthy()
+            const visuals = [p.heroVisual, ...p.rows.map(r => r.visual), ...p.sections.flatMap(s => s.type === 'demo' ? [s.visual] : [])]
+            for (const v of visuals) expect(v.widget.kind).toBe('placeholder')
+        }
+    })
+
+    it('no page compares AfroAllure with another app', () => {
+        const text = JSON.stringify(pages, (_k, v) => (typeof v === 'object' && v?.$$typeof ? String(v.props?.children ?? '') : v))
+        expect(text).not.toMatch(/StyleSeat|GlossGenius|Acuity|Vagaro|Booksy|Fresha/i)
     })
 
     it('every stylist photo or reel records when permission was given', () => {

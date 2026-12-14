@@ -21,6 +21,8 @@ import { createAdminClient } from "@/app/utils/supabase/admin"
 import { upsertBusinessClientAsAdmin } from "@/features/shared/clients/upsertBusinessClient"
 import { clientConsentedToSms, sendSms } from "@/lib/sms/send"
 import { payLink, smsTemplates } from "@/lib/sms/templates"
+import { expireUnpaidDepositTask } from "trigger/expireDeposit"
+import { DEPOSIT_WINDOW_HOURS } from "./expireDeposit"
 
 // Small grace window so a time picked "right now" isn't rejected by clock skew.
 const PAST_GRACE_MINUTES = 2
@@ -381,6 +383,14 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
         }, ownBusiness.business_id)
 
         rememberTimezone(supabase, ownBusiness, payload.timezone).catch(console.error)
+
+        // The client has 24 hours to pay the deposit; after that it cancels itself.
+        if (requireDeposit) {
+            await expireUnpaidDepositTask.trigger(
+                { appointmentId: appointment.id },
+                { delay: DateTime.now().plus({ hours: DEPOSIT_WINDOW_HOURS }).toJSDate() }
+            ).catch(err => console.error('Failed to schedule deposit expiry:', err))
+        }
 
         try {
             await appointment.sendConfirmAppointmentEmail(resend, supabase)

@@ -43,6 +43,10 @@ const nextConfig = {
             { source: '/terms-of-service', destination: '/terms', permanent: true },
             { source: '/beta-user-agreement', destination: '/beta-agreement', permanent: true },
             { source: '/cookie-policy', destination: '/cookies', permanent: true },
+            // Retired marketing pages (Dec 2026): no more comparisons with other
+            // apps, and no founding-member program.
+            { source: '/switch/:platform', destination: '/for-businesses', permanent: true },
+            { source: '/founding-members', destination: '/for-businesses', permanent: true },
         ]
     },
 }

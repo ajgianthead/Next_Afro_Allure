@@ -117,7 +117,7 @@ export function ImportClientsDialog({
                         Import your clients
                     </DialogTitle>
                     <DialogDescription style={{ color: '#6F6863' }}>
-                        Bring your client list from StyleSeat, GlossGenius, Acuity or any spreadsheet. Clients you already have are skipped, and nobody gets an email or text.
+                        Bring your client list from your old booking app or any spreadsheet. Clients you already have are skipped, and nobody gets an email or text.
                     </DialogDescription>
                 </DialogHeader>
 

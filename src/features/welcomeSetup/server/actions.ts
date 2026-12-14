@@ -2,6 +2,9 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/app/utils/supabase/server'
+import { createAdminClient } from '@/app/utils/supabase/admin'
+import { adminUser } from '@/lib/auth/requireFounder'
+import { logAdminAction } from '@/features/admin/server/audit'
 import type { Database } from '../../../../lib/database.types'
 import { effectivePlanType, type PlanType } from '@/lib/beta'
 import { AddressErrors, BusinessAddress, normalizeBusinessAddress, validateBusinessAddress } from '@/lib/businessAddress'
@@ -49,10 +52,36 @@ async function ownBusiness(supabase: Supabase) {
     if (!user) return null
     const { data } = await supabase
         .from('business_users')
-        .select('business_id, business_name, url_name, plan_type, account_settings, tours_completed, default_availability, booking_policies')
+        .select(SETUP_FIELDS)
         .eq('user_id', user.id)
         .single()
     return data
+}
+
+const SETUP_FIELDS = 'business_id, business_name, url_name, plan_type, account_settings, tours_completed, default_availability, booking_policies'
+
+/**
+ * Whose business a setup action works on: the signed-in owner's, or, with
+ * `asBusinessId`, any business when the signed-in user is an admin setting it
+ * up for them (done-for-you setup). The admin writes with the service role,
+ * since row-level security only lets owners write their own rows.
+ */
+async function setupContext(asBusinessId?: string) {
+    if (asBusinessId) {
+        const admin = await adminUser()
+        if (!admin) return null
+        const supabase = createAdminClient() as unknown as Supabase
+        const { data } = await supabase.from('business_users').select(SETUP_FIELDS).eq('business_id', asBusinessId).single()
+        return data ? { supabase, business: data, adminEmail: admin.email as string | null } : null
+    }
+    const supabase = await createClient()
+    const business = await ownBusiness(supabase)
+    return business ? { supabase, business, adminEmail: null as string | null } : null
+}
+
+/** An admin's setup change goes in the business's admin history. */
+async function logSetup(ctx: { business: { business_id: string }; adminEmail: string | null }, action: string) {
+    if (ctx.adminEmail) await logAdminAction(ctx.adminEmail, ctx.business.business_id, action)
 }
 
 /** Records finished steps in tours_completed (read fresh so nothing else is lost). */
@@ -109,10 +138,10 @@ async function loadServices(supabase: Supabase, businessId: string) {
 
 const toInt = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0)
 
-export async function getWelcomeSetupAction(): Promise<Result<WelcomeSetupData>> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function getWelcomeSetupAction(asBusinessId?: string): Promise<Result<WelcomeSetupData>> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
 
     const [schedules, services, policyRow, editorRes] = await Promise.all([
         loadSchedules(supabase, business.business_id),
@@ -148,10 +177,10 @@ export async function getWelcomeSetupAction(): Promise<Result<WelcomeSetupData>>
 export type SaveLocationResult = { ok: true } | { ok: false; error: string; fieldErrors?: AddressErrors }
 
 /** Saves the business address (or "no fixed location") and the browser's timezone. */
-export async function saveWelcomeLocationAction(address: BusinessAddress, timezone: string): Promise<SaveLocationResult> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function saveWelcomeLocationAction(address: BusinessAddress, timezone: string, asBusinessId?: string): Promise<SaveLocationResult> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
 
     const fieldErrors = validateBusinessAddress(address, { required: true })
     if (Object.keys(fieldErrors).length > 0) {
@@ -165,12 +194,13 @@ export async function saveWelcomeLocationAction(address: BusinessAddress, timezo
             account_settings: {
                 ...settings,
                 business_address: normalizeBusinessAddress(address),
-                ...(isValidTimezone(timezone) ? { timezone } : {}),
+                ...(!ctx.adminEmail && isValidTimezone(timezone) ? { timezone } : {}),
             } as any,
         })
         .eq('business_id', business.business_id)
     if (error) return { ok: false, error: 'Could not save your address. Please try again.' }
     await markStep(supabase, business.business_id, 'location')
+    await logSetup(ctx, 'setup_location')
     return { ok: true }
 }
 
@@ -178,10 +208,10 @@ export async function saveWelcomeLocationAction(address: BusinessAddress, timezo
  * Saves the weekly schedules: edits existing ones, adds new ones (more than
  * one needs Growth) and removes the ones taken out in the modal.
  */
-export async function saveWelcomeHoursAction(schedules: AvailabilityData[], removedIds: string[]): Promise<Result<AvailabilityData[]>> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function saveWelcomeHoursAction(schedules: AvailabilityData[], removedIds: string[], asBusinessId?: string): Promise<Result<AvailabilityData[]>> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
     const businessId = business.business_id
 
     if (!schedules.length) return { ok: false, error: 'Add your working hours.' }
@@ -204,9 +234,9 @@ export async function saveWelcomeHoursAction(schedules: AvailabilityData[], remo
         for (const schedule of schedules) {
             const data = { id: schedule.id, name: schedule.name.trim(), week: normalizeWeek(schedule.week), specificDates: schedule.specificDates ?? {} }
             if (existingIds.has(schedule.id)) {
-                await updateAvailabilityAction(businessId, data, schedule.id, defaultId)
+                await updateAvailabilityAction(businessId, data, schedule.id, defaultId, supabase)
             } else {
-                await createAvailabilityAction(businessId, data)
+                await createAvailabilityAction(businessId, data, supabase)
             }
         }
         if (defaultId !== business.default_availability) {
@@ -214,7 +244,7 @@ export async function saveWelcomeHoursAction(schedules: AvailabilityData[], remo
         }
         // Removed last, once the default points at a schedule that's staying.
         for (const id of removedIds) {
-            if (existingIds.has(id) && !keptIds.has(id)) await deleteAvailabilityAction(businessId, id)
+            if (existingIds.has(id) && !keptIds.has(id)) await deleteAvailabilityAction(businessId, id, supabase)
         }
     } catch (error: any) {
         const message = String(error?.message ?? '')
@@ -225,6 +255,7 @@ export async function saveWelcomeHoursAction(schedules: AvailabilityData[], remo
     }
 
     await markStep(supabase, businessId, 'hours')
+    await logSetup(ctx, 'setup_hours')
     return { ok: true, data: await loadSchedules(supabase, businessId) }
 }
 
@@ -233,10 +264,10 @@ export async function saveWelcomeHoursAction(schedules: AvailabilityData[], remo
  * services the modal showed; any of those no longer in the list are deleted.
  * The signup example service is removed while it's still untouched.
  */
-export async function saveWelcomeServicesAction(services: ServiceData[], knownIds: string[]): Promise<Result<ServiceData[]>> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function saveWelcomeServicesAction(services: ServiceData[], knownIds: string[], asBusinessId?: string): Promise<Result<ServiceData[]>> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
     const businessId = business.business_id
 
     if (!services.length) return { ok: false, error: 'Add at least one service.' }
@@ -264,17 +295,18 @@ export async function saveWelcomeServicesAction(services: ServiceData[], knownId
                 categories: Array.isArray(service.categories) ? service.categories : [],
                 availability: scheduleIds.has(service.availability) ? service.availability : fallbackSchedule,
             }
-            if (existingById.has(service.id)) await updateServiceAction(businessId, payload)
-            else await createServiceAction(businessId, payload)
+            if (existingById.has(service.id)) await updateServiceAction(businessId, payload, supabase)
+            else await createServiceAction(businessId, payload, supabase)
         }
         const toRemove = existing.filter(s => !listedIds.has(s.id) && (knownIds.includes(s.id) || isUntouchedExampleService(s)))
-        for (const service of toRemove) await deleteServiceAction(businessId, service.id)
+        for (const service of toRemove) await deleteServiceAction(businessId, service.id, supabase)
     } catch (error: any) {
         console.error('Welcome services save failed:', error)
         return { ok: false, error: 'Could not save your services. Please try again.' }
     }
 
     await markStep(supabase, businessId, 'services')
+    await logSetup(ctx, 'setup_services')
     return { ok: true, data: await loadServices(supabase, businessId) }
 }
 
@@ -283,10 +315,10 @@ export async function saveWelcomeServicesAction(services: ServiceData[], knownId
  * Booking Settings page, it adds a new policy row and makes it the active
  * one; deposit, late-fee and no-show settings are carried over unchanged.
  */
-export async function saveWelcomePoliciesAction(policy: WelcomePolicy): Promise<Result> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function saveWelcomePoliciesAction(policy: WelcomePolicy, asBusinessId?: string): Promise<Result> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
     const businessId = business.business_id
 
     const days = (v: number) => Number.isInteger(v) && v >= 0 && v <= 60
@@ -320,23 +352,24 @@ export async function saveWelcomePoliciesAction(policy: WelcomePolicy): Promise<
     }
     await supabase.from('business_users').update({ booking_policies: inserted.id }).eq('business_id', businessId)
     await markStep(supabase, businessId, 'policies')
+    await logSetup(ctx, 'setup_policies')
     return { ok: true, data: undefined }
 }
 
 /** Records the website step as done, whether the site was made or skipped. */
-export async function markWelcomeWebsiteAction(): Promise<Result> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+export async function markWelcomeWebsiteAction(asBusinessId?: string): Promise<Result> {
+    const ctx = await setupContext(asBusinessId)
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
     await markStep(supabase, business.business_id, 'website')
     return { ok: true, data: undefined }
 }
 
 /** Marks the welcome setup as finished, so the dashboard tour can start. */
 export async function finishWelcomeAction(): Promise<Result> {
-    const supabase = await createClient()
-    const business = await ownBusiness(supabase)
-    if (!business) return { ok: false, error: SIGNED_OUT }
+    const ctx = await setupContext()
+    if (!ctx) return { ok: false, error: SIGNED_OUT }
+    const { supabase, business } = ctx
     await markDone(supabase, business.business_id, ['welcome'])
     return { ok: true, data: undefined }
 }

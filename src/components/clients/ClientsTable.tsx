@@ -200,6 +200,14 @@ export const ClientsTable = ({
             toast.error(res.message)
         } else {
             setBanned(prev => prev.filter(b => b.id !== client.id))
+            // Back on the client list.
+            setClients(prev => prev.some(c => c.client_id === client.client_id) ? prev : [...prev, {
+                client_id: client.client_id,
+                first_name: client.first_name,
+                last_name: client.last_name,
+                email: client.email,
+                phone_number: client.phone_number,
+            } as (typeof prev)[number]])
             toast.success('Client unbanned')
         }
         setUnbanning(null)
@@ -351,7 +359,7 @@ export const ClientsTable = ({
                             onClick={() => setOpenImport(true)}
                         >
                             <FileUp size={14} className="mr-1.5" />
-                            Import from StyleSeat, GlossGenius or Acuity
+                            Import clients (CSV)
                         </Button>
                     </div>
                 )}

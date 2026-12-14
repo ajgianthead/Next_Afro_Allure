@@ -19,6 +19,7 @@ import type { PlanType } from '../gating'
 import { presetPage, templateToBuilder } from '../presets'
 import type { BuilderMetadata } from '../render/context'
 import { publishBuilderPageAction, saveBuilderDraftAction } from '../server/actions'
+import { setAdminUploadTarget } from '@/features/siteBuilder/uploads'
 import { EditorProvider, usePuck } from './EditorContext'
 import { setLivePreview } from './preview'
 import { Inspector } from './Inspector'
@@ -53,7 +54,7 @@ function readBackup(businessId: string): Data | null {
 
 type SaveState = { kind: 'saved'; at: Date | null } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'error'; message: string }
 
-export function BuilderEditor({ page, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt }: {
+export function BuilderEditor({ page, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor }: {
     /** The saved page, or null to start from the template site in `site` (or the Quickstart starter page). */
     page: unknown
     site: SiteData | null
@@ -65,7 +66,19 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
     siteUrl: string
     backHref?: string
     publishedAt: string | null
+    /**
+     * Set when an admin builds this business's site (done-for-you setup): edits
+     * save to the business's draft, and publishing happens from the admin
+     * (sent to the owner to review, or published with their OK).
+     */
+    adminFor?: string
 }) {
+    const router = useRouter()
+    useEffect(() => {
+        if (!adminFor) return
+        setAdminUploadTarget(adminFor)
+        return () => setAdminUploadTarget(null)
+    }, [adminFor])
     const config = useMemo(() => buildConfig(), [])
     const [initialData] = useState<BuilderData>(() => (page as BuilderData | null) ?? (site ? templateToBuilder(site, info) : presetPage('quickstart', info)))
     const { openUpgrade } = useUpgrade()
@@ -94,7 +107,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         setSave({ kind: 'saving' })
         const run = (async () => {
             try {
-                const r = await saveBuilderDraftAction(data)
+                const r = await saveBuilderDraftAction(data, adminFor)
                 if (!r.ok) {
                     setSave({ kind: 'error', message: r.error })
                     return false
@@ -131,7 +144,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         const onHide = () => { if (document.visibilityState === 'hidden' && dirty()) void flushRef.current() }
         const onUnload = (e: BeforeUnloadEvent) => {
             if (!dirty()) return
-            const sent = navigator.sendBeacon?.('/api/builder/draft', new Blob([JSON.stringify(latest.current)], { type: 'application/json' }))
+            const sent = navigator.sendBeacon?.(adminFor ? `/api/builder/draft?business=${encodeURIComponent(adminFor)}` : '/api/builder/draft', new Blob([JSON.stringify(latest.current)], { type: 'application/json' }))
             if (!sent) e.preventDefault()
         }
         document.addEventListener('visibilitychange', onHide)
@@ -140,11 +153,30 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
             document.removeEventListener('visibilitychange', onHide)
             window.removeEventListener('beforeunload', onUnload)
             if (timer.current) clearTimeout(timer.current)
-            if (dirty()) void saveBuilderDraftAction(latest.current).catch(() => {})
+            if (dirty()) void saveBuilderDraftAction(latest.current, adminFor).catch(() => {})
         }
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     const publish = useCallback(async () => {
+        if (adminFor) {
+            // Always saved, even untouched, so a starter page counts as their site; the admin
+            // then sends it or publishes it from the business's admin page.
+            if (timer.current) { clearTimeout(timer.current); timer.current = null }
+            if (inflight.current) await inflight.current
+            const v = version.current
+            setSave({ kind: 'saving' })
+            const r = await saveBuilderDraftAction(latest.current, adminFor).catch(() => ({ ok: false as const, error: 'Couldn’t save. Check your connection and try again.' }))
+            if (!r.ok) {
+                setSave({ kind: 'error', message: r.error })
+                toast.error(r.error)
+                return
+            }
+            savedVersion.current = Math.max(savedVersion.current, v)
+            setSave({ kind: 'saved', at: new Date() })
+            clearBackup(businessId)
+            router.push(backHref)
+            return
+        }
         if (timer.current) { clearTimeout(timer.current); timer.current = null }
         if (inflight.current) await inflight.current
         const v = version.current
@@ -181,7 +213,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
                         instead of swapping the whole editor for the dashboard's loading screen. */}
                     <RestoreBackup businessId={businessId} initial={initialData as Data} />
                     <Suspense fallback={<div className="flex h-[100dvh] items-center justify-center"><Loader2 className="animate-spin" style={{ color: 'var(--b-muted)' }} /></div>}>
-                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} />
+                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor ? 'Save and go back' : undefined} />
                     </Suspense>
                 </Puck>
             </div>
@@ -189,7 +221,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
     )
 }
 
-function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush }: {
+function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush, publishLabel }: {
     save: SaveState
     published: string | null
     siteUrl: string
@@ -197,6 +229,7 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
     onPublish: () => void
     onRetry: () => void
     onFlush: () => Promise<boolean>
+    publishLabel?: string
 }) {
     const [adding, setAdding] = useState<number | null>(null)
     const [templates, setTemplates] = useState(false)
@@ -221,7 +254,7 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
     return (
         <div className="flex h-[100dvh] flex-col overflow-hidden">
             <WebsiteBuilderTour />
-            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush}
+            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} publishLabel={publishLabel} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush}
                 onSiteLook={openSiteLook} live={live} onToggleLive={() => setLive(v => !v)} />
             <div className="relative flex min-h-0 flex-1">
                 <aside className="hidden w-[248px] flex-none flex-col lg:flex" style={{ background: '#fff', borderRight: '1px solid var(--b-line)' }}>
@@ -319,12 +352,13 @@ function PreviewFrame() {
     )
 }
 
-function TopBar({ save, published, siteUrl, backHref, onPublish, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive }: {
+function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive }: {
     save: SaveState
     published: string | null
     siteUrl: string
     backHref: string
     onPublish: () => void
+    publishLabel?: string
     onRetry: () => void
     onTemplates: () => void
     onFlush: () => Promise<boolean>
@@ -393,7 +427,7 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, onRetry, onTemp
                 )}
                 <button type="button" data-tour="builder-publish" className="bld-btn" data-primary="" onClick={onPublish} disabled={busy}>
                     {busy ? <Loader2 size={14} className="animate-spin" /> : null}
-                    {published ? 'Publish changes' : 'Publish'}
+                    {publishLabel ?? (published ? 'Publish changes' : 'Publish')}
                 </button>
             </div>
         </header>

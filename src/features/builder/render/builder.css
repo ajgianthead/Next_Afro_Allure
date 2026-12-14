@@ -66,3 +66,48 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 /* The page's phone Book bar steps aside when the menu bar has its own. */
 .aa-root-bookbar { display: contents; } /* no box of its own, so the bar can stick to the page's bottom */
 .aa-root:has([data-aa-bookbar]) .aa-root-bookbar { display: none; }
+
+/* Accent words (*word* in a headline). Site look → Accent words sets data-accent on the root.
+   Fonts without an italic get a drawn slant rather than none. */
+.aa-accent { font-style: italic; font-synthesis: style; }
+.aa-root[data-accent="color"] .aa-accent { font-style: normal; color: var(--s-accent-text, var(--s-accent)); }
+.aa-root[data-accent="both"] .aa-accent { color: var(--s-accent-text, var(--s-accent)); }
+
+/* Hover: black and white until hovered. Touch screens (no hover) keep color. */
+@media (hover: hover) {
+    .aa-hover-mono [data-hover] img, .aa-hover-mono [data-hover] video { filter: grayscale(1); transition: filter 0.7s ease, transform 0.5s ease; }
+    .aa-hover-mono [data-hover]:hover img, .aa-hover-mono [data-hover]:hover video { filter: grayscale(0); }
+}
+
+/* Photo frame: a thin line inset inside each photo, like a print mount. */
+.aa-frame [data-enter="media"]::after {
+    content: ''; position: absolute; inset: clamp(8px, 3%, 16px); pointer-events: none; z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 0.62); border-radius: inherit;
+}
+
+/* Opening screen (Site look → Opening screen): the name or logo, then the screen lifts away.
+   Seen once per visit (data-seen); skipped with reduce motion and without JavaScript. */
+.aa-intro {
+    position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+    background: var(--s-bg); color: var(--s-fg); pointer-events: none;
+    animation: aa-intro-lift 0.9s cubic-bezier(0.76, 0, 0.24, 1) 1.15s forwards;
+}
+.aa-intro > * { opacity: 0; animation: aa-intro-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards; }
+.aa-intro[data-seen] { display: none; }
+@keyframes aa-intro-in { from { opacity: 0; transform: translateY(14px); letter-spacing: 0.02em; } to { opacity: 1; transform: none; letter-spacing: 0.08em; } }
+@keyframes aa-intro-lift { to { transform: translateY(-100%); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .aa-intro { display: none; } }
+
+/* "View" cursor over photos (Site look → View cursor). Computers only. */
+.aa-cursor {
+    position: fixed; left: 0; top: 0; z-index: 80; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+    background: var(--s-accent); color: var(--s-accent-fg);
+    opacity: 0; scale: 0.4; transition: opacity 0.25s ease, scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aa-cursor[data-on] { opacity: 1; scale: 1; }
+@media (hover: none), (prefers-reduced-motion: reduce) { .aa-cursor { display: none; } }
+
+/* Hairline edge (Spacing → Top/Bottom edge: Line). */
+.aa-edge-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--s-border); pointer-events: none; }

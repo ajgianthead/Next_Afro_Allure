@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/app/utils/supabase/server'
 import OpeningsClient from '@/features/openings/components/OpeningsClient'
-import { bookingUrl } from '@/lib/bookingUrl'
+import { bookingUrlLabel } from '@/lib/bookingUrl'
 import { fetchBusinessUser, fetchUser } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +28,7 @@ export default async function Page() {
             services={services ?? []}
             businessName={business.business_name}
             brandColor={business.brand_color ?? null}
-            bookingLink={bookingUrl(business.url_name, '/book').replace(/^https?:\/\//, '')}
+            bookingLink={bookingUrlLabel(business.url_name, '/book', business.email)}
         />
     )
 }

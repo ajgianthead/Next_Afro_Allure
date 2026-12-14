@@ -24,8 +24,11 @@ export interface ColorScheme extends SchemeColors {
 export interface FontPairing {
     id: string
     name: string
-    heading: { family: string; weights: number[]; fallback: string }
+    /** `italic`: the family has italics on Google Fonts, loaded for italic headlines and accent words. */
+    heading: { family: string; weights: number[]; fallback: string; italic?: boolean }
     body: { family: string; weights: number[]; fallback: string }
+    /** Shown under "Luxury" in the font picker. */
+    luxury?: boolean
 }
 
 export interface TemplateMeta {
@@ -45,14 +48,18 @@ const SERIF_FALLBACK = 'Georgia, "Times New Roman", serif'
 const SANS_FALLBACK = 'system-ui, -apple-system, "Segoe UI", sans-serif'
 
 export const FONT_PAIRINGS: FontPairing[] = [
-    { id: 'fraunces-inter', name: 'Editorial', heading: { family: 'Fraunces', weights: [400, 600], fallback: SERIF_FALLBACK }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
-    { id: 'playfair-dmsans', name: 'Classic', heading: { family: 'Playfair Display', weights: [400, 700], fallback: SERIF_FALLBACK }, body: { family: 'DM Sans', weights: [400, 500, 700], fallback: SANS_FALLBACK } },
-    { id: 'dmserif-inter', name: 'Expressive', heading: { family: 'DM Serif Display', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
-    { id: 'cormorant-montserrat', name: 'Luxe', heading: { family: 'Cormorant Garamond', weights: [500, 700], fallback: SERIF_FALLBACK }, body: { family: 'Montserrat', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
+    { id: 'fraunces-inter', name: 'Editorial', heading: { family: 'Fraunces', weights: [400, 600], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
+    { id: 'playfair-dmsans', name: 'Classic', heading: { family: 'Playfair Display', weights: [400, 700], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'DM Sans', weights: [400, 500, 700], fallback: SANS_FALLBACK } },
+    { id: 'dmserif-inter', name: 'Expressive', heading: { family: 'DM Serif Display', weights: [400], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
+    { id: 'cormorant-montserrat', name: 'Luxe', heading: { family: 'Cormorant Garamond', weights: [300, 500, 700], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Montserrat', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true },
+    { id: 'bodoni-jost', name: 'Couture', heading: { family: 'Bodoni Moda', weights: [400, 500], fallback: '"Didot", "Bodoni 72", ' + SERIF_FALLBACK, italic: true }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true },
+    { id: 'instrument-inter', name: 'Gallery', heading: { family: 'Instrument Serif', weights: [400], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true },
+    { id: 'italiana-jost', name: 'Atelier', heading: { family: 'Italiana', weights: [400], fallback: '"Didot", ' + SERIF_FALLBACK }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true },
+    { id: 'gloock-figtree', name: 'Riviera', heading: { family: 'Gloock', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Figtree', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true },
     { id: 'anton-inter', name: 'Bold', heading: { family: 'Anton', weights: [400], fallback: 'Impact, "Arial Narrow", sans-serif' }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
     { id: 'bebas-dmsans', name: 'Street', heading: { family: 'Bebas Neue', weights: [400], fallback: 'Impact, "Arial Narrow", sans-serif' }, body: { family: 'DM Sans', weights: [400, 500, 700], fallback: SANS_FALLBACK } },
     { id: 'manrope', name: 'Soft modern', heading: { family: 'Manrope', weights: [500, 700], fallback: SANS_FALLBACK }, body: { family: 'Manrope', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
-    { id: 'poppins', name: 'Friendly', heading: { family: 'Poppins', weights: [600, 700], fallback: SANS_FALLBACK }, body: { family: 'Poppins', weights: [400, 500], fallback: SANS_FALLBACK } },
+    { id: 'poppins', name: 'Friendly', heading: { family: 'Poppins', weights: [600, 700], fallback: SANS_FALLBACK, italic: true }, body: { family: 'Poppins', weights: [400, 500], fallback: SANS_FALLBACK } },
 ]
 
 export const TEMPLATES: TemplateMeta[] = [
@@ -64,6 +71,12 @@ export const TEMPLATES: TemplateMeta[] = [
             { id: 'ink-gold', name: 'Ink & Gold', bg: '#1a1410', fg: '#f4ede2', accent: '#c9a15a' },
             { id: 'blush-cocoa', name: 'Blush & Cocoa', bg: '#f6e9e4', fg: '#3b2420', accent: '#a8644f' },
             { id: 'sage-ink', name: 'Sage & Ink', bg: '#e9ece4', fg: '#1f2a22', accent: '#6c7d4e' },
+            // Luxury schemes: two neutrals and one metal.
+            { id: 'noir-champagne', name: 'Noir & Champagne', bg: '#0e0c0a', fg: '#efe7da', accent: '#c2a36b' },
+            { id: 'ivory-bronze', name: 'Ivory & Bronze', bg: '#f5f0e8', fg: '#1c1714', accent: '#8c6b3f' },
+            { id: 'oxblood-bone', name: 'Oxblood & Bone', bg: '#2a0e12', fg: '#f3e6df', accent: '#d9b38c' },
+            { id: 'olive-brass', name: 'Olive & Brass', bg: '#1f241c', fg: '#ece8dc', accent: '#b89a5a' },
+            { id: 'onyx-pearl', name: 'Onyx & Pearl', bg: '#111113', fg: '#eceae6', accent: '#b9b4ab' },
         ],
     },
     {
@@ -168,7 +181,7 @@ export interface SiteTheme {
     surface: string
     headingFont: string
     bodyFont: string
-    fonts: { family: string; weights: number[] }[]
+    fonts: { family: string; weights: number[]; italic?: boolean }[]
     radius: number
     buttonRadius: number
     buttonCase: 'uppercase' | 'none'
@@ -192,8 +205,8 @@ export function resolveTheme(templateId: string, schemeId: string | undefined, c
         headingFont: `"${font.heading.family}", ${font.heading.fallback}`,
         bodyFont: `"${font.body.family}", ${font.body.fallback}`,
         fonts: font.heading.family === font.body.family
-            ? [{ family: font.heading.family, weights: [...new Set([...font.heading.weights, ...font.body.weights])].sort() }]
-            : [{ family: font.heading.family, weights: font.heading.weights }, { family: font.body.family, weights: font.body.weights }],
+            ? [{ family: font.heading.family, weights: [...new Set([...font.heading.weights, ...font.body.weights])].sort(), italic: font.heading.italic }]
+            : [{ family: font.heading.family, weights: font.heading.weights, italic: font.heading.italic }, { family: font.body.family, weights: font.body.weights }],
         radius: meta.radius,
         buttonRadius: meta.buttonRadius,
         buttonCase: meta.buttonCase,

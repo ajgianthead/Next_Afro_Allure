@@ -34,6 +34,8 @@ export type Widget =
     | { kind: 'hours' }                                          // weekly hours, a day off, booking rules
     /** The AfroAllure dashboard on a laptop screen. */
     | { kind: 'dashboard'; view: 'appointments' | 'services' | 'no-show' | 'clients' | 'editor'; business: string }
+    /** A labelled stand-in until the real screenshot or recording is added to SLOT_MEDIA. */
+    | { kind: 'placeholder'; media: 'screenshot' | 'recording'; frame: 'laptop' | 'phone' | 'plain'; description: string }
 
 export interface Visual { widget: Widget; slot: SlotName }
 
@@ -49,6 +51,8 @@ export type Section =
     | { type: 'demo'; title: string; body: string; visual: Visual }
     | { type: 'facts' }
     | { type: 'showcase' }
+    /** Sites made with the website builder (SITE_SHOWCASE in ./media.ts). */
+    | { type: 'gallery'; eyebrow: string; title: string; body: string }
 
 export interface Theme {
     /** Highlight color for this page: headline emphasis, eyebrows, buttons' glow. */
@@ -70,11 +74,13 @@ export interface MarketingPageContent {
     sections: Section[]
     painsTitle: string
     pains: Point[]
+    /** Heading over the rows, e.g. "How AfroAllure fixes it". The rows tell the solution, in order. */
+    solutionTitle?: string
     rows: Row[]
     benefitsTitle: string
     benefitsIntro: string
     benefits: Point[]
-    /** Three short true facts for a fact band, e.g. ['0%', 'AfroAllure fee on Growth']. */
+    /** Three short true facts for a fact band, e.g. ['24 hrs', 'for clients to pay their deposit']. */
     facts?: [string, string][]
     sampleMenus?: { title: string; intro: string; menus: SampleMenu[] }
     steps?: { title: string; steps: Point[] }

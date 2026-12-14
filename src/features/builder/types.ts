@@ -8,6 +8,7 @@ import type { SiteMedia } from '@/features/siteBuilder/siteData'
 export const SECTION_TYPES = [
     'Navbar', 'Hero', 'About', 'Services', 'Gallery', 'Reviews', 'Offers',
     'BookNow', 'Hours', 'Contact', 'FAQ', 'Policies', 'Footer', 'Spacer',
+    'Statement', 'Lookbook', 'Experience', 'Press',
 ] as const
 export type SectionType = typeof SECTION_TYPES[number]
 
@@ -15,6 +16,7 @@ export type SectionType = typeof SECTION_TYPES[number]
 export const SECTION_LABELS: Record<SectionType, string> = {
     Navbar: 'Menu bar', Hero: 'Hero', About: 'About', Services: 'Services', Gallery: 'Gallery', Reviews: 'Reviews', Offers: 'Offers',
     BookNow: 'Book now banner', Hours: 'Hours and location', Contact: 'Contact', FAQ: 'FAQ', Policies: 'Policies', Footer: 'Footer', Spacer: 'Spacer',
+    Statement: 'Statement', Lookbook: 'Lookbook', Experience: 'The experience', Press: 'Press',
 }
 
 /** Layouts 1–8 are on every plan; 9–20 need Growth. */
@@ -25,7 +27,8 @@ export const layoutTier = (layout: number): Tier => (layout <= BASIC_LAYOUT_MAX 
 // ─── Properties ──────────────────────────────────────────────────────────────
 
 export type Size = 'none' | 's' | 'm' | 'l' | 'xl'
-export type Divider = 'none' | 'wave' | 'curve' | 'slant' | 'zigzag'
+/** 'line': a hairline across the edge. */
+export type Divider = 'none' | 'wave' | 'curve' | 'slant' | 'zigzag' | 'line'
 
 /** How one piece of text looks (a heading, a price, a button label…). Unset fields follow the theme. */
 export interface TextStyle {
@@ -80,6 +83,8 @@ export interface SectionSpacing {
     radius?: number
     shadow: boolean
     border: boolean
+    /** A thin line inset inside each photo, like a print mount. */
+    frame?: boolean
     dividerTop: Divider
     dividerBottom: Divider
 }
@@ -110,13 +115,14 @@ export const ENTRANCES = [
     // basic
     'none', 'fade', 'fade-up', 'fade-down', 'slide-left', 'slide-right', 'zoom-in', 'zoom-out',
     // pro
-    'blur-in', 'soft-rise', 'reveal-up', 'reveal-sides', 'lines', 'words', 'flip-in',
+    'blur-in', 'soft-rise', 'reveal-up', 'reveal-sides', 'lines', 'words', 'flip-in', 'curtain',
 ] as const
 export type Entrance = typeof ENTRANCES[number]
 export const BASIC_ENTRANCES: readonly Entrance[] = ['none', 'fade', 'fade-up', 'fade-down', 'slide-left', 'slide-right', 'zoom-in', 'zoom-out']
 
 export type ScrollEffect = 'none' | 'parallax-slow' | 'parallax-medium' | 'zoom' | 'fade-out' | 'sticky'
-export type HoverEffect = 'none' | 'lift' | 'zoom' | 'glow' | 'underline' | 'tilt'
+/** 'mono': photos in black and white until hovered (in color on touch screens). */
+export type HoverEffect = 'none' | 'lift' | 'zoom' | 'glow' | 'underline' | 'tilt' | 'mono'
 export type AmbientEffect = 'none' | 'kenburns' | 'gradient'
 /** Basic animations every plan gets; the rest need Growth. */
 export const BASIC_SCROLL: readonly ScrollEffect[] = ['none']
@@ -180,7 +186,17 @@ export interface SiteThemeProps {
     bookingMatchesSite: boolean
     /** A Book button stuck to the bottom of the screen on phones (on unless turned off). */
     mobileBookBar?: boolean
+    /** How *starred* words in headlines stand out. Unset: italic. */
+    accentWords?: AccentWords
+    /** Growth: gliding, weighted scrolling with a mouse or trackpad. */
+    smoothScroll?: boolean
+    /** Growth: a short opening screen with the name or logo before the page shows. */
+    intro?: 'none' | 'name' | 'logo'
+    /** Growth: a "View" circle follows the pointer over photos (computers). */
+    viewCursor?: boolean
 }
+
+export type AccentWords = 'italic' | 'color' | 'both'
 
 export const DEFAULT_STYLE: SectionStyle = {
     useTheme: true,
