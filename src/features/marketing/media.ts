@@ -209,6 +209,19 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
     'payments:demo': { kind: 'image', src: '/demos/payments-demo.webp', frame: 'stage', demo: true, alt: 'Earnings: total balance, the next payout and when it arrives, and Instant Payout terms' },
     'for-businesses:bento-payments': { kind: 'image', src: '/demos/payments-row-2.webp', frame: 'stage-phone', demo: true, alt: 'The pay page with tip options' },
 
+    // /features/website-builder: the demo site in four of the builder's templates
+    'website-builder:hero': {
+        kind: 'steps', frame: 'stage', bleed: 'right', demo: true,
+        alt: 'The same site switched between four templates in the AfroAllure website builder',
+        steps: [
+            { src: '/demos/website-builder-app-5.webp', ms: 2400 },
+            { src: '/demos/website-builder-app-3.webp', ms: 2400 },
+            { src: '/demos/website-builder-app-4.webp', ms: 2400 },
+            { src: '/demos/website-builder-app-2.webp', ms: 2400 },
+        ],
+    },
+    'for-businesses:bento-website-builder': { kind: 'image', src: '/demos/website-builder-site-3.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'A booking site made with the website builder' },
+
     // /features/reminders (texts and emails from the real templates, scripts/render-demo-emails.tsx)
     'reminders:hero': {
         kind: 'image', src: '/demos/reminders-texts.webp', frame: 'stage-phone', demo: true,
@@ -300,6 +313,11 @@ export interface ShowcaseSite {
 /** Up to six sites; empty spots show placeholders (website-builder:site-1 … site-6). */
 export const SITE_SHOWCASE: ShowcaseSite[] = [
     // { src: '/showcase/lash-studio.jpg', name: 'Lashed by Nia', caption: 'Soft & minimal: lash studio' },
+    // The demo business in the builder's templates (swap for real stylists' sites as they come in).
+    { src: '/demos/website-builder-site-2.webp', name: 'Ivory Maison template', caption: 'Light luxury: ivory, espresso and bronze' },
+    { src: '/demos/website-builder-site-3.webp', name: 'Fade House template', caption: 'Bold and loud' },
+    { src: '/demos/website-builder-site-4.webp', name: 'Atelier Clair template', caption: 'Soft and minimal' },
+    { src: '/demos/website-builder-site-5.webp', name: 'Rouge Maison template', caption: 'Magazine-cover color' },
 ]
 
 export function mediaFor(slug: MarketingPageSlug): StylistMedia[] {
