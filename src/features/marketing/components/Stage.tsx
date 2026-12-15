@@ -106,13 +106,22 @@ export function Stage({ m }: { m: SlotMedia }) {
                 </div>
             </div>
         )
+    } else if (bleed === 'left') {
+        body = (
+            // The mirror of 'right', for a graphic on the left of its row: it runs off the left edge.
+            <div className="aa-g-clip" style={{ margin: `-${ROOM}px -${ROOM}px -${ROOM}px -32%`, padding: `${ROOM}px ${ROOM}px ${ROOM}px 0`, WebkitMaskImage: 'linear-gradient(to left, #000 calc(100% - 140px), transparent)', maskImage: 'linear-gradient(to left, #000 calc(100% - 140px), transparent)' }}>
+                <div style={{ position: 'relative', aspectRatio: '1.5 / 1' }}>
+                    <div style={{ position: 'absolute', top: 0, right: 0, width: '100%' }}>{shot}</div>
+                </div>
+            </div>
+        )
     } else {
         body = shot
     }
 
     return (
         // flow-root: the clip box's negative margins must not collapse through the figure.
-        <figure ref={ref} className={`aa-g aa-g-from-${bleed === 'right' ? 'right' : 'bottom'} ${shown ? 'is-in' : ''}`} style={{ margin: 0, position: 'relative', display: 'flow-root' }}>
+        <figure ref={ref} className={`aa-g aa-g-from-${bleed === 'right' || bleed === 'left' ? bleed : 'bottom'} ${shown ? 'is-in' : ''}`} style={{ margin: 0, position: 'relative', display: 'flow-root' }}>
             {body}
             <Callouts callouts={m.callouts} shown={shown} />
             <GraphicStyles />
@@ -151,6 +160,7 @@ function GraphicStyles() {
             opacity: 0; transition: opacity .9s ease, transform 1.1s cubic-bezier(.22,1,.36,1);
         }
         .aa-g-from-right > .aa-g-clip, .aa-g-from-right > .aa-g-shot { transform: translateX(90px); }
+        .aa-g-from-left > .aa-g-clip, .aa-g-from-left > .aa-g-shot { transform: translateX(-90px); }
         .aa-g-from-bottom > .aa-g-clip, .aa-g-from-bottom > .aa-g-shot, .aa-g-from-bottom > div:first-child { transform: translateY(70px); }
         .aa-g.is-in > .aa-g-clip, .aa-g.is-in > .aa-g-shot, .aa-g.is-in > div:first-child { opacity: 1; transform: none; }
 
