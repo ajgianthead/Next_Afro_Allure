@@ -145,7 +145,7 @@ export function LogoBackgroundDialog({ logo, siteBg, onApply, onClose }: {
                             <button type="button" className="bld-btn" aria-pressed={picking} onClick={() => setPicking(p => !p)}><Pipette size={14} /> {picking ? 'Cancel' : 'Pick a color'}</button>
                         </div>
                         <Slider label="Strength" value={tolerance} min={0} max={60} onChange={setTolerance} help="Raise it if a halo of the old background is left; lower it if parts of the logo disappear." />
-                        <Toggle label="Also inside letters and shapes" checked={everywhere} onChange={setEverywhere} help="Clears the color everywhere, like the inside of an O. Leave off if your logo uses that color." />
+                        <Toggle label="Also inside shapes" checked={everywhere} onChange={setEverywhere} help="Gaps inside letters are cleared already. This clears the color everywhere, like a badge's fill. Leave off if your logo uses that color." />
                     </>}
                     {error && <p role="alert" className="text-[13px]" style={{ color: '#B42318' }}>{error}</p>}
                 </div>

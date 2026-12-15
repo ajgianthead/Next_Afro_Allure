@@ -45,10 +45,8 @@ interface PageProps {
   upcomingAppointments: Appointment[]
   businessData: Business
   dashboardAnalytics: {
-    revenue: PostgrestSingleResponse<number>
     bookings: PostgrestSingleResponse<number>
     newClients: PostgrestSingleResponse<number>
-    returningRate: PostgrestSingleResponse<number>
   }
   growth: {
     clients_growth: number
@@ -196,7 +194,8 @@ function TrendBadge({ trend, light }: { trend: Trend; light?: boolean }) {
 function StatRow({ dashboardAnalytics, growth }: Pick<PageProps, 'dashboardAnalytics' | 'growth'>) {
   const revTrend = calcTrend(growth?.revenue_this_month ?? 0, growth?.revenue_last_month ?? 0)
   const clientTrend = calcTrend(growth?.clients_this_month ?? 0, growth?.clients_last_month ?? 0)
-  const revenue = (dashboardAnalytics.revenue.data ?? 0) / 100
+  // Completed appointments this month: the same figure as the trend below it and Analytics' This Month.
+  const revenue = (growth?.revenue_this_month ?? 0) / 100
   const bookings = dashboardAnalytics.bookings.data ?? 0
   const newClients = dashboardAnalytics.newClients.data ?? 0
 

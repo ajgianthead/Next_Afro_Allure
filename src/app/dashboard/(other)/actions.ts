@@ -38,18 +38,12 @@ export const fetchBusinessUser = async (user_id: string) => {
 
 export const fetchDashboardAnalytics = async (businessId: string) => {
     const supabase = await createClient();
-    const [
-        revenue,
-        bookings,
-        newClients,
-        returningRate
-    ] = await Promise.all([
-        supabase.rpc('dashboard_revenue_this_month', { business: businessId }),
+    // Revenue comes from get_dashboard_growth, so the number and its trend agree.
+    const [bookings, newClients] = await Promise.all([
         supabase.rpc('dashboard_bookings_this_month', { p_business: businessId }),
         supabase.rpc('dashboard_new_clients_this_month', { p_business: businessId }),
-        supabase.rpc('dashboard_returning_rate', { business: businessId })
     ]);
-    return { revenue, bookings, newClients, returningRate }
+    return { bookings, newClients }
 }
 
 export const getDashboardGrowth = async (businessId: string) => {

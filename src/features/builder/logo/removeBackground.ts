@@ -2,8 +2,9 @@
 // pixel arrays, so it's testable without a canvas.
 //
 // It takes the background color from the image's edges (or one the owner
-// picks), then clears it: by default only the area connected to the edges
-// (so a white "O" inside a dark logo stays), or that color everywhere. Pixels
+// picks), then clears it: by default the area connected to the edges plus small
+// enclosed gaps like the inside of an "a" (a larger enclosed area, like a badge's
+// white fill, stays), or that color everywhere. Pixels
 // just past the cut-off fade out so the edge isn't jagged.
 
 export type RGB = [number, number, number]
@@ -41,6 +42,10 @@ export interface RemoveOptions {
 }
 
 const SOFT = 10
+/** Enclosed background-colored patches up to this share of the image are cleared as gaps inside letters. */
+const MAX_GAP_SHARE = 0.01
+/** ...and only when within this share of the image's short side (about a letter's stroke) of the cleared background. */
+const MAX_STROKE_SHARE = 0.05
 
 /** A copy of the pixels with the background made transparent. */
 export function removeBackground(data: Uint8ClampedArray, w: number, h: number, opts: RemoveOptions): Uint8ClampedArray<ArrayBuffer> {
@@ -61,13 +66,48 @@ export function removeBackground(data: Uint8ClampedArray, w: number, h: number, 
         const push = (p: number) => { if (!removed[p] && isBg(p)) { removed[p] = 1; stack.push(p) } }
         for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x) }
         for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1) }
-        while (stack.length) {
-            const p = stack.pop()!
-            const x = p % w, y = (p - x) / w
-            if (x > 0) push(p - 1)
-            if (x < w - 1) push(p + 1)
-            if (y > 0) push(p - w)
-            if (y < h - 1) push(p + w)
+        const fill = () => {
+            while (stack.length) {
+                const p = stack.pop()!
+                const x = p % w, y = (p - x) / w
+                if (x > 0) push(p - 1)
+                if (x < w - 1) push(p + 1)
+                if (y > 0) push(p - w)
+                if (y < h - 1) push(p + w)
+            }
+        }
+        fill()
+        // Small enclosed patches of the background color, a stroke away from the cleared
+        // background, are the gaps inside letters (a, d, o): clear those too. Larger or
+        // deeper ones are part of the design, like a badge's fill or the B on that badge.
+        const maxGap = Math.max(4, Math.round(w * h * MAX_GAP_SHARE))
+        const reach = Math.max(3, Math.round(Math.min(w, h) * MAX_STROKE_SHARE))
+        const near = new Uint8Array(w * h) // 1 when within `reach` px of the cleared background
+        let ring: number[] = []
+        for (let p = 0; p < w * h; p++) if (removed[p]) { near[p] = 1; ring.push(p) }
+        for (let step = 0; step < reach && ring.length; step++) {
+            const next: number[] = []
+            for (const p of ring) {
+                const x = p % w, y = (p - x) / w
+                for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+                    if (q >= 0 && !near[q]) { near[q] = 1; next.push(q) }
+                }
+            }
+            ring = next
+        }
+        const seen = new Uint8Array(w * h)
+        for (let start = 0; start < w * h; start++) {
+            if (removed[start] || seen[start] || !isBg(start)) continue
+            const patch: number[] = [start]
+            seen[start] = 1
+            for (let k = 0; k < patch.length; k++) {
+                const p = patch[k]
+                const x = p % w, y = (p - x) / w
+                for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+                    if (q >= 0 && !seen[q] && !removed[q] && isBg(q)) { seen[q] = 1; patch.push(q) }
+                }
+            }
+            if (patch.length <= maxGap && patch.some(p => near[p])) for (const p of patch) removed[p] = 1
         }
     }
 
