@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTurnstile } from '@/lib/abuse/useTurnstile'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -68,6 +68,12 @@ export default function Register() {
     const { turnstile, getToken } = useTurnstile('signup')
     // Set once the account exists but the email still needs confirming.
     const [checkEmail, setCheckEmail] = useState<string | null>(null)
+
+    // The home page's "Get Started" box sends ?email=…; start the form with it.
+    useEffect(() => {
+        const email = new URLSearchParams(window.location.search).get('email')?.trim()
+        if (email) setFormData(f => (f.email ? f : { ...f, email: email.slice(0, 254) }))
+    }, [])
 
     const canSubmit =
         formData.name.trim().length > 0 &&

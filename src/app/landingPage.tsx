@@ -859,16 +859,19 @@ function OfferCTA() {
                     display: 'flex', gap: 8, maxWidth: 480, margin: '0 auto',
                     background: '#fff', borderRadius: 999, padding: 6,
                     boxShadow: '0 20px 60px -20px rgba(15,14,14,.4)',
-                }} onSubmit={(e) => e.preventDefault()}>
+                }} action="/register" method="get">
+                    {/* Carries the email to sign-up, where the form starts filled in. */}
                     <input
                         type="email"
+                        name="email"
+                        aria-label="Your email"
                         placeholder="you@studio.com"
                         style={{
                             flex: 1, border: 'none', outline: 'none', background: 'transparent',
                             padding: '0 18px', fontFamily: SANS, fontSize: 15, color: INK,
                         }}
                     />
-                    <button style={{
+                    <button type="submit" style={{
                         border: 'none', background: INK, color: '#fff',
                         fontFamily: SANS, fontWeight: 600, fontSize: 14,
                         padding: '12px 22px', borderRadius: 999, cursor: 'pointer',
