@@ -5,7 +5,7 @@ import Login from "./loginClient";
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Login | AfroAllure',
+    title: 'Login',
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

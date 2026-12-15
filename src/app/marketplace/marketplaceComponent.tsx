@@ -62,7 +62,7 @@ export const MarketplaceComponent = () => {
             <nav className="w-full py-2 hidden md:flex justify-center bg-white sticky top-0 z-50">
                 <div className="w-[1280px] flex justify-between">
                     <div>
-                        <Image src={LOGO} alt="logo-img" width={150} />
+                        <Image src={LOGO} alt="AfroAllure" width={150} />
                     </div>
                     <div className="flex gap-20">
                         <div className="flex gap-10">

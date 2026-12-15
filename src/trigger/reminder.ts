@@ -10,6 +10,7 @@ import { resolveTimezone, toZonedISO } from "../lib/timezone";
 import { clientPrepFor, serviceLabel } from "../features/services/pricing";
 import { clientConsentedToSms, sendSms } from "../lib/sms/send";
 import { formatWhen, payLink, smsTemplates } from "../lib/sms/templates";
+import { SITE_URL } from "../lib/siteUrl";
 
 configure({
   secretKey: process.env.TRIGGER_API_KEY,
@@ -388,7 +389,7 @@ export const sendPaymentLink = task({
       body: smsTemplates.clientPaymentLink({
         business: payload.businessData.name,
         service: payload.serviceName,
-        url: payLink(process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co', payload.appointmentID),
+        url: payLink(SITE_URL, payload.appointmentID),
       }),
     })
   }

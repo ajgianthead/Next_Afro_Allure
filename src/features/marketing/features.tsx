@@ -35,7 +35,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     scheduling: {
         slug: 'scheduling',
         kind: 'feature',
-        metaTitle: 'Scheduling & Appointments with Deposits | AfroAllure',
+        metaTitle: 'Scheduling & Appointments with Deposits',
         metaDescription: 'Create an appointment, require a deposit, and AfroAllure sends your client a link to pay. It stays Pending until they pay, confirms itself when they do, and cancels itself after 24 hours if they don\'t.',
         eyebrow: 'Scheduling & Appointments',
         heroTitle: <>Book it. Hold it.<br /><em>Get the deposit.</em></>,
@@ -115,7 +115,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     'website-builder': {
         slug: 'website-builder',
         kind: 'feature',
-        metaTitle: 'Website Builder for Beauty Pros | Your Brand, Booking Built In | AfroAllure',
+        metaTitle: 'Website Builder for Beauty Pros',
         metaDescription: 'Build your booking site top to bottom in your brand colors, fonts, logo and layout. Start from a template, then customize every section. No code, and clients book right on it.',
         eyebrow: 'Website Builder',
         heroTitle: <>A website that looks like <em>your brand,</em> not a template.</>,
@@ -189,7 +189,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     analytics: {
         slug: 'analytics',
         kind: 'feature',
-        metaTitle: 'Analytics for Beauty Pros | Revenue, Top Services & Clients Due Back | AfroAllure',
+        metaTitle: 'Analytics for Beauty Pros',
         metaDescription: 'See what you earned, online and in cash, which services pay the most, your busiest days and hours, and which clients are due for their next visit.',
         eyebrow: 'Analytics',
         heroTitle: <>Know your numbers.<br /><em>Grow on purpose.</em></>,
@@ -268,7 +268,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     'smart-pricing': {
         slug: 'smart-pricing',
         kind: 'feature',
-        metaTitle: 'Smart Pricing for Braiders & Stylists | Price by Size, Length & Hourly Rate | AfroAllure',
+        metaTitle: 'Smart Pricing for Braiders & Stylists',
         metaDescription: 'Price every size and length, and check each price against the hourly rate you want to pay yourself after product costs. AfroAllure shows the gap and suggests a fair price.',
         eyebrow: 'Smart Pricing',
         heroTitle: <>Stop guessing.<br /><em>Price with confidence.</em></>,
@@ -343,7 +343,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     reminders: {
         slug: 'reminders',
         kind: 'feature',
-        metaTitle: 'Appointment Reminders by Email & Text, Plus Rebook Reminders | AfroAllure',
+        metaTitle: 'Appointment Reminders by Email & Text',
         metaDescription: `Email reminders 24 hours and 1 hour before every visit, text reminders with the SMS add-on (${dollars(SMS_MONTHLY_CENTS)}/mo), and rebook reminders that bring clients back on time.`,
         eyebrow: 'Reminders',
         heroTitle: <>Nobody forgets.<br /><em>Everyone shows up.</em></>,
@@ -417,7 +417,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     payments: {
         slug: 'payments',
         kind: 'feature',
-        metaTitle: 'Accepting Payments: Deposits, Pay Links, Tips & Payouts | AfroAllure',
+        metaTitle: 'Accepting Payments: Deposits, Tips & Payouts',
         metaDescription: `Deposits at booking, a pay-and-tip link sent 15 minutes before the appointment ends, QR codes, cash tracking and fast payouts. No platform fee on Growth.`,
         eyebrow: 'Accepting Payments',
         heroTitle: <>Get paid without<br /><em>chasing anyone.</em></>,
@@ -498,7 +498,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     loyalty: {
         slug: 'loyalty',
         kind: 'feature',
-        metaTitle: 'Loyalty Program for Stylists | Digital Punch Card & Spend Rewards | AfroAllure',
+        metaTitle: 'Loyalty Program for Stylists',
         metaDescription: 'Reward clients by visits or by spend. AfroAllure tracks every completed visit, issues reward codes automatically, and emails clients their progress. No paper cards.',
         eyebrow: 'Loyalty Program',
         heroTitle: <>A loyalty card that<br /><em>fills itself in.</em></>,
@@ -577,7 +577,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     referrals: {
         slug: 'referrals',
         kind: 'feature',
-        metaTitle: 'Client Referral Program for Stylists | Give & Get Rewards | AfroAllure',
+        metaTitle: 'Client Referral Program for Stylists',
         metaDescription: 'Give every client a personal link. Friends get a discount on their first visit, and the client who shared earns a reward once that visit is completed. Only real, new clients count.',
         eyebrow: 'Client Referral Program',
         heroTitle: <>Your best clients<br /><em>bring your next ones.</em></>,
@@ -657,7 +657,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
     'client-management': {
         slug: 'client-management',
         kind: 'feature',
-        metaTitle: 'Client Management for Stylists | Client List, History & Ban List | AfroAllure',
+        metaTitle: 'Client Management for Stylists',
         metaDescription: 'Every client, their history and what they have spent in one list. Import your list from a CSV, and ban anyone from booking with you, matched by email and phone.',
         eyebrow: 'Client Management',
         heroTitle: <>Your clients.<br /><em>Your rules.</em></>,

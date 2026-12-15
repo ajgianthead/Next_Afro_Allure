@@ -533,7 +533,7 @@ function Footer() {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
                 { label: 'For Businesses', href: '/for-businesses' },
-                { label: 'Pricing', href: '/for-businesses#pricing' },
+                { label: 'Pricing', href: '/pricing' },
                 { label: 'Register', href: '/register' },
                 { label: 'Login', href: '/login' },
               ].map(({ label, href }) => (

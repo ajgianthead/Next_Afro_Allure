@@ -1,8 +1,12 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 
-export const metadata = {
-    title: 'Cookie Policy | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Cookie Policy',
+    description: 'The cookies AfroAllure uses, what each one does, and how to change your cookie preferences.',
+    path: '/cookies',
+})
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 

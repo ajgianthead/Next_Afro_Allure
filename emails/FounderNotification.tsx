@@ -1,6 +1,6 @@
 import { Html, Head, Body, Container, Heading, Text, Hr, Link } from '@react-email/components'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 type Props = {
     eventType: 'new_signup' | 'new_subscriber' | 'upgrade' | 'cancellation' | 'payment_failed' | 'at_risk' | 'first_booking' | 'feedback' | 'support_ticket'

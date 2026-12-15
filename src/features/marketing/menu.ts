@@ -32,4 +32,4 @@ export const MARKETING_MENU: MenuGroup[] = [
     { label: 'Who it’s for', links: SPECIALTY_LINKS },
 ]
 
-export const PRICING_HREF = '/for-businesses#pricing'
+export const PRICING_HREF = '/pricing'

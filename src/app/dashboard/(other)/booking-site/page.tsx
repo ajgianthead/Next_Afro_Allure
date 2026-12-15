@@ -3,7 +3,7 @@ import { WebsiteBuilderPage } from './websiteBuilderPage'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-    title: 'Website | AfroAllure',
+    title: 'Website',
 }
 
 export default function Page() {

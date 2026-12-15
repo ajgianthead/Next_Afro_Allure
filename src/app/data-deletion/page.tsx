@@ -1,10 +1,14 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import DataDeletionClient from './dataDeletionClient'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
-export const metadata = {
-    title: 'Request Data Deletion | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Request Data Deletion',
+    description: 'Ask AfroAllure to delete your account and personal data.',
+    path: '/data-deletion',
+})
 
 export default function DataDeletionPage() {
     return (

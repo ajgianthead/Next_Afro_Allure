@@ -1,5 +1,5 @@
 export const metadata = {
-    title: 'Services | AfroAllure',
+    title: 'Services',
 };
 
 export default function Layout({ children }: any) {

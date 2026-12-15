@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
+import { JsonLd, faqPageLd } from '@/lib/seo/jsonLd'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { fetchUser } from 'app/dashboard/(other)/actions'
 import { MarketingPage } from '@/features/marketing/components/MarketingPage'
@@ -16,12 +18,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const { feature } = await params
     if (!isFeature(feature)) return {}
     const c = FEATURES[feature]
-    return {
-        title: c.metaTitle,
-        description: c.metaDescription,
-        alternates: { canonical: `/features/${feature}` },
-        openGraph: { title: c.metaTitle, description: c.metaDescription, url: `/features/${feature}` },
-    }
+    return pageMetadata({ title: c.metaTitle, description: c.metaDescription, path: `/features/${feature}` })
 }
 
 export default async function Page({ params }: { params: Params }) {
@@ -30,5 +27,10 @@ export default async function Page({ params }: { params: Params }) {
     if (FEATURE_REDIRECTS[feature]) permanentRedirect(`/features/${FEATURE_REDIRECTS[feature]}`)
     if (!isFeature(feature)) notFound()
     const user = await fetchUser()
-    return <MarketingPage content={FEATURES[feature]} isLoggedIn={!!user} />
+    return (
+        <>
+            <JsonLd data={faqPageLd(FEATURES[feature].faq)} />
+            <MarketingPage content={FEATURES[feature]} isLoggedIn={!!user} />
+        </>
+    )
 }

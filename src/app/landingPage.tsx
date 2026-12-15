@@ -123,7 +123,7 @@ function MobileNav() {
         }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px' }}>
                 <Image src={LOGO} alt="AfroAllure" width={130} />
-                <button onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: INK, display: 'flex' }}>
+                <button onClick={() => setOpen(o => !o)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} style={{ background: 'none', border: 'none', cursor: 'pointer', color: INK, display: 'flex' }}>
                     <Menu size={24} />
                 </button>
             </div>
@@ -162,17 +162,17 @@ function Nav({ dark = false }) {
             padding: '22px 56px', borderBottom: `1px solid ${dark ? 'rgba(250,247,242,.08)' : LINE}`,
             background: dark ? DARK : WARM,
         }}>
-            <a style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <a href="/" aria-label="AfroAllure home" style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                 <div>
-                    <Image src={LOGO} alt="logo-img" width={150} />
+                    <Image src={LOGO} alt="AfroAllure" width={150} />
                 </div>
             </a>
             <div className="aa-nav-links" style={{ display: 'flex', gap: 36, fontFamily: SANS, fontSize: 14, color: muted, fontWeight: 500 }}>
                 <a href="#features">Features</a>
-                <a>Marketplace</a>
+                <a href="#marketplace">Marketplace</a>
                 <a href="/for-businesses">For Businesses</a>
             </div>
-            <a style={{
+            <a href="/register" style={{
                 fontFamily: SANS, fontWeight: 600, fontSize: 13,
                 background: RED, color: '#fff', padding: '11px 18px', borderRadius: 999,
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -604,7 +604,7 @@ function Features() {
 // ─────────────────────────────────────────────────────────────
 function Marketplace({ openWaitlist }: { openWaitlist: () => void }) {
     return (
-        <section className="aa-section" style={{ background: '#fff', padding: '120px 56px' }}>
+        <section id="marketplace" className="aa-section" style={{ background: '#fff', padding: '120px 56px' }}>
             <div className="aa-marketplace-grid" style={{
                 maxWidth: 1240, margin: '0 auto',
                 display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 80, alignItems: 'center',
@@ -875,7 +875,7 @@ function OfferCTA() {
                     }}>Get Started</button>
                 </form>
 
-                <a style={{
+                <a href="/register" style={{
                     display: 'inline-block', marginTop: 22,
                     fontFamily: SANS, fontSize: 14, color: '#fff',
                     borderBottom: '1px solid rgba(255,255,255,.5)', paddingBottom: 2,
@@ -900,7 +900,7 @@ function Footer() {
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 16 }}>
                         <div>
                             <Image style={{ filter: 'brightness(0) invert(1)' }}
-                                src={LOGO} alt="logo-img" width={150} />
+                                src={LOGO} alt="AfroAllure" width={150} />
                         </div>
                     </div>
                     <p style={{
@@ -919,10 +919,10 @@ function Footer() {
                         listStyle: 'none', padding: 0, margin: 0,
                         display: 'flex', flexDirection: 'column', gap: 12, fontFamily: SANS, fontSize: 14
                     }}>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Features</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Marketplace</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>For Businesses</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Register</a></li>
+                        <li><a href="#features" style={{ color: 'rgba(250,247,242,.85)' }}>Features</a></li>
+                        <li><a href="#marketplace" style={{ color: 'rgba(250,247,242,.85)' }}>Marketplace</a></li>
+                        <li><a href="/for-businesses" style={{ color: 'rgba(250,247,242,.85)' }}>For Businesses</a></li>
+                        <li><a href="/register" style={{ color: 'rgba(250,247,242,.85)' }}>Register</a></li>
                     </ul>
                 </div>
                 <div>

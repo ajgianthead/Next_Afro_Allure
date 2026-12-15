@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
+import { JsonLd, faqPageLd } from '@/lib/seo/jsonLd'
 import { notFound } from 'next/navigation'
 import { fetchUser } from 'app/dashboard/(other)/actions'
 import { MarketingPage } from '@/features/marketing/components/MarketingPage'
@@ -16,17 +18,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const { specialty } = await params
     if (!isSpecialty(specialty)) return {}
     const c = SPECIALTIES[specialty]
-    return {
-        title: c.metaTitle,
-        description: c.metaDescription,
-        alternates: { canonical: `/for/${specialty}` },
-        openGraph: { title: c.metaTitle, description: c.metaDescription, url: `/for/${specialty}` },
-    }
+    return pageMetadata({ title: c.metaTitle, description: c.metaDescription, path: `/for/${specialty}` })
 }
 
 export default async function Page({ params }: { params: Params }) {
     const { specialty } = await params
     if (!isSpecialty(specialty)) notFound()
     const user = await fetchUser()
-    return <MarketingPage content={SPECIALTIES[specialty]} isLoggedIn={!!user} />
+    return (
+        <>
+            <JsonLd data={faqPageLd(SPECIALTIES[specialty].faq)} />
+            <MarketingPage content={SPECIALTIES[specialty]} isLoggedIn={!!user} />
+        </>
+    )
 }

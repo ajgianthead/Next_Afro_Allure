@@ -15,7 +15,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     nails: {
         slug: 'nails',
         kind: 'specialty',
-        metaTitle: 'Booking App for Nail Techs | Shape × Length Pricing, Deposits & Fill Reminders | AfroAllure',
+        metaTitle: 'Booking App for Nail Techs',
         metaDescription: 'Booking for nail techs: price sets by shape and length, add nail art and soak-offs as add-ons, take deposits, and remind clients when their fill is due. Start free.',
         eyebrow: 'For nail techs',
         heroTitle: <>Shape, length, art.<br /><em>Priced before they sit down.</em></>,
@@ -96,7 +96,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     lashes: {
         slug: 'lashes',
         kind: 'specialty',
-        metaTitle: 'Booking App for Lash Artists | Full Sets, Fills & Deposits | AfroAllure',
+        metaTitle: 'Booking App for Lash Artists',
         metaDescription: 'Booking for lash artists: price classic, hybrid and volume full sets and fills, take deposits, send prep instructions, and remind clients before their fill window closes. Start free.',
         eyebrow: 'For lash artists',
         heroTitle: <>Full sets booked.<br /><em>Fills on time.</em></>,
@@ -178,7 +178,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     brows: {
         slug: 'brows',
         kind: 'specialty',
-        metaTitle: 'Booking App for Brow Artists | Lamination, Tint & Wax Bookings | AfroAllure',
+        metaTitle: 'Booking App for Brow Artists',
         metaDescription: 'Booking for brow artists: lamination, tinting and shaping with prep and aftercare clients agree to, deposits, and rebook reminders when it\'s time for a touch-up. Start free.',
         eyebrow: 'For brow artists',
         heroTitle: <>Brows on a schedule.<br /><em>Clients on autopilot.</em></>,
@@ -249,7 +249,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     makeup: {
         slug: 'makeup',
         kind: 'specialty',
-        metaTitle: 'Booking App for Makeup Artists | Event & Bridal Deposits | AfroAllure',
+        metaTitle: 'Booking App for Makeup Artists',
         metaDescription: 'Booking for makeup artists: soft glam, full glam and bridal with deposits that lock in the date, prep clients agree to, late fees and pay links for the balance. Start free.',
         eyebrow: 'For makeup artists',
         heroTitle: <>Big days, booked<br /><em>and paid for.</em></>,

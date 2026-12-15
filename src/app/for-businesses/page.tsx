@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import { fetchUser } from 'app/dashboard/(other)/actions';
 import AfroAllureBusiness from './forBusinessesClient';
 
-export const metadata: Metadata = {
-    title: 'AfroAllure for Business | Booking Built for Black Beauty Professionals',
-    description: 'Booking, deposits that confirm themselves, a fully branded website, smart pricing, reminders, payments, analytics, loyalty and referrals for Black beauty professionals. Start free.',
-    alternates: { canonical: '/for-businesses' },
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Booking Software for Black Beauty Pros',
+    description: 'Online booking, deposits, reminders and your own booking site for Black stylists, braiders and lash techs. Start free on Starter.',
+    path: '/for-businesses',
+})
 
 const Page = async () => {
     const user = await fetchUser()

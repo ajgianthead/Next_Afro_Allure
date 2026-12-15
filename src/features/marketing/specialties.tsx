@@ -14,7 +14,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
     braiders: {
         slug: 'braiders',
         kind: 'specialty',
-        metaTitle: 'Booking App for Braiders | Size × Length Pricing & Deposits | AfroAllure',
+        metaTitle: 'Booking App for Braiders',
         metaDescription: 'A booking site built for braiders: price knotless, boho and goddess braids by size and length, collect deposits, send prep instructions and charge no-show fees. Start free.',
         eyebrow: 'For braiders',
         heroTitle: <>Stop quoting in the DMs.<br /><em>Let the menu do it.</em></>,
@@ -109,7 +109,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
     locticians: {
         slug: 'locticians',
         kind: 'specialty',
-        metaTitle: 'Booking App for Locticians | Retwists, Starter Locs & Rebook Reminders | AfroAllure',
+        metaTitle: 'Booking App for Locticians',
         metaDescription: 'Booking built for locticians: price retwists by length, starter locs by size, add loc repair as an add-on, and remind clients when their next retwist is due. Start free.',
         eyebrow: 'For locticians',
         heroTitle: <>Your clients come back every few weeks.<br /><em>Make it automatic.</em></>,
@@ -195,7 +195,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
     'natural-hair': {
         slug: 'natural-hair',
         kind: 'specialty',
-        metaTitle: 'Booking App for Natural Hair & Silk Press Stylists | AfroAllure',
+        metaTitle: 'Booking App for Natural Hair & Silk Press',
         metaDescription: 'Booking for natural hair and silk press stylists: price by length, collect deposits, send prep instructions, reward regulars with loyalty and fill cancellations from a waitlist. Start free.',
         eyebrow: 'For natural hair & silk press stylists',
         heroTitle: <>Fully booked,<br /><em>without the back-and-forth.</em></>,
@@ -278,7 +278,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
     'wigs-and-installs': {
         slug: 'wigs-and-installs',
         kind: 'specialty',
-        metaTitle: 'Booking App for Wig Installs & Sew-ins | AfroAllure',
+        metaTitle: 'Booking App for Wig Installs & Sew-ins',
         metaDescription: 'Booking for wig and sew-in stylists: price closure, frontal and leave-out installs, note exactly what hair clients bring, collect deposits and charge no-show fees. Start free.',
         eyebrow: 'For wig & sew-in stylists',
         heroTitle: <>Closure, frontal or leave-out.<br /><em>Booked right the first time.</em></>,

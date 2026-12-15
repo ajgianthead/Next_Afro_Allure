@@ -47,7 +47,7 @@ const Cta = ({ href, children, light = false }: { href: string; children: React.
     }}>{children} →</a>
 )
 
-const Shot = ({ c, v, menu }: { c: MarketingPageContent; v: Visual; menu?: SampleMenu }) => <VisualSlot slug={c.slug} visual={v} menu={menu} />
+const Shot = ({ c, v, menu, priority }: { c: MarketingPageContent; v: Visual; menu?: SampleMenu; priority?: boolean }) => <VisualSlot slug={c.slug} visual={v} menu={menu} priority={priority} />
 
 // ─── Hero ────────────────────────────────────────────────────────────────────
 
@@ -91,13 +91,13 @@ function Hero({ c, isLoggedIn, menu }: Ctx) {
             {style === 'centered-dark' ? (
                 <div style={{ maxWidth: 1000, margin: '0 auto', position: 'relative', textAlign: 'center' }}>
                     {text}
-                    <div style={{ marginTop: 56 }}><Shot c={c} v={c.heroVisual} menu={menu} /></div>
+                    <div style={{ marginTop: 56 }}><Shot c={c} v={c.heroVisual} menu={menu} priority /></div>
                 </div>
             ) : (
                 <div className="aa-mkt-split" style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
                     {text}
                     {/* Animated demos float as a whole; real graphics stay put and float their cards instead. */}
-                    <div className={slotMedia(c.slug, c.heroVisual.slot) ? undefined : 'aa-w-float'}><Shot c={c} v={c.heroVisual} menu={menu} /></div>
+                    <div className={slotMedia(c.slug, c.heroVisual.slot) ? undefined : 'aa-w-float'}><Shot c={c} v={c.heroVisual} menu={menu} priority /></div>
                 </div>
             )}
         </section>

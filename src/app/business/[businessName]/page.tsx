@@ -51,10 +51,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         description = (site.content.tagline || site.content.bio || `Book with ${data.business_name} online.`).slice(0, 160)
         image = [site.media.cover, ...site.media.gallery, site.media.about].find(m => m?.kind === 'image')?.url
     } else {
-        return { title }
+        return { title: { absolute: title } }
     }
     return {
-        title,
+        // The business's own name, without the site-wide " | AfroAllure" suffix.
+        title: { absolute: title },
         description,
         openGraph: { title, description, ...(image ? { images: [image] } : {}) },
         twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },

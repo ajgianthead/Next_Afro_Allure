@@ -6,7 +6,7 @@ import { EmailFooter } from './components/EmailFooter'
 import type { PrepDetails } from './components/PrepBlock'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 export interface EmailTemplate {
     socials: {

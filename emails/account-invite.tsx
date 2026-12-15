@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Html, Head, Body, Container, Section, Row, Column, Text, Link, Preview } from '@react-email/components'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 interface AccountInviteEmailProps {
     businessName: string
@@ -75,6 +76,6 @@ export default function AccountInviteEmail({ businessName, setPasswordUrl, siteU
 
 AccountInviteEmail.PreviewProps = {
     businessName: 'Locs by Nia',
-    setPasswordUrl: 'https://beta.afroallure.co/auth/confirm?token_hash=example&type=recovery&next=/set-password',
+    setPasswordUrl: `${BASE_URL}/auth/confirm?token_hash=example&type=recovery&next=/set-password`,
     siteUrl: 'https://locsbynia.afroallure.co',
 } satisfies AccountInviteEmailProps

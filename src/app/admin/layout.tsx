@@ -5,7 +5,7 @@ import { AdminShell } from "./AdminShell"
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-    title: 'Admin | AfroAllure',
+    title: 'Admin',
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

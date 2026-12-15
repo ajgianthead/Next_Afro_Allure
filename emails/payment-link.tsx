@@ -5,7 +5,7 @@ import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 export default function PaymentLinkEmail(props: PaymentLinkProps) {
     const payUrl = `${BASE_URL}/appointment/${props.appointmentID}/business/${props.businessData.id}/eoa-payment`

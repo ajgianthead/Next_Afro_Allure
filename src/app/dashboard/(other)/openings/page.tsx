@@ -7,7 +7,7 @@ import { fetchBusinessUser, fetchUser } from '../actions'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-    title: 'Share Openings | AfroAllure',
+    title: 'Share Openings',
 }
 
 export default async function Page() {

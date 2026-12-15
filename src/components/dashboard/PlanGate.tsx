@@ -57,7 +57,7 @@ export function PlanGateCard({ featureName, description, businessData }: {
                 {loading ? 'Loading…' : 'Start Free Trial'}
             </button>
             <a
-                href="/for-businesses#pricing"
+                href="/pricing"
                 className="text-center text-xs hover:underline"
                 style={{ color: '#6F6863' }}
             >

@@ -5,7 +5,7 @@ import Register from "./registerClient";
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Register | AfroAllure',
+    title: 'Register',
 };
 
 export default async function Page() {

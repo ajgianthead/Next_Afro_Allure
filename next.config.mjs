@@ -18,6 +18,18 @@ const nextConfig = {
             { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
             { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         ]
+        // Kept out of search results; robots.txt also disallows these
+        // (src/lib/seo/privatePaths.ts, kept in step by a test).
+        const NOINDEX_SOURCES = [
+            '/dashboard', '/dashboard/:path*', '/admin', '/admin/:path*', '/api/:path*',
+            '/login', '/register', '/forgot-password', '/set-password', '/auth/:path*',
+            '/onboarding', '/onboarding/:path*', '/subscriptionResult',
+            '/appointment/:path*', '/p/:path*',
+            '/unsubscribe', '/unsubscribed',
+            '/builder-preview/:path*',
+            '/marketplace',
+        ]
+        const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
         const appPages = [
             '/dashboard/:path*', '/admin/:path*', '/onboarding/:path*', '/appointment/:path*',
             '/login', '/register', '/forgot-password', '/set-password', '/auth/:path*',
@@ -34,6 +46,7 @@ const nextConfig = {
                 ],
             },
             ...appPages.map(source => ({ source, headers: noFraming })),
+            ...NOINDEX_SOURCES.map(source => ({ source, headers: noindex })),
         ]
     },
     // Old legal page URLs now redirect to the canonical, up-to-date pages.

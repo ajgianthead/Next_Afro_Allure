@@ -3,8 +3,17 @@ import Link from 'next/link'
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
 export const metadata = {
-    title: 'Page Not Found | AfroAllure',
+    title: 'Page Not Found',
 }
+
+const POPULAR = [
+    { href: '/for-businesses', label: 'For businesses' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/features/scheduling', label: 'Scheduling' },
+    { href: '/features/website-builder', label: 'Website builder' },
+    { href: '/features/payments', label: 'Payments' },
+    { href: '/support', label: 'Support' },
+]
 
 export default function NotFound() {
     return (
@@ -24,6 +33,16 @@ export default function NotFound() {
                 >
                     Back to home
                 </Link>
+                <nav aria-label="Popular pages" className="mt-10">
+                    <p className="text-xs uppercase tracking-widest text-[#A09790] mb-3">Or try one of these</p>
+                    <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+                        {POPULAR.map(l => (
+                            <li key={l.href}>
+                                <Link href={l.href} className="text-[#1A1818] underline underline-offset-4 hover:opacity-70">{l.label}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
             </div>
         </main>
     )

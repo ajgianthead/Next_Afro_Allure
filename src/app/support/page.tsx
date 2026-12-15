@@ -1,10 +1,14 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import SupportForm from './SupportForm'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
-export const metadata = {
-    title: 'Support | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Support',
+    description: 'Stuck on something in AfroAllure? Tell us what is going on and we will get back to you.',
+    path: '/support',
+})
 
 export default function SupportPage() {
     return (
