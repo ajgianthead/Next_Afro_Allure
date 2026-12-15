@@ -94,7 +94,7 @@ export type SlotMedia = MediaSource & {
      * in rows). That edge fades into the page and the graphic slides in from
      * that side. 'none' (default) shows it whole, sliding up from below.
      */
-    bleed?: 'right' | 'bottom' | 'none'
+    bleed?: 'right' | 'left' | 'bottom' | 'none'
     /** UI cards around the graphic; they bob gently. */
     callouts?: Callout[]
     /** True when AfroAllure made this from the demo business, so it can be swapped for a real capture later. */
@@ -220,6 +220,52 @@ export const SLOT_MEDIA: Partial<Record<`${MarketingPageSlug}:${SlotName}`, Slot
             { src: '/demos/website-builder-app-2.webp', ms: 2400 },
         ],
     },
+    'website-builder:row-1': {
+        kind: 'steps', frame: 'stage', bleed: 'right', demo: true,
+        alt: 'Templates: picking Fade House, then Use Fade House, and the site is rebuilt in that template with the demo\'s photos',
+        steps: [
+            { src: '/demos/website-builder-row1-1.webp', tap: [29, 87.8] },
+            { src: '/demos/website-builder-row1-2.webp', tap: [77, 92] },
+            { src: '/demos/website-builder-row1-3.webp', ms: 3400 },
+        ],
+    },
+    'website-builder:row-2': {
+        kind: 'steps', frame: 'stage', bleed: 'left', demo: true,
+        alt: 'Site look: picking a different color palette, and the whole site restyles',
+        steps: [
+            { src: '/demos/website-builder-row2-2.webp', tap: [84.4, 93.4] },
+            { src: '/demos/website-builder-row2-3.webp', ms: 3400 },
+        ],
+    },
+    'website-builder:row-3': {
+        kind: 'steps', frame: 'stage', bleed: 'right', demo: true,
+        alt: 'Uploading a logo, then Remove background: the logo\'s cream background is cleared, previewed on a checkerboard and on the site',
+        steps: [
+            { src: '/demos/website-builder-row3-1.webp', tap: [82.7, 36.4] },
+            { src: '/demos/website-builder-row3-2.webp', tap: [89.4, 66.4] },
+            { src: '/demos/website-builder-row3-3.webp', ms: 4000 },
+        ],
+    },
+    'website-builder:row-4': {
+        kind: 'steps', frame: 'stage', bleed: 'none', demo: true,
+        alt: 'Moving the Reviews section up in the section list, then previewing the site on a phone',
+        steps: [
+            { src: '/demos/website-builder-row4-1.webp', tap: [11.6, 50.8] },
+            { src: '/demos/website-builder-row4-2.webp', tap: [28.8, 2.8] },
+            { src: '/demos/website-builder-row4-3.webp', ms: 3400 },
+        ],
+    },
+    // /for-businesses hero: the dashboard, the booking site, the numbers, with the client paying alongside
+    'for-businesses:hero': {
+        kind: 'steps', frame: 'stage', demo: true,
+        alt: 'A tour of AfroAllure: the dashboard with today\'s schedule, the stylist\'s booking site, and revenue in Analytics, with a client\'s $64.00 pay page',
+        steps: [
+            { src: '/demos/for-businesses-tour-1.webp', ms: 2800 },
+            { src: '/demos/for-businesses-tour-2.webp', ms: 2800 },
+            { src: '/demos/for-businesses-tour-3.webp', ms: 2800 },
+        ],
+        callouts: [{ src: '/demos/for-businesses-callout-pay.webp', alt: 'The client\'s pay page: Silk Press balance plus a tip, $64.00 due now', x: 80, y: 42, w: 28 }],
+    },
     'for-businesses:bento-website-builder': { kind: 'image', src: '/demos/website-builder-site-3.webp', frame: 'stage', bleed: 'bottom', demo: true, alt: 'A booking site made with the website builder' },
 
     // /features/reminders (texts and emails from the real templates, scripts/render-demo-emails.tsx)
@@ -314,10 +360,12 @@ export interface ShowcaseSite {
 export const SITE_SHOWCASE: ShowcaseSite[] = [
     // { src: '/showcase/lash-studio.jpg', name: 'Lashed by Nia', caption: 'Soft & minimal: lash studio' },
     // The demo business in the builder's templates (swap for real stylists' sites as they come in).
+    { src: '/demos/website-builder-site-1.webp', name: 'Noir Atelier template', caption: 'Dark luxury: noir, ivory and champagne gold' },
     { src: '/demos/website-builder-site-2.webp', name: 'Ivory Maison template', caption: 'Light luxury: ivory, espresso and bronze' },
     { src: '/demos/website-builder-site-3.webp', name: 'Fade House template', caption: 'Bold and loud' },
     { src: '/demos/website-builder-site-4.webp', name: 'Atelier Clair template', caption: 'Soft and minimal' },
     { src: '/demos/website-builder-site-5.webp', name: 'Rouge Maison template', caption: 'Magazine-cover color' },
+    { src: '/demos/website-builder-site-6.webp', name: 'Coil & Crown template', caption: 'Vibrant and expressive' },
 ]
 
 export function mediaFor(slug: MarketingPageSlug): StylistMedia[] {
