@@ -63,6 +63,7 @@ In the Vercel dashboard under **Project → Settings → Environment Variables**
 | `NEXT_PUBLIC_GOOGLE_FONTS_API_KEY` | `src/useGoogleFonts.ts` | Google Fonts API |
 | `NEXT_PUBLIC_BASE_URL` | `src/lib/siteUrl.ts` (everywhere via `SITE_URL`/`absoluteUrl`) | The one site URL: canonicals, sitemap, robots, OG, emails, pay links, auth redirects. `http://localhost:3000` locally, `https://beta.afroallure.co` in Vercel prod until the cutover to `https://afroallure.co`. No hard-coded fallback domain: set it in every Vercel environment and in Trigger.dev |
 | `NEXT_PUBLIC_BOOKING_ROOT_DOMAIN` | `middleware.ts`, `src/lib/bookingUrl.ts`, `src/lib/businessHost.ts` | Root domain for business booking subdomains (`kayla.afroallure.co`). `afroallure.co` in Vercel Production, unset in Preview (falls back to `/business/<name>`), optionally `localhost:3000` locally |
+| `CANONICAL_HOST_REDIRECT` | `middleware.ts` via `src/lib/canonicalHost.ts` | `on` = 301 beta.afroallure.co and www → `NEXT_PUBLIC_BASE_URL` (GET/HEAD only; never `/api/webhook/*` or `/.well-known/*`). Unset (off) everywhere until the domain cutover in `docs/domain-migration.md`; Production only after that. Does nothing while `NEXT_PUBLIC_BASE_URL` is still beta or www |
 
 ### Variables that no longer exist
 These were removed as part of the env cleanup (2025-04-25). Do not re-add them:
