@@ -24,6 +24,9 @@ describe('validateSlug', () => {
         expect(validateSlug('beta')).toMatch(/reserved/)
         expect(validateSlug('reminder')).toMatch(/reserved/)
         expect(validateSlug('bounce')).toMatch(/reserved/)
+        for (const name of ['webmail', 'autodiscover', 'pricing', 'features', 'contact', 'postmaster', 'webhooks']) {
+            expect(validateSlug(name)).toMatch(/reserved/)
+        }
     })
 })
 

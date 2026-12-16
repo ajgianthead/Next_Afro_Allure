@@ -19,6 +19,10 @@ export const RESERVED_SUBDOMAINS = new Set([
     // Hostnames that already have their own DNS records (email/Stripe); a
     // specific record beats the wildcard, so a business could never use them.
     'bounce', 'mte1', 'mte2',
+    // Mail, DNS and sign-in hostnames, and names of the site's own pages.
+    'm', 'mobile', 'ns1', 'ns2', 'mx', 'webmail', 'autodiscover',
+    'pricing', 'features', 'for', 'legal', 'privacy', 'terms', 'about', 'contact', 'shop', 'store',
+    'postmaster', 'abuse', 'webmaster', 'noreply', 'sso', 'oauth', 'connect', 'webhooks',
 ])
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
