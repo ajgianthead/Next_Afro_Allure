@@ -108,7 +108,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
     const gradient = bg.kind === 'gradient' && bg.gradient ? `linear-gradient(${bg.gradient.angle}deg, ${bg.gradient.from}, ${bg.gradient.to})` : undefined
 
     return (
-        <SectionProvider value={{ style, palette, animation, layout: props.layout }}>
+        <SectionProvider value={{ id, style, palette, animation, layout: props.layout }}>
             <section
                 ref={ref}
                 id={anchorFor(type, style.anchor)}

@@ -40,8 +40,11 @@ const DEFAULT: HeroContent = {
 
 /** Heading, subheading, eyebrow and buttons, with fallbacks to the business's real details. */
 function useHeroText(c: HeroContent) {
-    const { info, bookHref } = useBuilder()
+    const { info, bookHref, primaryHeadingId } = useBuilder()
+    const { id } = useSection()
     return {
+        /** h1 for the page's main Hero, h2 for any other (one h1 per page). */
+        tag: (primaryHeadingId === undefined || primaryHeadingId === id ? 'h1' : 'h2') as 'h1' | 'h2',
         eyebrow: c.eyebrow,
         heading: c.heading || info.businessName,
         sub: c.subheading || info.fallbackBio.split(/(?<=[.!?])\s/)[0] || '',
@@ -62,7 +65,7 @@ function Copy({ c, align = 'left', size = 56, className, maxSub = 'max-w-xl' }: 
     return (
         <div className={cx('flex flex-col gap-5', center && 'items-center text-center', className)}>
             {t.eyebrow && <Txt role="eyebrow" defaults={{ size: 13, weight: 600, case: 'upper', tracking: 0.16 }} className="!text-[color:var(--s-accent-text)]">{t.eyebrow}</Txt>}
-            <Txt role="heading" as="h1" defaults={{ font: 'heading', size, weight: 600, leading: 1.04 }}>{t.heading}</Txt>
+            <Txt role="heading" as={t.tag} defaults={{ font: 'heading', size, weight: 600, leading: 1.04 }}>{t.heading}</Txt>
             {t.sub && <Txt role="subheading" defaults={{ size: 18, leading: 1.6 }} className={cx(maxSub, '!text-[color:var(--s-muted)]', center && 'mx-auto')}>{t.sub}</Txt>}
             {(t.primary || t.secondary) && (
                 <div className={cx('flex flex-wrap gap-3 pt-1', center && 'justify-center')}>
@@ -129,7 +132,7 @@ const MinimalLine = ({ content: c }: LayoutProps<HeroContent>) => {
     const t = useHeroText(c)
     return (
         <div className="flex flex-col items-start gap-8 py-16 @3xl:py-28">
-            <Txt role="heading" as="h1" defaults={{ font: 'heading', size: 76, weight: 500, leading: 1 }} className="max-w-5xl">{t.heading}</Txt>
+            <Txt role="heading" as={t.tag} defaults={{ font: 'heading', size: 76, weight: 500, leading: 1 }} className="max-w-5xl">{t.heading}</Txt>
             {t.primary && <Btn href={t.primary.href}>{t.primary.label}</Btn>}
         </div>
     )
@@ -202,7 +205,7 @@ const Oversized = ({ content: c }: LayoutProps<HeroContent>) => {
     const t = useHeroText(c)
     return (
         <div className="flex flex-col gap-6 py-6">
-            <Txt role="heading" as="h1" defaults={{ font: 'heading', size: 128, weight: 700, leading: 0.9, tracking: -0.02 }} className="uppercase">{t.heading}</Txt>
+            <Txt role="heading" as={t.tag} defaults={{ font: 'heading', size: 128, weight: 700, leading: 0.9, tracking: -0.02 }} className="uppercase">{t.heading}</Txt>
             <div className="grid items-end gap-6 @3xl:grid-cols-[1fr_auto]">
                 <div className="flex flex-col gap-5">
                     {t.sub && <Txt role="subheading" defaults={{ size: 18, leading: 1.6 }} className="max-w-xl !text-[color:var(--s-muted)]">{t.sub}</Txt>}
@@ -297,7 +300,7 @@ const MarqueeHeadline = ({ content: c }: LayoutProps<HeroContent>) => {
             <OnPhoto className="overflow-hidden">
                 {/* The page's heading, once. The scrolling copies are decoration, so
                     search engines and screen readers don't read the name four times. */}
-                {t.heading && <h1 className="sr-only">{t.heading}</h1>}
+                {t.heading && <t.tag className="sr-only">{t.heading}</t.tag>}
                 <div className="aa-marquee" aria-hidden style={{ ['--aa-marquee-duration' as string]: '30s' }}>
                     <Txt role="heading" as="span" enter={false} defaults={{ font: 'heading', size: 112, weight: 700, leading: 1 }} className="whitespace-nowrap pr-8 uppercase">{word}</Txt>
                     {/* The copy that makes the loop seamless: hidden from screen readers and when motion is reduced. */}

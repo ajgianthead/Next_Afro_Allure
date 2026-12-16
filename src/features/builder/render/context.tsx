@@ -22,6 +22,11 @@ export interface BuilderMetadata {
     openings?: { label: string; href?: string }[]
     /** The next 7 days ("Today", "Fri"…) and whether each has an open time. */
     week?: { day: string; date: string; open: boolean }[]
+    /**
+     * The Hero section whose heading is the page's one h1 (see BuilderPage);
+     * other Hero headings are h2. Unset in the editor, where every Hero heading stays an h1.
+     */
+    primaryHeadingId?: string | null
 }
 
 export interface BuilderOffers {
@@ -48,6 +53,8 @@ export function useBuilder(): BuilderContextValue {
 }
 
 export interface SectionContextValue {
+    /** The section's id in the page data. */
+    id?: string
     style: SectionStyle
     palette: SectionPalette
     animation: SectionAnimation
