@@ -5,18 +5,34 @@ import robots from '@/app/robots'
 import sitemap, { SITEMAP_PATHS } from '@/app/sitemap'
 import { FEATURES } from '@/features/marketing/features'
 import { ALL_SPECIALTIES } from '@/features/marketing/specialties'
-import { MAX_TITLE_LENGTH, TITLE_SUFFIX, pageMetadata } from './metadata'
+import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, TITLE_SUFFIX, pageMetadata } from './metadata'
 import { JsonLd, faqPageLd, softwareApplicationLd } from './jsonLd'
 import { PRIVATE_PATH_PREFIXES } from './privatePaths'
 
+const MARKETING_PAGES = [...Object.values(FEATURES), ...Object.values(ALL_SPECIALTIES)]
+
 describe('page titles', () => {
-    it.each([...Object.values(FEATURES), ...Object.values(ALL_SPECIALTIES)].map(p => [p.slug, p.metaTitle] as const))(
+    it('are all different', () => {
+        expect(new Set(MARKETING_PAGES.map(p => p.metaTitle)).size).toBe(MARKETING_PAGES.length)
+    })
+
+    it.each(MARKETING_PAGES.map(p => [p.slug, p.metaTitle] as const))(
         '%s fits in 60 characters with the suffix, and carries no suffix of its own',
         (_slug, title) => {
             expect(title).not.toMatch(/AfroAllure$/)
             expect((title + TITLE_SUFFIX).length).toBeLessThanOrEqual(MAX_TITLE_LENGTH)
         },
     )
+})
+
+describe('page descriptions', () => {
+    it('are all different', () => {
+        expect(new Set(MARKETING_PAGES.map(p => p.metaDescription)).size).toBe(MARKETING_PAGES.length)
+    })
+
+    it.each(MARKETING_PAGES.map(p => [p.slug, p.metaDescription] as const))('%s fits in 155 characters', (_slug, description) => {
+        expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH)
+    })
 })
 
 describe('pageMetadata', () => {

@@ -15,8 +15,8 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     nails: {
         slug: 'nails',
         kind: 'specialty',
-        metaTitle: 'Booking App for Nail Techs',
-        metaDescription: 'Booking for nail techs: price sets by shape and length, add nail art and soak-offs as add-ons, take deposits, and remind clients when their fill is due. Start free.',
+        metaTitle: 'Booking App for Nail Techs: Shape × Length',
+        metaDescription: 'Price sets by shape and length, add nail art and soak-offs as add-ons, take deposits, and remind clients when their fill is due. Start free.',
         eyebrow: 'For nail techs',
         heroTitle: <>Shape, length, art.<br /><em>Priced before they sit down.</em></>,
         heroBody: 'Clients pick the set, the shape and the length, add their art, and see the real price and time. Then they pay a deposit, and a nudge brings them back when their fill is due.',
@@ -96,8 +96,8 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     lashes: {
         slug: 'lashes',
         kind: 'specialty',
-        metaTitle: 'Booking App for Lash Artists',
-        metaDescription: 'Booking for lash artists: price classic, hybrid and volume full sets and fills, take deposits, send prep instructions, and remind clients before their fill window closes. Start free.',
+        metaTitle: 'Booking App for Lash Artists: Sets & Fills',
+        metaDescription: 'Price classic, hybrid and volume full sets and fills, take deposits, send prep instructions, and remind clients before their fill window closes.',
         eyebrow: 'For lash artists',
         heroTitle: <>Full sets booked.<br /><em>Fills on time.</em></>,
         heroBody: 'Classic, hybrid or volume, full set or fill, with the right time for each. Clients come prepped, pay a deposit to book, and get a nudge before their fill window closes.',
@@ -178,8 +178,8 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     brows: {
         slug: 'brows',
         kind: 'specialty',
-        metaTitle: 'Booking App for Brow Artists',
-        metaDescription: 'Booking for brow artists: lamination, tinting and shaping with prep and aftercare clients agree to, deposits, and rebook reminders when it\'s time for a touch-up. Start free.',
+        metaTitle: 'Booking App for Brow Artists: Lamination & Tint',
+        metaDescription: 'Lamination, tinting and shaping with prep and aftercare clients agree to, deposits, and rebook reminders when a touch-up is due. Start free.',
         eyebrow: 'For brow artists',
         heroTitle: <>Brows on a schedule.<br /><em>Clients on autopilot.</em></>,
         heroBody: 'Lamination every six weeks, shaping every four: AfroAllure reminds each client when they\'re due, sends your prep and aftercare, and holds the slot with a deposit.',
@@ -249,8 +249,8 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
     makeup: {
         slug: 'makeup',
         kind: 'specialty',
-        metaTitle: 'Booking App for Makeup Artists',
-        metaDescription: 'Booking for makeup artists: soft glam, full glam and bridal with deposits that lock in the date, prep clients agree to, late fees and pay links for the balance. Start free.',
+        metaTitle: 'Booking App for Makeup Artists: Bridal & Glam',
+        metaDescription: 'Soft glam, full glam and bridal bookings with deposits that lock in the date, policies clients agree to, late fees and pay links. Start free.',
         eyebrow: 'For makeup artists',
         heroTitle: <>Big days, booked<br /><em>and paid for.</em></>,
         heroBody: 'Weddings, birthdays, shoots. A deposit locks in the date, prep and policies are agreed up front, and the balance arrives by pay link, so your day is about the beat, not the paperwork.',
