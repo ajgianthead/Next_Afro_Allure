@@ -10,8 +10,10 @@ import { RuntimeFontLoader } from './runtimeFontLoader';
 import { Button } from '@/components/ui/button';
 import { SectionsRenderer } from './sectionsRenderer';
 import type { Metadata } from 'next';
-import { createAdminClient } from '@/app/utils/supabase/admin';
 import { parseSiteData } from '@/features/siteBuilder/siteData';
+import { loadStylistProfile } from '@/features/stylistSeo/load';
+import { stylistMetadata } from '@/features/stylistSeo/metadata';
+import { bookingUrl } from '@/lib/bookingUrl';
 import { loadSiteInfo } from '@/features/siteBuilder/server/loadSite';
 import { BuilderPage } from '@/features/builder/render/BuilderPage';
 import { loadBuilderExtras } from '@/features/builder/server/loadExtras';
@@ -25,42 +27,12 @@ interface PageProps {
     };
 }
 
-/** Title, description and preview image for shared links (template and builder sites use their own words and photos). */
+/** Title, description, canonical and preview image, from what the stylist entered (see features/stylistSeo). */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { businessName } = await params
-    const { data } = await createAdminClient()
-        .from('business_users')
-        .select('business_name, web_editors(type, site_data, builder_data)')
-        .eq('url_name', businessName)
-        .maybeSingle()
-    if (!data) return {}
-    const editor = (data.web_editors as any)?.[0] ?? (data.web_editors as any)
-    // Builder sites can show a different name (Site look → Name on your website).
-    const siteName = editor?.type === 'BUILDER' ? String(editor.builder_data?.root?.props?.siteName ?? '').trim() : ''
-    const title = `${siteName || data.business_name} | Book online`
-    let description: string
-    let image: string | undefined
-    if (editor?.type === 'BUILDER') {
-        // The hero's words and photo, else the first photo on the page.
-        const sections: { type: string; props?: { content?: Record<string, any> } }[] = editor.builder_data?.content ?? []
-        const hero = sections.find(s => s.type === 'Hero')?.props?.content ?? {}
-        description = String(hero.subheading || hero.heading || `Book with ${data.business_name} online.`).slice(0, 160)
-        const photos = [hero.media, ...sections.flatMap(s => [s.props?.content?.media, ...(s.props?.content?.photos ?? [])])]
-        image = photos.find(m => m?.kind === 'image' && /^https:\/\//.test(m.url))?.url
-    } else if (editor?.type === 'TEMPLATE') {
-        const site = parseSiteData(editor.site_data)
-        description = (site.content.tagline || site.content.bio || `Book with ${data.business_name} online.`).slice(0, 160)
-        image = [site.media.cover, ...site.media.gallery, site.media.about].find(m => m?.kind === 'image')?.url
-    } else {
-        return { title: { absolute: title } }
-    }
-    return {
-        // The business's own name, without the site-wide " | AfroAllure" suffix.
-        title: { absolute: title },
-        description,
-        openGraph: { title, description, ...(image ? { images: [image] } : {}) },
-        twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },
-    }
+    const profile = await loadStylistProfile(decodeURIComponent(businessName))
+    if (!profile) return {}
+    return stylistMetadata(profile, bookingUrl(profile.urlName))
 }
 
 export default async function Page({ params }: PageProps) {
