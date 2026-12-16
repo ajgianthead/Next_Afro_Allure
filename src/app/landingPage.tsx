@@ -518,19 +518,19 @@ function Features() {
     const feats = [
         {
             i: ICONS.calendar, t: 'Smart Booking System', h: '/features/scheduling',
-            d: 'Set your hours, services, and buffers once. Clients book themselves — no more DM tag.'
+            d: 'Set your hours and services once. Clients book themselves — no more DM tag.'
         },
         {
             i: ICONS.card, t: 'Payments & Deposits', h: '/features/payments',
-            d: 'Take deposits at booking. Cards, Apple Pay, Cash App. Cancellation policy handled.'
+            d: 'Take deposits at booking. Cards on every plan; Apple Pay, Google Pay and Cash App Pay on Growth. Cancellation policy handled.'
         },
         {
             i: ICONS.chart, t: 'Business Analytics', h: '/features/analytics',
-            d: 'See what services pay best, who your repeat clients are, and what to raise prices on.'
+            d: 'See which services pay the most and who your repeat clients are. Check your prices against your hourly rate with Smart Pricing.'
         },
         {
             i: ICONS.page, t: 'Free Booking Page', h: '/features/website-builder',
-            d: 'Your own page at yourname.afroallure.site. Designed to convert, not to look generic.'
+            d: 'Your own page at yourname.afroallure.co. Designed to convert, not to look generic.'
         },
         {
             i: ICONS.bell, t: 'Automated Reminders', h: '/features/reminders',
@@ -538,7 +538,7 @@ function Features() {
         },
         {
             i: ICONS.users, t: 'Client Management', h: '/features/client-management',
-            d: 'Notes on hair history, allergies, preferences — right where you need them, every booking.'
+            d: 'Every client’s visit history and total spend, right where you need them.'
         },
     ];
 

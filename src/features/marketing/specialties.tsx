@@ -221,7 +221,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
         ],
         rows: [
             {
-                eyebrow: 'Waitlist', title: 'A cancellation at 9am, rebooked by 9:05.',
+                eyebrow: 'Waitlist', title: 'For example: a cancellation at 9am, rebooked by 9:05.',
                 body: 'Clients join your waitlist for the dates they want. When a slot opens, the ones whose dates fit get an email straight away and can grab it.',
                 visual: { slot: 'row-1', widget: { kind: 'calendar' } },
             },

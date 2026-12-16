@@ -100,7 +100,7 @@ export function AppointmentCreationDemo() {
   const isSuccess    = phase === 'success' || phase === 'fading'
 
   return (
-    <DemoCard ariaLabel="Demo showing how to create an appointment in AfroAllure in under 30 seconds">
+    <DemoCard ariaLabel="Demo showing how to create an appointment in AfroAllure in seconds">
       <motion.div
         animate={{ opacity: phase === 'fading' ? 0 : 1 }}
         transition={{ duration: 0.5 }}

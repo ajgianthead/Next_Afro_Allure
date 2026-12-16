@@ -229,8 +229,8 @@ export function PricingPlans({ headingAs: Heading = 'h2' }: { headingAs?: 'h1' |
                     and <strong>{dollars(keepFree)}</strong> on Starter.
                 </p>
                 <p style={{ fontFamily: SANS, fontSize: 13, color: MUTED, lineHeight: 1.6, textAlign: 'center', maxWidth: 640, margin: '12px auto 0' }}>
-                    <strong style={{ color: INK }}>Payouts on every plan:</strong> standard payouts to your bank are free and usually arrive in 2 business days.
-                    Need it now? Instant payouts arrive in about 30 minutes, any day, for {INSTANT_PAYOUT_FEE_LABEL} of the amount. Always optional.
+                    <strong style={{ color: INK }}>Payouts on every plan:</strong> standard payouts to your bank are free and, on Stripe&apos;s usual schedule, arrive in about 2 business days.
+                    Need it now? Instant payouts usually arrive within 30 minutes, any day, Stripe says, for {INSTANT_PAYOUT_FEE_LABEL} of the amount. Always optional.
                 </p>
             </div>
         </section>

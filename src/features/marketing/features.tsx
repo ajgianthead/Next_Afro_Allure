@@ -125,7 +125,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         sections: [
             { type: 'pains', style: 'quotes' },
             { type: 'rows' },
-            { type: 'gallery', eyebrow: 'Made with AfroAllure', title: 'Same builder. Completely different brands.', body: 'Every site here was built with the AfroAllure website builder.' },
+            { type: 'gallery', eyebrow: 'Example templates', title: 'Same builder. Completely different looks.', body: 'Example templates from the AfroAllure website builder. Start from one, then make it yours.' },
             { type: 'steps', style: 'timeline' },
             { type: 'benefits', style: 'grid' },
         ],
@@ -159,7 +159,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             },
         ],
         steps: {
-            title: 'Live in an afternoon',
+            title: 'From template to published',
             steps: [
                 { title: 'Pick a template', body: 'Start from a finished site or a blank page.' },
                 { title: 'Add your brand', body: 'Colors, fonts, logo, photos and videos.' },
@@ -469,7 +469,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         steps: {
             title: 'Set up once, paid every time',
             steps: [
-                { title: 'Connect Stripe', body: 'A few minutes, right from your dashboard.' },
+                { title: 'Connect Stripe', body: 'Right from your dashboard.' },
                 { title: 'Set your deposits', body: 'A flat amount or a percentage of the service.' },
                 { title: 'Pay links send themselves', body: '15 minutes before each appointment ends.' },
                 { title: 'Get paid out', body: 'To your bank automatically, or instantly when you choose.' },
@@ -488,7 +488,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         faq: [
             ['What does AfroAllure charge?', `${FEE} Standard payouts to your bank are free.`],
             ['Will my client be charged automatically?', 'No. The pay link lets your client pay when they\'re ready; nothing is charged without them.'],
-            ['When do I get paid?', `Standard payouts are free and usually arrive in 2 business days. Instant payouts arrive in about 30 minutes for ${INSTANT_PAYOUT_FEE_LABEL}.`],
+            ['When do I get paid?', `Standard payouts are free. On Stripe's usual schedule they reach your bank in about 2 business days. Instant payouts usually arrive within 30 minutes, Stripe says, for ${INSTANT_PAYOUT_FEE_LABEL}.`],
             ['Which payment methods can clients use?', 'Cards on every plan. Apple Pay, Google Pay, Cash App Pay and Amazon Pay on Growth.'],
             ['What if they don\'t pay?', 'If the balance is still unpaid 30 minutes after the appointment ends, it\'s flagged Incomplete and you get a reminder to follow up or mark it paid in cash.'],
         ],
@@ -547,7 +547,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['$ or %', 'your choice of reward'],
         ],
         steps: {
-            title: 'Running in five minutes',
+            title: 'Running in minutes',
             steps: [
                 { title: 'Choose visits or spend', body: 'A punch card, or a reward for every amount spent.' },
                 { title: 'Pick the reward', body: 'Dollars off or a percentage off.' },

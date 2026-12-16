@@ -286,7 +286,7 @@ const STEPS = [
   {
     n: '02',
     title: 'You create the appointment',
-    body: 'Open AfroAllure. Add the client, service, and deposit amount. Takes 30 seconds.',
+    body: 'Open AfroAllure. Add the client, service, and deposit amount. Takes seconds.',
     demo: <AppointmentCreationDemo />,
   },
   {
@@ -503,7 +503,7 @@ function FinalCTA() {
           fontFamily: SANS, fontSize: 13, color: MUTED, marginTop: 18,
           letterSpacing: '.01em',
         }}>
-          Free to start · No credit card required · Set up in 5 minutes
+          Free to start · No credit card required · Set up in minutes
         </p>
       </div>
     </section>
