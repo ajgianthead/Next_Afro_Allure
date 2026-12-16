@@ -1,6 +1,7 @@
 
 import React from 'react'
 import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
 import { businessSitePath } from '@/lib/businessHost'
 import { fetchBusinessData } from './data';
 import { PostgrestError } from '@supabase/supabase-js';
@@ -33,7 +34,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { businessName } = await params
     const profile = await loadStylistProfile(decodeURIComponent(businessName))
     if (!profile) return {}
-    return stylistMetadata(profile, bookingUrl(profile.urlName))
+    const metadata = stylistMetadata(profile, bookingUrl(profile.urlName))
+    // An unpublished site only points clients to booking: out of search results, links followed.
+    return profile.published ? metadata : { ...metadata, robots: { index: false, follow: true } }
 }
 
 export default async function Page({ params }: PageProps) {
@@ -49,32 +52,34 @@ export default async function Page({ params }: PageProps) {
         )
     }
 
-    // A business that hasn't built its booking site yet has no editor row —
-    // this used to crash the page (web_editors[0] is undefined).
-    if (!result.result || !result.result.web_editors?.[0]) {
+    // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
+    const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
+
+    // No published site: a page that sends clients to booking when the business
+    // takes bookings (it's noindex, see generateMetadata), otherwise a real 404.
+    const notPublished = () => {
+        if (!(result.result.services ?? []).length) notFound()
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p className="text-muted-foreground">This booking page is not yet published.</p>
+            <div className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center">
+                <p className="text-muted-foreground">{result.result.business_name}&rsquo;s website isn&rsquo;t published yet.</p>
+                <a href={`${basePath}/book`}><Button>Book with {result.result.business_name}</Button></a>
             </div>
         )
     }
+
+    // A business that hasn't built its booking site yet has no editor row —
+    // this used to crash the page (web_editors[0] is undefined).
+    if (!result.result || !result.result.web_editors?.[0]) return notPublished()
 
     // What the stylist entered, as schema.org data for search engines (published sites only).
     const profile = await loadStylistProfile(result.result.url_name)
     const ld = profile?.published ? <JsonLd data={localBusinessLd(profile, bookingUrl(profile.urlName))} /> : null
 
-    // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
-    const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
-
     if ((result.result.web_editors[0].type as string) === 'BUILDER') {
         const clean = sanitizePage((result.result.web_editors[0] as any).builder_data)
         const info = result.result.published_site && clean.ok ? await loadSiteInfo(result.result.business_id) : null
         if (!info || !clean.ok) {
-            return (
-                <div className="flex items-center justify-center min-h-screen">
-                    <p className="text-muted-foreground">This booking page is not yet published.</p>
-                </div>
-            )
+            return notPublished()
         }
         const planType = effectivePlanType((result.result as any).plan_type) === 'GROWTH' ? 'GROWTH' : 'STARTER'
         const extras = await loadBuilderExtras(result.result.business_id, info, basePath)
@@ -93,11 +98,7 @@ export default async function Page({ params }: PageProps) {
         const chosen = !!rawSite && typeof rawSite.templateId === 'string'
         const info = result.result.published_site && chosen ? await loadSiteInfo(result.result.business_id) : null
         if (!info) {
-            return (
-                <div className="flex items-center justify-center min-h-screen">
-                    <p className="text-muted-foreground">This booking page is not yet published.</p>
-                </div>
-            )
+            return notPublished()
         }
         // Template sites render as their template's starter page in the website builder (same text, photos and colors).
         const site = parseSiteData(rawSite)
