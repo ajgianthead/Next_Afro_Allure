@@ -90,7 +90,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Do clients get reminded about fills?', 'Yes. Set how many weeks a service lasts and clients get a rebook reminder when it\'s time.'],
             COST_FAQ,
         ],
-        related: ['/features/smart-pricing', '/features/reminders', '/for/lashes'],
+        related: ['/features/smart-pricing', '/features/reminders', '/for/lashes', '/pricing'],
     },
 
     lashes: {
@@ -172,7 +172,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Do I need deposits for a no-show fee?', 'Yes. The card is saved when they pay the deposit, which is what lets you charge the fee later.'],
             COST_FAQ,
         ],
-        related: ['/features/scheduling', '/features/reminders', '/for/brows'],
+        related: ['/features/scheduling', '/features/reminders', '/for/brows', '/pricing'],
     },
 
     brows: {
@@ -243,7 +243,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Can clients add a lash lift to their brow appointment?', 'Yes. Make it a priced add-on with its own time, chosen while booking.'],
             COST_FAQ,
         ],
-        related: ['/features/reminders', '/features/scheduling', '/for/lashes'],
+        related: ['/features/reminders', '/features/scheduling', '/for/lashes', '/pricing'],
     },
 
     makeup: {
@@ -330,6 +330,6 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             ['Can I charge for lateness?', 'Yes. Set a flat or percentage late fee and a grace period. If someone runs late, add it to their balance from the appointment.'],
             COST_FAQ,
         ],
-        related: ['/features/scheduling', '/features/payments', '/for/brows'],
+        related: ['/features/scheduling', '/features/payments', '/for/brows', '/pricing'],
     },
 }

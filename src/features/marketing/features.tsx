@@ -109,7 +109,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Can I book without a deposit?', 'Yes. Leave "Require deposit" off and the appointment is added without one.'],
             ['What does it cost?', `${FEE} Starter is free for up to ${STARTER_LIMITS.bookingsPerMonth} bookings a month; Growth (${GROWTH_PRICE}) is unlimited.`],
         ],
-        related: ['/features/payments', '/features/reminders', '/features/client-management'],
+        related: ['/features/payments', '/features/reminders', '/features/client-management', '/for/braiders', '/for/makeup', '/pricing'],
     },
 
     'website-builder': {
@@ -183,7 +183,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['What\'s on Starter and what\'s on Growth?', `Every plan can build and publish a site. Pro layouts, animations and live extras are ${ON_GROWTH}.`],
             ['Will it work on phones?', 'Yes. Preview it on phone, tablet and desktop in the editor before you publish.'],
         ],
-        related: ['/features/smart-pricing', '/features/scheduling', '/for/braiders'],
+        related: ['/features/smart-pricing', '/features/scheduling', '/for/braiders', '/for/makeup', '/pricing'],
     },
 
     analytics: {
@@ -262,7 +262,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Do I set anything up?', 'No. Analytics fills in from your bookings and payments.'],
             ['Which plan is it on?', `Analytics is ${ON_GROWTH}.`],
         ],
-        related: ['/features/loyalty', '/features/reminders', '/features/payments'],
+        related: ['/features/loyalty', '/features/reminders', '/features/payments', '/for/natural-hair', '/pricing'],
     },
 
     'smart-pricing': {
@@ -337,7 +337,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Is it only for braids?', 'No. Any service can have options; the starter templates cover braids and locs.'],
             ['Do clients see my hourly rate?', 'No. The rate check is only in your dashboard.'],
         ],
-        related: ['/features/website-builder', '/features/scheduling', '/for/braiders'],
+        related: ['/features/website-builder', '/features/scheduling', '/for/braiders', '/for/nails', '/pricing'],
     },
 
     reminders: {
@@ -411,7 +411,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Can I choose the timing?', 'Turn the 24-hour and 1-hour reminders on or off, and choose each service\'s rebook timing.'],
             ['What if they already rebooked?', 'Then no rebook reminder is sent.'],
         ],
-        related: ['/features/scheduling', '/features/loyalty', '/for/locticians'],
+        related: ['/features/scheduling', '/features/loyalty', '/for/locticians', '/for/lashes', '/pricing'],
     },
 
     payments: {
@@ -492,7 +492,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Which payment methods can clients use?', 'Cards on every plan. Apple Pay, Google Pay, Cash App Pay and Amazon Pay on Growth.'],
             ['What if they don\'t pay?', 'If the balance is still unpaid 30 minutes after the appointment ends, it\'s flagged Incomplete and you get a reminder to follow up or mark it paid in cash.'],
         ],
-        related: ['/features/scheduling', '/features/analytics', '/for/braiders'],
+        related: ['/features/scheduling', '/features/analytics', '/for/braiders', '/for/wigs-and-installs', '/pricing'],
     },
 
     loyalty: {
@@ -571,7 +571,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Do cash visits count?', 'Yes. Every completed appointment counts, paid online or in cash.'],
             ['Which plan is it on?', `The loyalty program is ${ON_GROWTH}.`],
         ],
-        related: ['/features/referrals', '/features/reminders', '/features/analytics'],
+        related: ['/features/referrals', '/features/reminders', '/features/analytics', '/for/natural-hair', '/for/brows', '/pricing'],
     },
 
     referrals: {
@@ -651,7 +651,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Do clients need an account?', 'No. Their link and their private rewards page work without one.'],
             ['Which plan is it on?', `The referral program is ${ON_GROWTH}.`],
         ],
-        related: ['/features/loyalty', '/features/client-management', '/features/analytics'],
+        related: ['/features/loyalty', '/features/client-management', '/features/analytics', '/for/lashes', '/pricing'],
     },
 
     'client-management': {
@@ -730,6 +730,6 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             ['Can I undo a ban?', 'Yes. Unban them from the Banned List anytime.'],
             ['Is my client list ever shared?', 'No. Your clients are yours, and AfroAllure never sells your data.'],
         ],
-        related: ['/features/scheduling', '/features/referrals', '/features/loyalty'],
+        related: ['/features/scheduling', '/features/referrals', '/features/loyalty', '/for/wigs-and-installs', '/pricing'],
     },
 }

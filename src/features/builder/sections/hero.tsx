@@ -295,8 +295,11 @@ const MarqueeHeadline = ({ content: c }: LayoutProps<HeroContent>) => {
     return (
         <PhotoBackdrop media={c.media} dim={0.35} className="flex min-h-[78svh] flex-col justify-center gap-10 py-20">
             <OnPhoto className="overflow-hidden">
-                <div className="aa-marquee" style={{ ['--aa-marquee-duration' as string]: '30s' }}>
-                    <Txt role="heading" as="h1" enter={false} defaults={{ font: 'heading', size: 112, weight: 700, leading: 1 }} className="whitespace-nowrap pr-8 uppercase">{word}</Txt>
+                {/* The page's heading, once. The scrolling copies are decoration, so
+                    search engines and screen readers don't read the name four times. */}
+                {t.heading && <h1 className="sr-only">{t.heading}</h1>}
+                <div className="aa-marquee" aria-hidden style={{ ['--aa-marquee-duration' as string]: '30s' }}>
+                    <Txt role="heading" as="span" enter={false} defaults={{ font: 'heading', size: 112, weight: 700, leading: 1 }} className="whitespace-nowrap pr-8 uppercase">{word}</Txt>
                     {/* The copy that makes the loop seamless: hidden from screen readers and when motion is reduced. */}
                     <span aria-hidden className="aa-marquee-dup"><Txt role="heading" as="span" enter={false} defaults={{ font: 'heading', size: 112, weight: 700, leading: 1 }} className="whitespace-nowrap pr-8 uppercase">{word}</Txt></span>
                 </div>

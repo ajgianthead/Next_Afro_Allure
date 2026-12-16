@@ -103,7 +103,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can clients book on Instagram?', 'Put your booking link in your bio and stories. Clients book on your own site at yourname.afroallure.co, with your colors and photos.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/smart-pricing', '/features/scheduling', '/features/client-management'],
+        related: ['/features/smart-pricing', '/features/scheduling', '/features/client-management', '/for/locticians', '/pricing'],
     },
 
     locticians: {
@@ -189,7 +189,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I bring my current clients?', 'Yes. Import a CSV from your old booking app or a spreadsheet. Nobody gets a message when you import.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/smart-pricing', '/features/loyalty'],
+        related: ['/features/reminders', '/features/smart-pricing', '/features/loyalty', '/for/braiders', '/pricing'],
     },
 
     'natural-hair': {
@@ -272,7 +272,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I take cash?', 'Yes. Mark an appointment paid in cash and there\'s no fee. Card payments go through Stripe.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/payments', '/features/analytics'],
+        related: ['/features/reminders', '/features/payments', '/features/analytics', '/for/wigs-and-installs', '/pricing'],
     },
 
     'wigs-and-installs': {
@@ -353,7 +353,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I charge for lateness?', 'Yes. Set a flat or percentage late fee and a grace period, shown to clients when they book. If someone runs late, add it to their balance from the appointment.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/scheduling', '/features/payments', '/features/client-management'],
+        related: ['/features/scheduling', '/features/payments', '/features/client-management', '/for/natural-hair', '/pricing'],
     },
 }
 

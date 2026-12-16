@@ -10,6 +10,7 @@ import Image from "next/image";
 import { Menu, Loader2 } from "lucide-react";
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { joinClientWaitlist } from '@/app/waitlist/actions';
+import { SPECIALTY_LINKS } from '@/features/marketing/menu';
 
 
 
@@ -504,30 +505,36 @@ function Problem() {
 // ─────────────────────────────────────────────────────────────
 // FEATURES
 // ─────────────────────────────────────────────────────────────
+/** Specialty pages named as people ("wig and sew-in stylists", not "Wigs & sew-ins"); the rest use their menu label. */
+const WHO: Record<string, string> = {
+    '/for/natural-hair': 'natural hair and silk press stylists',
+    '/for/wigs-and-installs': 'wig and sew-in stylists',
+}
+
 function Features() {
     const feats = [
         {
-            i: ICONS.calendar, t: 'Smart Booking System',
+            i: ICONS.calendar, t: 'Smart Booking System', h: '/features/scheduling',
             d: 'Set your hours, services, and buffers once. Clients book themselves — no more DM tag.'
         },
         {
-            i: ICONS.card, t: 'Payments & Deposits',
+            i: ICONS.card, t: 'Payments & Deposits', h: '/features/payments',
             d: 'Take deposits at booking. Cards, Apple Pay, Cash App. Cancellation policy handled.'
         },
         {
-            i: ICONS.chart, t: 'Business Analytics',
+            i: ICONS.chart, t: 'Business Analytics', h: '/features/analytics',
             d: 'See what services pay best, who your repeat clients are, and what to raise prices on.'
         },
         {
-            i: ICONS.page, t: 'Free Booking Page',
+            i: ICONS.page, t: 'Free Booking Page', h: '/features/website-builder',
             d: 'Your own page at yourname.afroallure.site. Designed to convert, not to look generic.'
         },
         {
-            i: ICONS.bell, t: 'Automated Reminders',
+            i: ICONS.bell, t: 'Automated Reminders', h: '/features/reminders',
             d: 'Email and SMS reminders go out for you. Less ghosting, fewer empty chairs.'
         },
         {
-            i: ICONS.users, t: 'Client Management',
+            i: ICONS.users, t: 'Client Management', h: '/features/client-management',
             d: 'Notes on hair history, allergies, preferences — right where you need them, every booking.'
         },
     ];
@@ -570,7 +577,8 @@ function Features() {
                     border: `1px solid ${LINE}`, borderRadius: 24, overflow: 'hidden', background: '#fff',
                 }}>
                     {feats.map((f, i) => (
-                        <div key={i} className="aa-features-cell" style={{
+                        <a key={i} href={f.h} className="aa-features-cell" style={{
+                            display: 'block', textDecoration: 'none', color: 'inherit',
                             padding: '36px 32px 40px',
                             borderRight: i % 3 !== 2 ? `1px solid ${LINE}` : 'none',
                             borderBottom: i < 3 ? `1px solid ${LINE}` : 'none',
@@ -591,9 +599,21 @@ function Features() {
                             <div style={{
                                 fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: MUTED, fontWeight: 400,
                             }}>{f.d}</div>
-                        </div>
+                        </a>
                     ))}
                 </div>
+
+                {/* Who it's for: each specialty has its own page. */}
+                <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.9, color: MUTED, margin: '28px 0 0', textAlign: 'center' }}>
+                    Built for{' '}
+                    {SPECIALTY_LINKS.map((l, i) => (
+                        <span key={l.href}>
+                            <a href={l.href} style={{ color: INK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{WHO[l.href] ?? l.label.toLowerCase()}</a>
+                            {i < SPECIALTY_LINKS.length - 2 ? ', ' : i === SPECIALTY_LINKS.length - 2 ? ' and ' : '. '}
+                        </span>
+                    ))}
+                    <a href="/pricing" style={{ color: INK, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>See pricing</a>
+                </p>
             </div>
         </section>
     );

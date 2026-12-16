@@ -5,7 +5,7 @@ import '../../../app/for-businesses/forBusinesses.css'
 import './marketing.css'
 import { TRIAL_DAYS } from '../../billing/plans'
 import type { MarketingPageContent, Row, SampleMenu, Section, Visual } from '../content'
-import { FEATURE_LINKS, SPECIALTY_LINKS } from '../menu'
+import { FEATURE_LINKS, PRICING_HREF, SPECIALTY_LINKS } from '../menu'
 import { slotMedia } from '../media'
 import { MarketingNav } from './MarketingNav'
 import { SiteShowcase } from './SiteShowcase'
@@ -24,7 +24,7 @@ const SANS = "'Inter', system-ui, sans-serif"
 const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 const ACC = 'var(--acc)'
 
-const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS]
+const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS, { label: 'Pricing', href: PRICING_HREF }]
 
 type Ctx = { c: MarketingPageContent; isLoggedIn: boolean; menu?: SampleMenu }
 
@@ -169,13 +169,16 @@ function Pains({ c, style }: { c: MarketingPageContent; style: 'cards' | 'number
 // ─── Feature rows ────────────────────────────────────────────────────────────
 
 function FeatureRow({ c, row, flip, menu }: { c: MarketingPageContent; row: Row; flip: boolean; menu?: SampleMenu }) {
+    // Under the section's own heading when it has one; otherwise each row is a
+    // section of its own (so it isn't filed under the pains heading above it).
+    const Title = c.solutionTitle ? 'h3' : 'h2'
     return (
         <div className={`aa-mkt-row ${flip ? 'aa-mkt-row-flip' : ''}`}>
             <div>
                 {row.eyebrow && <Eyebrow>{row.eyebrow}</Eyebrow>}
-                <h3 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(28px, 3.2vw, 42px)', lineHeight: 1.08, letterSpacing: '-.02em', margin: '0 0 16px', color: INK }}>
+                <Title style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(28px, 3.2vw, 42px)', lineHeight: 1.08, letterSpacing: '-.02em', margin: '0 0 16px', color: INK }}>
                     {row.title}
-                </h3>
+                </Title>
                 <p style={{ fontFamily: SANS, fontSize: 16, color: MUTED, lineHeight: 1.65, margin: '0 0 18px', maxWidth: 480 }}>{row.body}</p>
                 {row.bullets && (
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
