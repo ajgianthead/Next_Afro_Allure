@@ -1,7 +1,12 @@
 import type { MetadataRoute } from 'next'
+import { headers } from 'next/headers'
 import { absoluteUrl } from '@/lib/siteUrl'
+import { bookingUrl } from '@/lib/bookingUrl'
+import { businessSubdomainFromHost } from '@/lib/businessHost'
 import { FEATURES } from '@/features/marketing/features'
 import { ALL_SPECIALTIES } from '@/features/marketing/specialties'
+import { listIndexableStylists, loadStylistProfile } from '@/features/stylistSeo/load'
+import { isThin } from '@/features/stylistSeo/profile'
 
 /** Public marketing and policy pages on the app domain. */
 export const SITEMAP_PATHS: { path: string; priority: number }[] = [
@@ -16,6 +21,22 @@ export const SITEMAP_PATHS: { path: string; priority: number }[] = [
     ...['/privacy', '/terms', '/refunds', '/cookies', '/beta-agreement', '/data-deletion'].map(path => ({ path, priority: 0.2 })),
 ]
 
-export default function sitemap(): MetadataRoute.Sitemap {
-    return SITEMAP_PATHS.map(({ path, priority }) => ({ url: absoluteUrl(path), changeFrequency: 'monthly', priority }))
+/**
+ * One sitemap per host. A stylist's subdomain lists its own home page (when
+ * the site is published and not thin). The app domain lists the marketing
+ * pages plus every indexable stylist site: nothing on afroallure.co links to
+ * stylist sites, so this is how search engines find them. Cross-host URLs are
+ * fine there once the Search Console Domain property covers *.afroallure.co.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+    const sub = businessSubdomainFromHost((await headers()).get('host'))
+    if (sub) {
+        const profile = await loadStylistProfile(sub)
+        return profile && profile.published && !isThin(profile) ? [{ url: bookingUrl(profile.urlName), changeFrequency: 'weekly', priority: 1 }] : []
+    }
+    const stylists = await listIndexableStylists()
+    return [
+        ...SITEMAP_PATHS.map(({ path, priority }) => ({ url: absoluteUrl(path), changeFrequency: 'monthly' as const, priority })),
+        ...stylists.map(p => ({ url: bookingUrl(p.urlName), changeFrequency: 'weekly' as const, priority: 0.5 })),
+    ]
 }

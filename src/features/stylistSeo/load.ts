@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { createAdminClient } from '@/app/utils/supabase/admin'
-import { buildProfile, type StylistProfile } from './profile'
+import { buildProfile, isThin, type StylistProfile } from './profile'
 
 /**
  * The stylist profile for a booking site, or null when no business has this
@@ -31,3 +31,32 @@ export const loadStylistProfile = cache(async (urlName: string): Promise<Stylist
         marketplaceBio: profileRes.data?.business_bio ?? null,
     })
 })
+
+/**
+ * Every stylist site worth a search result: published and not thin. Three
+ * queries for all businesses, for the root sitemap.
+ */
+export async function listIndexableStylists(): Promise<StylistProfile[]> {
+    const db = createAdminClient()
+    const [businessesRes, servicesRes, profilesRes] = await Promise.all([
+        db.from('business_users').select('business_id, business_name, url_name, published_site, account_settings, web_editors(type, site_data, builder_data, editor_data)'),
+        db.from('services').select('business, name, photo_url').order('created_at', { ascending: true }),
+        db.from('marketplace_profile').select('business_id, business_bio'),
+    ])
+    if (businessesRes.error) throw new Error(`Could not list businesses: ${businessesRes.error.message}`)
+    const servicesBy = new Map<string, { name: string | null; photo_url: string | null }[]>()
+    for (const s of servicesRes.data ?? []) servicesBy.set(s.business, [...(servicesBy.get(s.business) ?? []), s])
+    const bioBy = new Map((profilesRes.data ?? []).map(p => [p.business_id, p.business_bio]))
+
+    return (businessesRes.data ?? [])
+        .map(business => {
+            const editors = business.web_editors as unknown
+            return buildProfile({
+                business,
+                editor: (Array.isArray(editors) ? editors[0] : editors) ?? null,
+                services: servicesBy.get(business.business_id) ?? [],
+                marketplaceBio: bioBy.get(business.business_id) ?? null,
+            })
+        })
+        .filter(p => p.published && !isThin(p))
+}

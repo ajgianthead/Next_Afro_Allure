@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { StylistProfile } from '@/features/stylistSeo/profile'
+
+// robots.ts and sitemap.ts answer per host, and the sitemap reads stylist sites.
+const request = vi.hoisted(() => ({ host: 'afroallure.co' }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: request.host }) }))
+const stylist = (urlName: string, over: Partial<StylistProfile> = {}): StylistProfile => ({
+    businessId: urlName, urlName, name: urlName, specialty: null, city: null, state: null, bio: 'Braids.',
+    serviceNames: ['Knotless'], photos: [], logo: null, phone: null, sameAs: [], published: true, ...over,
+})
+const stylists = vi.hoisted(() => ({ list: [] as StylistProfile[] }))
+vi.mock('@/features/stylistSeo/load', () => ({
+    listIndexableStylists: async () => stylists.list,
+    loadStylistProfile: async (name: string) => stylists.list.find(p => p.urlName === name) ?? null,
+}))
 import nextConfig from '../../../next.config.mjs'
 import robots from '@/app/robots'
 import sitemap, { SITEMAP_PATHS } from '@/app/sitemap'
@@ -53,13 +67,28 @@ describe('pageMetadata', () => {
 })
 
 describe('robots and sitemap', () => {
-    it('disallows every private area and points at the sitemap', () => {
-        const r = robots()
+    beforeEach(() => {
+        process.env.NEXT_PUBLIC_BOOKING_ROOT_DOMAIN = 'afroallure.co'
+        request.host = 'afroallure.co'
+        stylists.list = [stylist('kayla'), stylist('nia')]
+    })
+    afterEach(() => { delete process.env.NEXT_PUBLIC_BOOKING_ROOT_DOMAIN })
+
+    it('app domain: disallows every private area and points at its sitemap', async () => {
+        const r = await robots()
         const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules
         for (const p of ['/dashboard', '/admin', '/api', '/login', '/register', '/auth', '/appointment', '/onboarding']) {
             expect(rule.disallow).toContain(p)
         }
         expect(r.sitemap).toMatch(/\/sitemap\.xml$/)
+    })
+
+    it('stylist subdomain: its own robots.txt pointing at its own sitemap', async () => {
+        request.host = 'kayla.afroallure.co'
+        const r = await robots()
+        const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules
+        expect(r.sitemap).toBe('https://kayla.afroallure.co/sitemap.xml')
+        expect(rule.disallow).toEqual(['/book/complete', '/refer/', '/api/'])
     })
 
     it('sends X-Robots-Tag noindex on every disallowed app path', async () => {
@@ -73,15 +102,27 @@ describe('robots and sitemap', () => {
         }
     })
 
-    it('lists the public pages, including /pricing, and nothing private', () => {
-        const urls = sitemap().map(e => new URL(e.url).pathname)
-        expect(urls).toContain('/pricing')
-        expect(urls).toContain('/features/scheduling')
-        expect(urls).toContain('/for/braiders')
-        expect(urls).not.toContain('/marketplace')
+    it('app domain: the public pages and every indexable stylist site, nothing private', async () => {
+        const urls = (await sitemap()).map(e => e.url)
+        const paths = urls.map(u => new URL(u).pathname)
+        expect(paths).toContain('/pricing')
+        expect(paths).toContain('/features/scheduling')
+        expect(paths).toContain('/for/braiders')
+        expect(paths).not.toContain('/marketplace')
+        expect(urls).toContain('https://kayla.afroallure.co')
+        expect(urls).toContain('https://nia.afroallure.co')
         for (const { path } of SITEMAP_PATHS) {
             expect(PRIVATE_PATH_PREFIXES.some(p => path.startsWith(p))).toBe(false)
         }
+    })
+
+    it('stylist subdomain: only its own home page, and nothing when thin or unpublished', async () => {
+        request.host = 'kayla.afroallure.co'
+        expect((await sitemap()).map(e => e.url)).toEqual(['https://kayla.afroallure.co'])
+        stylists.list = [stylist('kayla', { bio: '', serviceNames: [] })]
+        expect(await sitemap()).toEqual([])
+        stylists.list = [stylist('kayla', { published: false })]
+        expect(await sitemap()).toEqual([])
     })
 })
 
