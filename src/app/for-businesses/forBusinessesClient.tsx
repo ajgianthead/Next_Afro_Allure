@@ -18,6 +18,9 @@ import { MediaPlaceholder } from '@/features/marketing/components/MediaPlacehold
 
 
 const RED = '#FC6161';
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737';
 const DARK = '#0F0E0E';
 const DARKER = '#272635';
 const WARM = '#FAF7F2';
@@ -292,7 +295,7 @@ function Features() {
                     <div>
                         <div style={{
                             fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 24, fontWeight: 600,
+                            color: RED_TEXT, marginBottom: 24, fontWeight: 600,
                         }}>Features</div>
                         <h2 style={{
                             fontFamily: SERIF, fontWeight: 400,
@@ -323,7 +326,7 @@ function Features() {
                                 <div style={{ fontFamily: SERIF, fontSize: 23, fontWeight: 500, letterSpacing: '-.015em', marginBottom: 8 }}>{f.name}</div>
                                 <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: MUTED }}>{f.line}</div>
                             </div>
-                            <span style={{ marginTop: 'auto', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: RED, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ marginTop: 'auto', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: RED_TEXT, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                 See how it works <Icon d={ICONS.arrow} size={14} stroke={2} />
                             </span>
                         </a>
@@ -432,7 +435,7 @@ function Pricing() {
             <div style={{ maxWidth: 1000, margin: '0 auto', textAlign: 'center' }}>
                 <div style={{
                     fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                    color: RED, marginBottom: 22, fontWeight: 600,
+                    color: RED_TEXT, marginBottom: 22, fontWeight: 600,
                 }}>Pricing</div>
                 <h2 style={{
                     fontFamily: SERIF, fontWeight: 400,
@@ -449,7 +452,7 @@ function Pricing() {
                         }}>
                             <h3 style={{
                                 fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                                color: p.name === 'Growth' ? RED : MUTED, margin: '0 0 14px', fontWeight: 600,
+                                color: p.name === 'Growth' ? RED_TEXT : MUTED, margin: '0 0 14px', fontWeight: 600,
                             }}>{p.name}</h3>
                             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                                 <span style={{ fontFamily: SERIF, fontSize: 52, color: INK, letterSpacing: '-.03em', lineHeight: 1 }}>{p.price}</span>

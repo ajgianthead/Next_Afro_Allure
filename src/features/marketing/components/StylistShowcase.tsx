@@ -8,6 +8,9 @@ const INK = '#1A1818'
 const MUTED = '#6F6863'
 const LINE = '#E8E2D6'
 const RED = '#FC6161'
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737'
 const SERIF = "'Fraunces', 'Times New Roman', serif"
 const SANS = "'Inter', system-ui, sans-serif"
 const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
@@ -65,7 +68,7 @@ export function StylistShowcase({ slug, eyebrow }: { slug: MarketingPageSlug; ey
     return (
         <section className="aa-section" style={{ background: '#fff', padding: '100px 56px', borderTop: `1px solid ${LINE}` }}>
             <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-                <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: RED, marginBottom: 18, fontWeight: 600 }}>
+                <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: RED_TEXT, marginBottom: 18, fontWeight: 600 }}>
                     {eyebrow}
                 </div>
                 {items.length > 0 ? (

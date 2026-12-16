@@ -121,7 +121,7 @@ export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean 
 
                 <p className="text-center text-sm mt-5" style={{ color: '#6F6863' }}>
                     Remembered it?{' '}
-                    <Link href="/login" className="font-medium transition-opacity hover:opacity-70" style={{ color: '#FC6161' }}>
+                    <Link href="/login" className="font-medium transition-opacity hover:opacity-70" style={{ color: '#C83737' }}>
                         Sign in
                     </Link>
                 </p>

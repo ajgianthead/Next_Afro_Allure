@@ -15,6 +15,9 @@ import { SPECIALTY_LINKS } from '@/features/marketing/menu';
 
 
 const RED = '#FC6161';
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737';
 const DARK = '#0F0E0E';
 const WARM = '#FAF7F2';
 const GOLD = '#C9974A';
@@ -361,7 +364,7 @@ function DashboardMock() {
                         </div>
                     </div>
                     <span style={{
-                        fontFamily: SANS, fontSize: 11, fontWeight: 600, color: RED,
+                        fontFamily: SANS, fontSize: 11, fontWeight: 600, color: RED_TEXT,
                         background: 'rgba(252,97,97,.1)', padding: '6px 10px', borderRadius: 999,
                     }}>$495 expected</span>
                 </div>
@@ -549,7 +552,7 @@ function Features() {
                     <div>
                         <div style={{
                             fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 24, fontWeight: 600,
+                            color: RED_TEXT, marginBottom: 24, fontWeight: 600,
                         }}>
                             <span style={{ color: MUTED }}>03 &nbsp;</span> Features
                         </div>
@@ -1003,7 +1006,7 @@ function WaitlistForm({ onClose }: { onClose: () => void }) {
         <div style={{ padding: '8px 0' }}>
             <div style={{
                 fontFamily: MONO, fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
-                color: RED, marginBottom: 16, fontWeight: 700,
+                color: RED_TEXT, marginBottom: 16, fontWeight: 700,
             }}>Client Waitlist</div>
             <h3 style={{
                 fontFamily: SERIF, fontWeight: 400, fontSize: 26, lineHeight: 1.1,
@@ -1058,7 +1061,7 @@ function WaitlistForm({ onClose }: { onClose: () => void }) {
                         }}
                     />
                     {result === 'error' && (
-                        <p style={{ fontFamily: SANS, fontSize: 13, color: RED, margin: 0 }}>
+                        <p style={{ fontFamily: SANS, fontSize: 13, color: RED_TEXT, margin: 0 }}>
                             Something went wrong. Please try again.
                         </p>
                     )}

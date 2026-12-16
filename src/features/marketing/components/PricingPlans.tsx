@@ -10,6 +10,9 @@ import {
 import { calculateApplicationFee, FREE_FEE_COPY, INSTANT_PAYOUT_FEE_LABEL, PRO_FEE_COPY } from '@/lib/fees'
 
 const RED = '#FC6161'
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737'
 const WARM = '#FAF7F2'
 const INK = '#1A1818'
 const MUTED = '#6F6863'
@@ -71,7 +74,7 @@ export function PricingPlans({ headingAs: Heading = 'h2' }: { headingAs?: 'h1' |
                 <div style={{ textAlign: 'center', marginBottom: 40 }}>
                     <div style={{
                         fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                        color: RED, marginBottom: 22, fontWeight: 600,
+                        color: RED_TEXT, marginBottom: 22, fontWeight: 600,
                     }}>Pricing</div>
                     <Heading style={{
                         fontFamily: SERIF, fontWeight: 400,
@@ -133,7 +136,7 @@ export function PricingPlans({ headingAs: Heading = 'h2' }: { headingAs?: 'h1' |
 
                         <div style={{
                             fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 18, fontWeight: 600,
+                            color: RED_TEXT, marginBottom: 18, fontWeight: 600,
                         }}>Growth</div>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
                             {yearly && (

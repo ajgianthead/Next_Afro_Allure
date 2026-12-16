@@ -267,11 +267,11 @@ export default function Register() {
                                 disabled={loading}
                             >
                                 I agree to the{' '}
-                                <Link href="/beta-agreement" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#FC6161' }}>
+                                <Link href="/beta-agreement" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#C83737' }}>
                                     Beta Participation Agreement
                                 </Link>{' '}
                                 and{' '}
-                                <Link href="/terms" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#FC6161' }}>
+                                <Link href="/terms" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#C83737' }}>
                                     Terms of Service
                                 </Link>.
                             </AgreementCheckbox>
@@ -283,7 +283,7 @@ export default function Register() {
                                 disabled={loading}
                             >
                                 I have read the{' '}
-                                <Link href="/privacy" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#FC6161' }}>
+                                <Link href="/privacy" target="_blank" className="font-semibold hover:opacity-70" style={{ color: '#C83737' }}>
                                     Privacy Policy
                                 </Link>{' '}
                                 and understand how my data will be used.
@@ -321,7 +321,7 @@ export default function Register() {
                     <Link
                         href="/login"
                         className="font-medium transition-opacity hover:opacity-70"
-                        style={{ color: '#FC6161' }}
+                        style={{ color: '#C83737' }}
                     >
                         Sign in
                     </Link>
