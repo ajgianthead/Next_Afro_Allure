@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildProfile, clip, isThin, plainText, type ProfileRows, type StylistProfile } from './profile'
-import { stylistDescription, stylistMetadata, stylistTitle } from './metadata'
+import { localBusinessLd, stylistDescription, stylistMetadata, stylistTitle } from './metadata'
 
 const profile = (over: Partial<StylistProfile> = {}): StylistProfile => ({
     businessId: 'b1', urlName: 'kayla', name: 'Braids by Kayla', specialty: 'Knotless Braids', city: 'Atlanta', state: 'GA',
@@ -75,6 +75,22 @@ describe('stylistMetadata', () => {
     it('noindexes thin pages but keeps following their links', () => {
         expect(stylistMetadata(profile(), 'u').robots).toEqual({ index: false, follow: true })
         expect(stylistMetadata(profile({ serviceNames: ['Silk press'] }), 'u').robots).toBeUndefined()
+    })
+})
+
+describe('localBusinessLd', () => {
+    it('only has what was entered: city and state, no street, no rating', () => {
+        const ld = localBusinessLd(profile({ bio: 'Hi', serviceNames: ['Retwist'] }), 'https://kayla.afroallure.co')
+        expect(ld['@type']).toBe('HairSalon')
+        expect(ld.address).toEqual({ '@type': 'PostalAddress', addressLocality: 'Atlanta', addressRegion: 'GA' })
+        expect(JSON.stringify(ld)).not.toMatch(/streetAddress|postalCode|aggregateRating|review/i)
+        expect(ld).not.toHaveProperty('telephone')
+    })
+
+    it('leaves out the address when there is no city, and is a plain LocalBusiness without a specialty', () => {
+        const ld = localBusinessLd(profile({ city: null, state: null, specialty: null }), 'u')
+        expect(ld).not.toHaveProperty('address')
+        expect(ld['@type']).toBe('LocalBusiness')
     })
 })
 

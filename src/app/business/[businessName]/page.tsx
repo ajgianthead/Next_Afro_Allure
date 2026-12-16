@@ -12,7 +12,8 @@ import { SectionsRenderer } from './sectionsRenderer';
 import type { Metadata } from 'next';
 import { parseSiteData } from '@/features/siteBuilder/siteData';
 import { loadStylistProfile } from '@/features/stylistSeo/load';
-import { stylistMetadata } from '@/features/stylistSeo/metadata';
+import { localBusinessLd, stylistMetadata } from '@/features/stylistSeo/metadata';
+import { JsonLd } from '@/lib/seo/jsonLd';
 import { bookingUrl } from '@/lib/bookingUrl';
 import { loadSiteInfo } from '@/features/siteBuilder/server/loadSite';
 import { BuilderPage } from '@/features/builder/render/BuilderPage';
@@ -58,6 +59,10 @@ export default async function Page({ params }: PageProps) {
         )
     }
 
+    // What the stylist entered, as schema.org data for search engines (published sites only).
+    const profile = await loadStylistProfile(result.result.url_name)
+    const ld = profile?.published ? <JsonLd data={localBusinessLd(profile, bookingUrl(profile.urlName))} /> : null
+
     // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
     const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
 
@@ -75,6 +80,7 @@ export default async function Page({ params }: PageProps) {
         const extras = await loadBuilderExtras(result.result.business_id, info, basePath)
         return (
             <div className="min-h-screen">
+                {ld}
                 <BuilderPage page={clean.page} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
             </div>
         )
@@ -99,6 +105,7 @@ export default async function Page({ params }: PageProps) {
         const extras = await loadBuilderExtras(result.result.business_id, info, basePath)
         return (
             <div className="min-h-screen">
+                {ld}
                 <BuilderPage site={site} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
             </div>
         )
@@ -108,6 +115,7 @@ export default async function Page({ params }: PageProps) {
         const brandColor = result.result.brand_color ?? '#FC6161'
         return (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+                {ld}
                 <SectionsRenderer
                     sections={result.result.web_editors[0].section_data ?? []}
                     basePath={basePath}
@@ -131,6 +139,7 @@ export default async function Page({ params }: PageProps) {
 
     return (
         <div>
+            {ld}
             <RuntimeFontLoader fonts={fontsUsed} />
             <PuckRenderer editorData={JSON.parse(result.result.web_editors[0].editor_data!)} />
             <BookingByAfroAllure />

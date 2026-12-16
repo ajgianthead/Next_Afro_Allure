@@ -51,3 +51,37 @@ export function stylistMetadata(p: StylistProfile, url: string): Metadata {
         ...(isThin(p) ? { robots: { index: false, follow: true } } : {}),
     }
 }
+
+const HAIR = /braid|loc|twist|natural hair|wig|extension|relax|hair|silk press/i
+const NAILS = /nail/i
+
+/**
+ * schema.org LocalBusiness from entered fields only. Only city and state:
+ * many stylists work from home, so no street address. A phone only when the
+ * site's Contact section shows one. No ratings or reviews: Google ignores
+ * review stars a business shows about itself, and this must not look like it
+ * claims any.
+ */
+export function localBusinessLd(p: StylistProfile, url: string): Record<string, unknown> {
+    const type = !p.specialty ? 'LocalBusiness' : HAIR.test(p.specialty) ? 'HairSalon' : NAILS.test(p.specialty) ? 'NailSalon' : 'BeautySalon'
+    const images = p.photos.slice(0, 3)
+    return {
+        '@type': type,
+        '@id': `${url.replace(/\/$/, '')}/#business`,
+        name: p.name,
+        url,
+        ...(p.bio ? { description: clip(p.bio, 300) } : {}),
+        ...(images.length ? { image: images } : {}),
+        ...(p.logo ? { logo: p.logo } : {}),
+        ...(p.city ? { address: { '@type': 'PostalAddress', addressLocality: p.city, ...(p.state ? { addressRegion: p.state } : {}) } } : {}),
+        ...(p.phone ? { telephone: p.phone } : {}),
+        ...(p.sameAs.length ? { sameAs: p.sameAs } : {}),
+        ...(p.serviceNames.length ? {
+            hasOfferCatalog: {
+                '@type': 'OfferCatalog',
+                name: 'Services',
+                itemListElement: p.serviceNames.slice(0, 20).map(name => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name } })),
+            },
+        } : {}),
+    }
+}
