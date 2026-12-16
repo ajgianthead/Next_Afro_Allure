@@ -17,6 +17,7 @@ import { BuilderPage } from '@/features/builder/render/BuilderPage';
 import { loadBuilderExtras } from '@/features/builder/server/loadExtras';
 import { sanitizePage } from '@/features/builder/page';
 import { effectivePlanType } from '@/lib/beta';
+import { BookingByAfroAllure } from '@/components/BookingByAfroAllure';
 
 interface PageProps {
     params: {
@@ -144,6 +145,7 @@ export default async function Page({ params }: PageProps) {
                 <a href={`${basePath}/book`}>
                     <Button className='my-10'>Book Now</Button>
                 </a>
+                <BookingByAfroAllure />
             </div>
         )
     }
@@ -159,6 +161,7 @@ export default async function Page({ params }: PageProps) {
         <div>
             <RuntimeFontLoader fonts={fontsUsed} />
             <PuckRenderer editorData={JSON.parse(result.result.web_editors[0].editor_data!)} />
+            <BookingByAfroAllure />
         </div>
     )
 }

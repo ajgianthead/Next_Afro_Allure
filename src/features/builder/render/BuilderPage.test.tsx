@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { BuilderPage } from './BuilderPage'
 import { SAMPLE_METADATA } from '../sample'
 import { HeroSection } from '../sections/hero'
+import { FooterSection } from '../sections/footer'
 
 const section = (type: string, id: string, heading = '', layout = 1) => ({ type, props: { id, layout, content: heading ? { heading } : {} } })
 const page = (...content: ReturnType<typeof section>[]) => ({ root: { props: { templateId: 'fade-house' } }, content })
@@ -32,5 +33,21 @@ describe('BuilderPage headings', () => {
             const html = renderToStaticMarkup(<BuilderPage page={page(...(order === 'first' ? heroes : heroes.reverse()))} metadata={SAMPLE_METADATA} />)
             expect(h1s(html)).toHaveLength(1)
         }
+    })
+})
+
+const afroallureLinks = (html: string) => [...html.matchAll(/<a[^>]*href="https:\/\/afroallure\.co"[^>]*>/g)].map(m => m[0])
+
+describe('Booking by AfroAllure link', () => {
+    it.each(FooterSection.layouts.map((_, i) => [i + 1]))('Footer layout %i has exactly one followed link', layout => {
+        const html = renderToStaticMarkup(<BuilderPage page={page(section('Hero', 'a', 'Name'), section('Footer', 'f', '', layout))} metadata={SAMPLE_METADATA} />)
+        const links = afroallureLinks(html)
+        expect(links).toHaveLength(1)
+        expect(links[0]).not.toMatch(/nofollow|ugc|sponsored/)
+    })
+
+    it('is added to a page without a Footer section', () => {
+        const html = renderToStaticMarkup(<BuilderPage page={page(section('Hero', 'a', 'Name'))} metadata={SAMPLE_METADATA} />)
+        expect(afroallureLinks(html)).toHaveLength(1)
     })
 })
