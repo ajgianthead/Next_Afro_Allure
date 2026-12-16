@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { absoluteUrl } from '@/lib/siteUrl'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -6,6 +7,8 @@ export const metadata = {
     title: 'Page Not Found',
 }
 
+// Absolute links: this page also answers on stylist subdomains
+// (kayla.afroallure.co/missing), where a relative /pricing would stay on that host.
 const POPULAR = [
     { href: '/for-businesses', label: 'For businesses' },
     { href: '/pricing', label: 'Pricing' },
@@ -27,7 +30,7 @@ export default function NotFound() {
                     The page you&rsquo;re looking for doesn&rsquo;t exist or may have moved.
                 </p>
                 <Link
-                    href="/"
+                    href={absoluteUrl('/')}
                     className="inline-block rounded-xl px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
                     style={{ backgroundColor: '#FC6161', color: '#FFFFFF' }}
                 >
@@ -38,7 +41,7 @@ export default function NotFound() {
                     <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
                         {POPULAR.map(l => (
                             <li key={l.href}>
-                                <Link href={l.href} className="text-[#1A1818] underline underline-offset-4 hover:opacity-70">{l.label}</Link>
+                                <Link href={absoluteUrl(l.href)} className="text-[#1A1818] underline underline-offset-4 hover:opacity-70">{l.label}</Link>
                             </li>
                         ))}
                     </ul>
