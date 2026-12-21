@@ -5,7 +5,7 @@ import { Resend } from 'resend'
 import FounderNotification from '../../../emails/FounderNotification'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
-const FROM = 'AfroAllure <notifications@beta.afroallure.co>'
+const FROM = 'AfroAllure <noreply@reminder.afroallure.co>'
 
 async function getCurrentBusiness(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
     const { data } = await supabase
