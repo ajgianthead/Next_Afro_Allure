@@ -247,7 +247,7 @@ export const TOUR_STEPS: Record<string, Step[]> = {
         {
             target: '[data-tour="create-appointment-fab"]',
             title: 'Book your first client',
-            content: "Tap this button to create your first appointment. You'll add the client's name, service, date, and deposit — takes about 30 seconds.",
+            content: "Tap this button to create your first appointment. You'll add the client's name, service, date, and deposit — takes seconds.",
             placement: 'top',
             data: d('MANUAL BOOKING TOUR'),
             skipBeacon: false,

@@ -126,7 +126,7 @@ export default function Login({ linkError }: { linkError?: string }) {
                                 <Link
                                     href="/forgot-password"
                                     className="text-xs font-medium transition-opacity hover:opacity-70"
-                                    style={{ color: '#FC6161' }}
+                                    style={{ color: '#C83737' }}
                                 >
                                     Forgot password?
                                 </Link>
@@ -168,7 +168,7 @@ export default function Login({ linkError }: { linkError?: string }) {
                     <Link
                         href="/register"
                         className="font-medium transition-opacity hover:opacity-70"
-                        style={{ color: '#FC6161' }}
+                        style={{ color: '#C83737' }}
                     >
                         Create one
                     </Link>

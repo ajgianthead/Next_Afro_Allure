@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { RESERVED_SUBDOMAINS } from './src/lib/businessSlug'
 import { businessSubdomainFromHost } from './src/lib/businessHost'
+import { canonicalHostRedirect } from './src/lib/canonicalHost'
 
 /**
  * Business booking sites on their own subdomain:
@@ -25,6 +26,14 @@ const PASS_THROUGH = /^\/(api|_next|monitoring|\.well-known)(\/|$)|\.[a-z0-9]+$/
 export async function middleware(request: NextRequest) {
     const host = (request.headers.get('host') ?? '').toLowerCase()
     const url = request.nextUrl.clone()
+
+    // beta.afroallure.co and www → afroallure.co, once CANONICAL_HOST_REDIRECT=on.
+    const moved = canonicalHostRedirect({
+        host, pathname: url.pathname, search: url.search, method: request.method,
+        flag: process.env.CANONICAL_HOST_REDIRECT, appOrigin: APP_ORIGIN, root: ROOT,
+    })
+    if (moved) return NextResponse.redirect(moved, 301)
+
     const sub = businessSubdomainFromHost(host, ROOT)
 
     if (sub) {

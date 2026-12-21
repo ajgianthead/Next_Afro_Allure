@@ -48,3 +48,28 @@ describe('business subdomain middleware', () => {
         expect(location(await middleware(req('https://beta.afroallure.co/business/kayla/edit')))).toBeNull()
     })
 })
+
+describe('domain move redirects (CANONICAL_HOST_REDIRECT)', () => {
+    const load = async (env: Record<string, string | undefined>) => {
+        Object.assign(process.env, { NEXT_PUBLIC_BOOKING_ROOT_DOMAIN: 'afroallure.co', NEXT_PUBLIC_BASE_URL: 'https://afroallure.co', ...env })
+        for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]
+        vi.resetModules()
+        return (await import('./middleware')).middleware
+    }
+
+    it('redirects beta and www to the apex with a 301 once turned on', async () => {
+        const mw = await load({ CANONICAL_HOST_REDIRECT: 'on' })
+        const res = await mw(req('https://beta.afroallure.co/business/kayla/book?service=1'))
+        expect(res.status).toBe(301)
+        expect(location(res)).toBe('https://afroallure.co/business/kayla/book?service=1')
+        expect(location(await mw(req('https://www.afroallure.co/pricing')))).toBe('https://afroallure.co/pricing')
+        // Stylist subdomains are unaffected.
+        expect(rewrite(await mw(req('https://kayla.afroallure.co/')))).toBe('https://kayla.afroallure.co/business/kayla')
+    })
+
+    it('does nothing by default', async () => {
+        const mw = await load({ CANONICAL_HOST_REDIRECT: undefined })
+        const res = await mw(req('https://beta.afroallure.co/pricing'))
+        expect(location(res)).toBeNull()
+    })
+})

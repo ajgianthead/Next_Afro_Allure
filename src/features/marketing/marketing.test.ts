@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from './features'
 import { ALL_SPECIALTIES as SPECIALTIES } from './specialties'
-import { FEATURE_LINKS, SPECIALTY_LINKS } from './menu'
+import { FEATURE_LINKS, PRICING_HREF, SPECIALTY_LINKS } from './menu'
 import { STYLIST_MEDIA } from './media'
 
 const pages = [...Object.values(SPECIALTIES), ...Object.values(FEATURES)]
-const allHrefs = new Set([...SPECIALTY_LINKS, ...FEATURE_LINKS].map(l => l.href))
+const menuHrefs = new Set([...SPECIALTY_LINKS, ...FEATURE_LINKS].map(l => l.href))
+// Pages may also link to /pricing in their "Keep reading" links.
+const allHrefs = new Set([...menuHrefs, PRICING_HREF])
 
 describe('marketing pages', () => {
     it('every menu link has a page', () => {
@@ -14,12 +16,15 @@ describe('marketing pages', () => {
     })
 
     it('every page is in the menu', () => {
-        for (const slug of Object.keys(SPECIALTIES)) expect(allHrefs.has(`/for/${slug}`)).toBe(true)
-        for (const slug of Object.keys(FEATURES)) expect(allHrefs.has(`/features/${slug}`)).toBe(true)
+        for (const slug of Object.keys(SPECIALTIES)) expect(menuHrefs.has(`/for/${slug}`)).toBe(true)
+        for (const slug of Object.keys(FEATURES)) expect(menuHrefs.has(`/features/${slug}`)).toBe(true)
     })
 
     it.each(pages.map(p => [p.slug, p] as const))('%s links only to real pages and has its parts', (_slug, p) => {
         for (const href of p.related) expect(allHrefs.has(href)).toBe(true)
+        // Every page links on to pricing and to at least one specialty page.
+        expect(p.related).toContain(PRICING_HREF)
+        expect(p.related.some(h => h.startsWith('/for/') && h !== `/for/${p.slug}`)).toBe(true)
         expect(p.pains).toHaveLength(3)
         expect(p.benefits).toHaveLength(6)
         expect(p.faq.length).toBeGreaterThanOrEqual(4)

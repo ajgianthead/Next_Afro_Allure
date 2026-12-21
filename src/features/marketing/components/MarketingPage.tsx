@@ -5,7 +5,7 @@ import '../../../app/for-businesses/forBusinesses.css'
 import './marketing.css'
 import { TRIAL_DAYS } from '../../billing/plans'
 import type { MarketingPageContent, Row, SampleMenu, Section, Visual } from '../content'
-import { FEATURE_LINKS, SPECIALTY_LINKS } from '../menu'
+import { FEATURE_LINKS, PRICING_HREF, SPECIALTY_LINKS } from '../menu'
 import { slotMedia } from '../media'
 import { MarketingNav } from './MarketingNav'
 import { SiteShowcase } from './SiteShowcase'
@@ -23,12 +23,17 @@ const SERIF = "'Fraunces', 'Times New Roman', serif"
 const SANS = "'Inter', system-ui, sans-serif"
 const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 const ACC = 'var(--acc)'
+/** The accent for small text on light backgrounds (see accentForText). */
+const ACC_TEXT = 'var(--acc-text)'
 
-const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS]
+/** The brand red is too light for small text (3:1 on white); every other accent is used as-is. */
+const accentForText = (accent: string) => (accent.toLowerCase() === '#fc6161' ? '#C83737' : accent)
+
+const ALL_LINKS = [...SPECIALTY_LINKS, ...FEATURE_LINKS, { label: 'Pricing', href: PRICING_HREF }]
 
 type Ctx = { c: MarketingPageContent; isLoggedIn: boolean; menu?: SampleMenu }
 
-const Eyebrow = ({ children, color = ACC }: { children: React.ReactNode; color?: string }) => (
+const Eyebrow = ({ children, color = ACC_TEXT }: { children: React.ReactNode; color?: string }) => (
     <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color, marginBottom: 18, fontWeight: 600 }}>
         {children}
     </div>
@@ -47,7 +52,7 @@ const Cta = ({ href, children, light = false }: { href: string; children: React.
     }}>{children} →</a>
 )
 
-const Shot = ({ c, v, menu }: { c: MarketingPageContent; v: Visual; menu?: SampleMenu }) => <VisualSlot slug={c.slug} visual={v} menu={menu} />
+const Shot = ({ c, v, menu, priority }: { c: MarketingPageContent; v: Visual; menu?: SampleMenu; priority?: boolean }) => <VisualSlot slug={c.slug} visual={v} menu={menu} priority={priority} />
 
 // ─── Hero ────────────────────────────────────────────────────────────────────
 
@@ -59,7 +64,7 @@ function Hero({ c, isLoggedIn, menu }: Ctx) {
             : DARK
     const text = (
         <div>
-            <Eyebrow color={style === 'split-accent' ? 'rgba(255,255,255,.8)' : style === 'split-light' ? ACC : GOLD}>{c.eyebrow}</Eyebrow>
+            <Eyebrow color={style === 'split-accent' ? 'rgba(255,255,255,.8)' : style === 'split-light' ? ACC_TEXT : GOLD}>{c.eyebrow}</Eyebrow>
             <h1 className="aa-mkt-h1" style={{
                 fontFamily: SERIF, fontWeight: 400, fontSize: style === 'centered-dark' ? 'clamp(44px, 6.4vw, 86px)' : 'clamp(40px, 5vw, 70px)',
                 lineHeight: 1, letterSpacing: '-.03em', margin: '0 0 24px', color: dark ? WARM : INK,
@@ -91,13 +96,13 @@ function Hero({ c, isLoggedIn, menu }: Ctx) {
             {style === 'centered-dark' ? (
                 <div style={{ maxWidth: 1000, margin: '0 auto', position: 'relative', textAlign: 'center' }}>
                     {text}
-                    <div style={{ marginTop: 56 }}><Shot c={c} v={c.heroVisual} menu={menu} /></div>
+                    <div style={{ marginTop: 56 }}><Shot c={c} v={c.heroVisual} menu={menu} priority /></div>
                 </div>
             ) : (
                 <div className="aa-mkt-split" style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
                     {text}
                     {/* Animated demos float as a whole; real graphics stay put and float their cards instead. */}
-                    <div className={slotMedia(c.slug, c.heroVisual.slot) ? undefined : 'aa-w-float'}><Shot c={c} v={c.heroVisual} menu={menu} /></div>
+                    <div className={slotMedia(c.slug, c.heroVisual.slot) ? undefined : 'aa-w-float'}><Shot c={c} v={c.heroVisual} menu={menu} priority /></div>
                 </div>
             )}
         </section>
@@ -169,19 +174,22 @@ function Pains({ c, style }: { c: MarketingPageContent; style: 'cards' | 'number
 // ─── Feature rows ────────────────────────────────────────────────────────────
 
 function FeatureRow({ c, row, flip, menu }: { c: MarketingPageContent; row: Row; flip: boolean; menu?: SampleMenu }) {
+    // Under the section's own heading when it has one; otherwise each row is a
+    // section of its own (so it isn't filed under the pains heading above it).
+    const Title = c.solutionTitle ? 'h3' : 'h2'
     return (
         <div className={`aa-mkt-row ${flip ? 'aa-mkt-row-flip' : ''}`}>
             <div>
                 {row.eyebrow && <Eyebrow>{row.eyebrow}</Eyebrow>}
-                <h3 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(28px, 3.2vw, 42px)', lineHeight: 1.08, letterSpacing: '-.02em', margin: '0 0 16px', color: INK }}>
+                <Title style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(28px, 3.2vw, 42px)', lineHeight: 1.08, letterSpacing: '-.02em', margin: '0 0 16px', color: INK }}>
                     {row.title}
-                </h3>
+                </Title>
                 <p style={{ fontFamily: SANS, fontSize: 16, color: MUTED, lineHeight: 1.65, margin: '0 0 18px', maxWidth: 480 }}>{row.body}</p>
                 {row.bullets && (
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                         {row.bullets.map(b => (
                             <li key={b} style={{ display: 'flex', gap: 10, fontFamily: SANS, fontSize: 14, color: INK, lineHeight: 1.5 }}>
-                                <span aria-hidden style={{ flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: `color-mix(in srgb, ${c.theme.accent} 16%, #fff)`, color: ACC, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>✓</span>
+                                <span aria-hidden style={{ flexShrink: 0, width: 20, height: 20, borderRadius: '50%', background: `color-mix(in srgb, ${c.theme.accent} 16%, #fff)`, color: ACC_TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>✓</span>
                                 {b}
                             </li>
                         ))}
@@ -431,7 +439,7 @@ function Faq({ c }: { c: MarketingPageContent }) {
                     {c.faq.map(([q, a]) => (
                         <details key={q} className="aa-mkt-faq" style={{ borderBottom: `1px solid ${LINE}`, padding: '20px 0' }}>
                             <summary style={{ fontFamily: SERIF, fontSize: 19, color: INK, cursor: 'pointer', listStyle: 'none', display: 'flex', justifyContent: 'space-between', gap: 16 }}>
-                                {q}<span aria-hidden style={{ color: ACC, fontFamily: SANS }}>+</span>
+                                {q}<span aria-hidden style={{ color: ACC_TEXT, fontFamily: SANS }}>+</span>
                             </summary>
                             <p style={{ fontFamily: SANS, fontSize: 15, color: MUTED, lineHeight: 1.65, margin: '12px 0 0' }}>{a}</p>
                         </details>
@@ -484,7 +492,7 @@ function SectionView({ s, ctx }: { s: Section; ctx: Ctx }) {
 export function MarketingPage({ content, isLoggedIn }: { content: MarketingPageContent; isLoggedIn: boolean }) {
     const ctx: Ctx = { c: content, isLoggedIn, menu: content.sampleMenus?.menus[0] }
     return (
-        <div className="aa-business-root" style={{ background: WARM, color: INK, fontFamily: SANS, width: '100%', ['--acc' as string]: content.theme.accent }}>
+        <div className="aa-business-root" style={{ background: WARM, color: INK, fontFamily: SANS, width: '100%', ['--acc' as string]: content.theme.accent, ['--acc-text' as string]: accentForText(content.theme.accent) }}>
             <MarketingNav isLoggedIn={isLoggedIn} />
             <Hero {...ctx} />
             {content.sections.map((s, i) => <SectionView key={i} s={s} ctx={ctx} />)}

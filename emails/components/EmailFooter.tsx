@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Section, Row, Column, Text, Link, Hr } from '@react-email/components'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../../src/lib/siteUrl'
 
 interface EmailFooterProps {
     /** Only true for marketing/promotional sends — transactional emails don't need it. */

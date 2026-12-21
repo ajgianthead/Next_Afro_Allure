@@ -3,7 +3,7 @@ import { Html, Head, Body, Container, Section, Row, Column, Text, Link, Preview 
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 export interface EmailTemplate {
     socials: {

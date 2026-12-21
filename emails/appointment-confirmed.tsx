@@ -7,7 +7,7 @@ import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 import { PrepBlock } from './components/PrepBlock'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 export default function AppointmentConfirmed({ serviceName, clientData, businessData, appointmentData, prep }: EmailTemplate) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')

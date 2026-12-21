@@ -1,7 +1,7 @@
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
 export const metadata = {
-    title: 'Unsubscribed | AfroAllure',
+    title: 'Unsubscribed',
 }
 
 export default function UnsubscribedPage() {

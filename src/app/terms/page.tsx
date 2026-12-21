@@ -1,8 +1,12 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 
-export const metadata = {
-    title: 'Terms of Service | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Terms of Service',
+    description: 'The terms for using AfroAllure, the booking and payments platform for beauty professionals and their clients.',
+    path: '/terms',
+})
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 

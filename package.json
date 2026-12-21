@@ -11,7 +11,7 @@
     "email": "email dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e": "playwright test"
   },

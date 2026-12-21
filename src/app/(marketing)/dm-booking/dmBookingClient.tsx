@@ -11,6 +11,9 @@ import LOGO from '../../../../public/images/logo_transparent_background.png'
 import { HeroDemo, DmInboxDemo, AppointmentCreationDemo, DepositLinkDemo, ConfirmationDemo } from '@/components/marketing/demos'
 
 const RED  = '#FC6161'
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737'
 const DARK = '#0F0E0E'
 const WARM = '#FAF7F2'
 const GOLD = '#C9974A'
@@ -250,7 +253,7 @@ function Problem() {
             }}>
               <div style={{
                 fontFamily: MONO, fontSize: 10, letterSpacing: '.18em',
-                textTransform: 'uppercase', color: RED, fontWeight: 700,
+                textTransform: 'uppercase', color: RED_TEXT, fontWeight: 700,
                 marginBottom: 14,
               }}>
                 {String(i + 1).padStart(2, '0')}
@@ -283,7 +286,7 @@ const STEPS = [
   {
     n: '02',
     title: 'You create the appointment',
-    body: 'Open AfroAllure. Add the client, service, and deposit amount. Takes 30 seconds.',
+    body: 'Open AfroAllure. Add the client, service, and deposit amount. Takes seconds.',
     demo: <AppointmentCreationDemo />,
   },
   {
@@ -500,7 +503,7 @@ function FinalCTA() {
           fontFamily: SANS, fontSize: 13, color: MUTED, marginTop: 18,
           letterSpacing: '.01em',
         }}>
-          Free to start · No credit card required · Set up in 5 minutes
+          Free to start · No credit card required · Set up in minutes
         </p>
       </div>
     </section>
@@ -533,7 +536,7 @@ function Footer() {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
                 { label: 'For Businesses', href: '/for-businesses' },
-                { label: 'Pricing', href: '/for-businesses#pricing' },
+                { label: 'Pricing', href: '/pricing' },
                 { label: 'Register', href: '/register' },
                 { label: 'Login', href: '/login' },
               ].map(({ label, href }) => (

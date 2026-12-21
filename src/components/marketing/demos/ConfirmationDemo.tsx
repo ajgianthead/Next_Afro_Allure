@@ -7,6 +7,9 @@ import { DemoCard } from './DemoCard'
 const SERIF = "'Fraunces', 'Times New Roman', serif"
 const SANS  = "'Inter', system-ui, sans-serif"
 const RED   = '#FC6161'
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737'
 const INK   = '#1A1818'
 const MUTED = '#6F6863'
 const LINE  = '#E8E2D6'
@@ -86,7 +89,7 @@ export function ConfirmationDemo() {
           {DAYS.map(d => (
             <div key={d} style={{
               fontFamily: SANS, fontSize: 9.5, fontWeight: 600,
-              color: d === 'Sa' ? RED : MUTED,
+              color: d === 'Sa' ? RED_TEXT : MUTED,
               textAlign: 'center',
             }}>{d}</div>
           ))}
@@ -143,7 +146,7 @@ export function ConfirmationDemo() {
                             padding: '2px 4px',
                             zIndex: 10,
                           }}>
-                            <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 7.5, color: RED, lineHeight: 1.25 }}>
+                            <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 7.5, color: RED_TEXT, lineHeight: 1.25 }}>
                               Sarah J
                             </div>
                             <div style={{ fontFamily: SANS, fontSize: 7, color: MUTED, lineHeight: 1.3 }}>

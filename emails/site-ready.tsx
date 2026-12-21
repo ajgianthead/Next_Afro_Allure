@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Html, Head, Body, Container, Section, Row, Column, Text, Link, Preview } from '@react-email/components'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 interface SiteReadyEmailProps {
     businessName: string
@@ -54,5 +55,5 @@ export default function SiteReadyEmail({ businessName, mode, url }: SiteReadyEma
 SiteReadyEmail.PreviewProps = {
     businessName: 'Locs by Nia',
     mode: 'review',
-    url: 'https://beta.afroallure.co/dashboard/booking-site',
+    url: `${BASE_URL}/dashboard/booking-site`,
 } satisfies SiteReadyEmailProps

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/app/utils/supabase/server'
 import OnboardingClient from './OnboardingClient'
 
-export const metadata = { title: 'Set up your account | AfroAllure' }
+export const metadata = { title: 'Set up your account' }
 
 export default async function OnboardingPage() {
     const supabase = await createClient()

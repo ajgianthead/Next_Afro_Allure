@@ -1,10 +1,14 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import FeedbackForm from './FeedbackForm'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
-export const metadata = {
-    title: 'Feedback | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Feedback',
+    description: 'Tell the AfroAllure team what is working, what is not, and what you would like to see next.',
+    path: '/feedback',
+})
 
 export default function FeedbackPage() {
     return (

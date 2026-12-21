@@ -360,7 +360,7 @@ const Compact = ({ content: c }: LayoutProps<FooterContent>) => {
     return (
         <footer className={cx(PAD, 'py-5')} style={{ borderTop: '1px solid var(--s-border)' }}>
             <Inner className="flex flex-col items-center gap-3 text-[13px] @3xl:flex-row @3xl:justify-between" >
-                <span style={{ color: 'var(--s-muted)' }}>{t.copy}</span>
+                <span style={{ color: 'var(--s-muted)' }}>{t.copy} · <a href="https://afroallure.co" target="_blank" rel="noopener" className="hover:underline">Booking by AfroAllure</a></span>
                 <Links c={c} className="justify-center !gap-x-4 !text-[13px]" />
             </Inner>
         </footer>

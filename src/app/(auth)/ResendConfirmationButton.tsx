@@ -29,7 +29,7 @@ export function ResendConfirmationButton({ email }: { email: string }) {
                 onClick={resend}
                 disabled={state !== 'idle' || !email}
                 className="inline-flex items-center gap-2 text-sm font-medium transition-opacity hover:opacity-70 disabled:opacity-60"
-                style={{ color: '#FC6161' }}
+                style={{ color: '#C83737' }}
             >
                 {state === 'sending' && <Loader2 size={14} className="animate-spin" />}
                 {state === 'sent' ? 'Sent. Check your inbox.' : 'Resend confirmation email'}

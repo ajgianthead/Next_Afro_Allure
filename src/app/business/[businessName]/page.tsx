@@ -1,6 +1,7 @@
 
 import React from 'react'
 import { headers } from 'next/headers'
+import { notFound } from 'next/navigation'
 import { businessSitePath } from '@/lib/businessHost'
 import { fetchBusinessData } from './data';
 import { PostgrestError } from '@supabase/supabase-js';
@@ -10,13 +11,17 @@ import { RuntimeFontLoader } from './runtimeFontLoader';
 import { Button } from '@/components/ui/button';
 import { SectionsRenderer } from './sectionsRenderer';
 import type { Metadata } from 'next';
-import { createAdminClient } from '@/app/utils/supabase/admin';
 import { parseSiteData } from '@/features/siteBuilder/siteData';
+import { loadStylistProfile } from '@/features/stylistSeo/load';
+import { localBusinessLd, stylistMetadata } from '@/features/stylistSeo/metadata';
+import { JsonLd } from '@/lib/seo/jsonLd';
+import { bookingUrl } from '@/lib/bookingUrl';
 import { loadSiteInfo } from '@/features/siteBuilder/server/loadSite';
 import { BuilderPage } from '@/features/builder/render/BuilderPage';
 import { loadBuilderExtras } from '@/features/builder/server/loadExtras';
 import { sanitizePage } from '@/features/builder/page';
 import { effectivePlanType } from '@/lib/beta';
+import { BookingByAfroAllure } from '@/components/BookingByAfroAllure';
 
 interface PageProps {
     params: {
@@ -24,41 +29,14 @@ interface PageProps {
     };
 }
 
-/** Title, description and preview image for shared links (template and builder sites use their own words and photos). */
+/** Title, description, canonical and preview image, from what the stylist entered (see features/stylistSeo). */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { businessName } = await params
-    const { data } = await createAdminClient()
-        .from('business_users')
-        .select('business_name, web_editors(type, site_data, builder_data)')
-        .eq('url_name', businessName)
-        .maybeSingle()
-    if (!data) return {}
-    const editor = (data.web_editors as any)?.[0] ?? (data.web_editors as any)
-    // Builder sites can show a different name (Site look → Name on your website).
-    const siteName = editor?.type === 'BUILDER' ? String(editor.builder_data?.root?.props?.siteName ?? '').trim() : ''
-    const title = `${siteName || data.business_name} | Book online`
-    let description: string
-    let image: string | undefined
-    if (editor?.type === 'BUILDER') {
-        // The hero's words and photo, else the first photo on the page.
-        const sections: { type: string; props?: { content?: Record<string, any> } }[] = editor.builder_data?.content ?? []
-        const hero = sections.find(s => s.type === 'Hero')?.props?.content ?? {}
-        description = String(hero.subheading || hero.heading || `Book with ${data.business_name} online.`).slice(0, 160)
-        const photos = [hero.media, ...sections.flatMap(s => [s.props?.content?.media, ...(s.props?.content?.photos ?? [])])]
-        image = photos.find(m => m?.kind === 'image' && /^https:\/\//.test(m.url))?.url
-    } else if (editor?.type === 'TEMPLATE') {
-        const site = parseSiteData(editor.site_data)
-        description = (site.content.tagline || site.content.bio || `Book with ${data.business_name} online.`).slice(0, 160)
-        image = [site.media.cover, ...site.media.gallery, site.media.about].find(m => m?.kind === 'image')?.url
-    } else {
-        return { title }
-    }
-    return {
-        title,
-        description,
-        openGraph: { title, description, ...(image ? { images: [image] } : {}) },
-        twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },
-    }
+    const profile = await loadStylistProfile(decodeURIComponent(businessName))
+    if (!profile) return {}
+    const metadata = stylistMetadata(profile, bookingUrl(profile.urlName))
+    // An unpublished site only points clients to booking: out of search results, links followed.
+    return profile.published ? metadata : { ...metadata, robots: { index: false, follow: true } }
 }
 
 export default async function Page({ params }: PageProps) {
@@ -74,33 +52,40 @@ export default async function Page({ params }: PageProps) {
         )
     }
 
-    // A business that hasn't built its booking site yet has no editor row —
-    // this used to crash the page (web_editors[0] is undefined).
-    if (!result.result || !result.result.web_editors?.[0]) {
+    // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
+    const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
+
+    // No published site: a page that sends clients to booking when the business
+    // takes bookings (it's noindex, see generateMetadata), otherwise a real 404.
+    const notPublished = () => {
+        if (!(result.result.services ?? []).length) notFound()
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p className="text-muted-foreground">This booking page is not yet published.</p>
+            <div className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center">
+                <p className="text-muted-foreground">{result.result.business_name}&rsquo;s website isn&rsquo;t published yet.</p>
+                <a href={`${basePath}/book`}><Button>Book with {result.result.business_name}</Button></a>
             </div>
         )
     }
 
-    // Keep visitors on the host they came in on (kayla.afroallure.co vs the app domain).
-    const basePath = businessSitePath(result.result.url_name, '', (await headers()).get('host')).replace(/\/$/, '')
+    // A business that hasn't built its booking site yet has no editor row —
+    // this used to crash the page (web_editors[0] is undefined).
+    if (!result.result || !result.result.web_editors?.[0]) return notPublished()
+
+    // What the stylist entered, as schema.org data for search engines (published sites only).
+    const profile = await loadStylistProfile(result.result.url_name)
+    const ld = profile?.published ? <JsonLd data={localBusinessLd(profile, bookingUrl(profile.urlName))} /> : null
 
     if ((result.result.web_editors[0].type as string) === 'BUILDER') {
         const clean = sanitizePage((result.result.web_editors[0] as any).builder_data)
         const info = result.result.published_site && clean.ok ? await loadSiteInfo(result.result.business_id) : null
         if (!info || !clean.ok) {
-            return (
-                <div className="flex items-center justify-center min-h-screen">
-                    <p className="text-muted-foreground">This booking page is not yet published.</p>
-                </div>
-            )
+            return notPublished()
         }
         const planType = effectivePlanType((result.result as any).plan_type) === 'GROWTH' ? 'GROWTH' : 'STARTER'
         const extras = await loadBuilderExtras(result.result.business_id, info, basePath)
         return (
             <div className="min-h-screen">
+                {ld}
                 <BuilderPage page={clean.page} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
             </div>
         )
@@ -113,11 +98,7 @@ export default async function Page({ params }: PageProps) {
         const chosen = !!rawSite && typeof rawSite.templateId === 'string'
         const info = result.result.published_site && chosen ? await loadSiteInfo(result.result.business_id) : null
         if (!info) {
-            return (
-                <div className="flex items-center justify-center min-h-screen">
-                    <p className="text-muted-foreground">This booking page is not yet published.</p>
-                </div>
-            )
+            return notPublished()
         }
         // Template sites render as their template's starter page in the website builder (same text, photos and colors).
         const site = parseSiteData(rawSite)
@@ -125,6 +106,7 @@ export default async function Page({ params }: PageProps) {
         const extras = await loadBuilderExtras(result.result.business_id, info, basePath)
         return (
             <div className="min-h-screen">
+                {ld}
                 <BuilderPage site={site} metadata={{ info, basePath, planType, businessId: result.result.business_id, ...extras }} />
             </div>
         )
@@ -134,6 +116,7 @@ export default async function Page({ params }: PageProps) {
         const brandColor = result.result.brand_color ?? '#FC6161'
         return (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+                {ld}
                 <SectionsRenderer
                     sections={result.result.web_editors[0].section_data ?? []}
                     basePath={basePath}
@@ -143,6 +126,7 @@ export default async function Page({ params }: PageProps) {
                 <a href={`${basePath}/book`}>
                     <Button className='my-10'>Book Now</Button>
                 </a>
+                <BookingByAfroAllure />
             </div>
         )
     }
@@ -156,8 +140,10 @@ export default async function Page({ params }: PageProps) {
 
     return (
         <div>
+            {ld}
             <RuntimeFontLoader fonts={fontsUsed} />
             <PuckRenderer editorData={JSON.parse(result.result.web_editors[0].editor_data!)} />
+            <BookingByAfroAllure />
         </div>
     )
 }

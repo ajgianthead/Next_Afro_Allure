@@ -5,7 +5,7 @@ import { getBannedClients, getBusinessClients } from './actions'
 import { PostgrestError } from '@supabase/supabase-js'
 
 export const metadata = {
-    title: 'Clientele | AfroAllure',
+    title: 'Clientele',
 }
 
 const Clients = async () => {

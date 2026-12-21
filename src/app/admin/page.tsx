@@ -12,7 +12,7 @@ import {
 } from './data'
 import { adminEmails } from '@/lib/auth/requireFounder'
 
-export const metadata = { title: 'Admin | AfroAllure' }
+export const metadata = { title: 'Admin' }
 export const dynamic = 'force-dynamic'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'

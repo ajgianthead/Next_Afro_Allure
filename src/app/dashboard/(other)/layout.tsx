@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Dashboard | AfroAllure',
+    title: 'Dashboard',
 };
 
 export default async function Layout({ children }: any) {

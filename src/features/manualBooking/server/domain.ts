@@ -21,6 +21,7 @@ import { createAdminClient } from "@/app/utils/supabase/admin"
 import { upsertBusinessClientAsAdmin } from "@/features/shared/clients/upsertBusinessClient"
 import { clientConsentedToSms, sendSms } from "@/lib/sms/send"
 import { payLink, smsTemplates } from "@/lib/sms/templates"
+import { SITE_URL } from "@/lib/siteUrl"
 import { expireUnpaidDepositTask } from "trigger/expireDeposit"
 import { DEPOSIT_WINDOW_HOURS } from "./expireDeposit"
 
@@ -211,7 +212,7 @@ export const getPaymentQr = async (appointmentId: string): Promise<PaymentQr> =>
     }
     return {
         paid: false,
-        url: payLink(process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co', appt.id),
+        url: payLink(SITE_URL, appt.id),
         amountCents: remainingBalance(appt),
     }
 }
@@ -270,7 +271,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
         body: smsTemplates.clientPaymentLink({
             business: business.name,
             service: appointment.serviceData.name,
-            url: payLink(process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co', appointment.id),
+            url: payLink(SITE_URL, appointment.id),
         }),
     })
 }

@@ -12,6 +12,7 @@ import { sendPaymentLinkAction } from '@/features/manualBooking/server'
 import QRCode from 'react-qr-code'
 import { canPayBalance, canShowPaymentQr } from '@/features/stripe/balance'
 import { payLink } from '@/lib/sms/templates'
+import { SITE_URL } from '@/lib/siteUrl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import { DashboardTour } from '@/features/tour/tours/DashboardTour'
@@ -549,7 +550,7 @@ function AppointmentDetailsModal({ appointment, businessData, onClose }: { appoi
                         <QRCode
                           size={256}
                           style={{ height: '100%', maxWidth: '100%', width: '100%' }}
-                          value={payLink(process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co', apt.id)}
+                          value={payLink(SITE_URL, apt.id)}
                           viewBox="0 0 256 256"
                         />
                       </div>

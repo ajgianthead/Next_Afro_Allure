@@ -14,8 +14,8 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
     braiders: {
         slug: 'braiders',
         kind: 'specialty',
-        metaTitle: 'Booking App for Braiders | Size × Length Pricing & Deposits | AfroAllure',
-        metaDescription: 'A booking site built for braiders: price knotless, boho and goddess braids by size and length, collect deposits, send prep instructions and charge no-show fees. Start free.',
+        metaTitle: 'Booking App for Braiders: Size × Length Pricing',
+        metaDescription: 'Price knotless braids by size and length, add hair and extras, take deposits, send prep instructions and charge an agreed no-show fee. Start free.',
         eyebrow: 'For braiders',
         heroTitle: <>Stop quoting in the DMs.<br /><em>Let the menu do it.</em></>,
         heroBody: 'Clients pick the style, the size and the length, see the real price and the time it takes, pay the deposit and get your prep list. You get back the hours you spend answering "how much for smedium, mid-back?"',
@@ -103,14 +103,14 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can clients book on Instagram?', 'Put your booking link in your bio and stories. Clients book on your own site at yourname.afroallure.co, with your colors and photos.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/smart-pricing', '/features/scheduling', '/features/client-management'],
+        related: ['/features/smart-pricing', '/features/scheduling', '/features/client-management', '/for/locticians', '/pricing'],
     },
 
     locticians: {
         slug: 'locticians',
         kind: 'specialty',
-        metaTitle: 'Booking App for Locticians | Retwists, Starter Locs & Rebook Reminders | AfroAllure',
-        metaDescription: 'Booking built for locticians: price retwists by length, starter locs by size, add loc repair as an add-on, and remind clients when their next retwist is due. Start free.',
+        metaTitle: 'Booking App for Locticians & Loc Stylists',
+        metaDescription: 'Price retwists by length and starter locs by size, add loc repair as an add-on, and remind clients when their next retwist is due. Start free.',
         eyebrow: 'For locticians',
         heroTitle: <>Your clients come back every few weeks.<br /><em>Make it automatic.</em></>,
         heroBody: 'Locs are a relationship, not a one-off. AfroAllure prices retwists and starters the way you do, and nudges each client when their next maintenance is due, so your book stays full without chasing.',
@@ -189,14 +189,14 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I bring my current clients?', 'Yes. Import a CSV from your old booking app or a spreadsheet. Nobody gets a message when you import.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/smart-pricing', '/features/loyalty'],
+        related: ['/features/reminders', '/features/smart-pricing', '/features/loyalty', '/for/braiders', '/pricing'],
     },
 
     'natural-hair': {
         slug: 'natural-hair',
         kind: 'specialty',
-        metaTitle: 'Booking App for Natural Hair & Silk Press Stylists | AfroAllure',
-        metaDescription: 'Booking for natural hair and silk press stylists: price by length, collect deposits, send prep instructions, reward regulars with loyalty and fill cancellations from a waitlist. Start free.',
+        metaTitle: 'Booking App for Silk Press & Natural Hair',
+        metaDescription: 'Price silk presses and natural styles by length, take deposits, send prep instructions, and fill cancellations from your waitlist. Start free.',
         eyebrow: 'For natural hair & silk press stylists',
         heroTitle: <>Fully booked,<br /><em>without the back-and-forth.</em></>,
         heroBody: 'Silk presses, wash and gos, twist outs, trims. Price them by length, take a deposit, tell clients how to come in, and let a waitlist fill the gaps when someone cancels.',
@@ -221,7 +221,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
         ],
         rows: [
             {
-                eyebrow: 'Waitlist', title: 'A cancellation at 9am, rebooked by 9:05.',
+                eyebrow: 'Waitlist', title: 'For example: a cancellation at 9am, rebooked by 9:05.',
                 body: 'Clients join your waitlist for the dates they want. When a slot opens, the ones whose dates fit get an email straight away and can grab it.',
                 visual: { slot: 'row-1', widget: { kind: 'calendar' } },
             },
@@ -272,14 +272,14 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I take cash?', 'Yes. Mark an appointment paid in cash and there\'s no fee. Card payments go through Stripe.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/reminders', '/features/payments', '/features/analytics'],
+        related: ['/features/reminders', '/features/payments', '/features/analytics', '/for/wigs-and-installs', '/pricing'],
     },
 
     'wigs-and-installs': {
         slug: 'wigs-and-installs',
         kind: 'specialty',
-        metaTitle: 'Booking App for Wig Installs & Sew-ins | AfroAllure',
-        metaDescription: 'Booking for wig and sew-in stylists: price closure, frontal and leave-out installs, note exactly what hair clients bring, collect deposits and charge no-show fees. Start free.',
+        metaTitle: 'Booking App for Wig Installs & Sew-ins',
+        metaDescription: 'Price closure, frontal and leave-out installs, tell clients exactly what hair to bring, take deposits and charge agreed no-show fees. Start free.',
         eyebrow: 'For wig & sew-in stylists',
         heroTitle: <>Closure, frontal or leave-out.<br /><em>Booked right the first time.</em></>,
         heroBody: 'Clients choose the install, see what hair to bring, pay the deposit and agree to your prep before they book. No surprises when they sit down.',
@@ -353,7 +353,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             ['Can I charge for lateness?', 'Yes. Set a flat or percentage late fee and a grace period, shown to clients when they book. If someone runs late, add it to their balance from the appointment.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],
-        related: ['/features/scheduling', '/features/payments', '/features/client-management'],
+        related: ['/features/scheduling', '/features/payments', '/features/client-management', '/for/natural-hair', '/pricing'],
     },
 }
 

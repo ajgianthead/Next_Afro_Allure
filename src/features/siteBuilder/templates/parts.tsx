@@ -127,6 +127,11 @@ export function MediaView({ media, alt, className, eager }: { media: SiteMedia; 
  * stays light), and shows a still frame for visitors who ask for reduced
  * motion (in the gallery they can still open it full size, with controls).
  * Uses the video's own window, so it works in the editor's canvas iframe too.
+ *
+ * Only the first-screen (`eager`) video autoplays, and it preloads just its
+ * metadata. Every other video downloads nothing until it scrolls into view
+ * (no autoplay attribute, preload="none"); until then the box shows the
+ * site's surface color instead of black.
  */
 function VideoView({ media, alt, className, eager }: { media: SiteMedia; alt: string; className?: string; eager?: boolean }) {
     const ref = useRef<HTMLVideoElement>(null)
@@ -137,6 +142,7 @@ function VideoView({ media, alt, className, eager }: { media: SiteMedia; alt: st
         const win = v.ownerDocument.defaultView ?? window
         if (win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             v.pause()
+            v.preload = 'metadata' // a still frame instead of an empty box
             return
         }
         if (!('IntersectionObserver' in win)) { void v.play().catch(() => {}); return }
@@ -152,11 +158,12 @@ function VideoView({ media, alt, className, eager }: { media: SiteMedia; alt: st
             ref={ref}
             src={media.url}
             className={cx('h-full w-full object-cover', className)}
-            autoPlay
+            style={{ backgroundColor: 'var(--s-surface, #EFEAE3)' }}
+            autoPlay={eager}
             muted
             loop
             playsInline
-            preload={eager ? 'auto' : 'metadata'}
+            preload={eager ? 'metadata' : 'none'}
             aria-label={alt}
         />
     )

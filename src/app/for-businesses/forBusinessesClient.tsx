@@ -10,17 +10,17 @@ import { Menu } from "lucide-react";
 import { MarketingMenuDesktop, MarketingMenuMobileLinks } from '@/features/marketing/components/MarketingNav';
 import '@/features/marketing/components/marketing.css';
 import { FEATURE_LINKS, SPECIALTY_LINKS } from '@/features/marketing/menu';
-import {
-    dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, STARTER_LIMITS, TRIAL_DAYS, YEARLY_FREE_MONTHS,
-    YEARLY_FULL_PRICE_CENTS, YEARLY_SAVINGS_CENTS, YEARLY_SAVINGS_PERCENT, yearlyPerMonth, type BillingInterval,
-} from '@/features/billing/plans';
-import { calculateApplicationFee, FREE_FEE_COPY, INSTANT_PAYOUT_FEE_LABEL, PRO_FEE_COPY } from '@/lib/fees';
+import { dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans';
+import { FREE_FEE_COPY } from '@/lib/fees';
 import { slotMedia, type SlotName } from '@/features/marketing/media';
 import { RealMedia } from '@/features/marketing/components/VisualSlot';
 import { MediaPlaceholder } from '@/features/marketing/components/MediaPlaceholder';
 
 
 const RED = '#FC6161';
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737';
 const DARK = '#0F0E0E';
 const DARKER = '#272635';
 const WARM = '#FAF7F2';
@@ -77,7 +77,7 @@ function MobileNav({ isLoggedIn }: { isLoggedIn: boolean }) {
         }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px' }}>
                 <Image src={LOGO} alt="AfroAllure" width={130} style={{ filter: 'brightness(0) invert(1)' }} />
-                <button onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: WARM, display: 'flex' }}>
+                <button onClick={() => setOpen(o => !o)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} style={{ background: 'none', border: 'none', cursor: 'pointer', color: WARM, display: 'flex' }}>
                     <Menu size={24} />
                 </button>
             </div>
@@ -129,10 +129,10 @@ function Nav({ dark = false, isLoggedIn = false }: { dark?: boolean; isLoggedIn?
             background: dark ? 'transparent' : WARM,
             position: 'relative', zIndex: 5,
         }}>
-            <a style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <a href="/" aria-label="AfroAllure home" style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                 <div>
                     <Image style={{ filter: 'brightness(0) invert(1)' }}
-                        src={LOGO} alt="logo-img" width={150} />
+                        src={LOGO} alt="AfroAllure" width={150} />
                 </div>
             </a>
             <MarketingMenuDesktop dark={dark} />
@@ -239,7 +239,7 @@ function Hero({ isLoggedIn }: { isLoggedIn: boolean }) {
                         Start Free
                         <Icon d={ICONS.arrow} size={16} stroke={2} />
                     </a>
-                    <a href="#pricing" style={{
+                    <a href="/pricing" style={{
                         fontFamily: SANS, fontWeight: 600, fontSize: 15,
                         background: 'transparent', color: WARM,
                         border: '1.5px solid rgba(250,247,242,.4)',
@@ -295,7 +295,7 @@ function Features() {
                     <div>
                         <div style={{
                             fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 24, fontWeight: 600,
+                            color: RED_TEXT, marginBottom: 24, fontWeight: 600,
                         }}>Features</div>
                         <h2 style={{
                             fontFamily: SERIF, fontWeight: 400,
@@ -326,7 +326,7 @@ function Features() {
                                 <div style={{ fontFamily: SERIF, fontSize: 23, fontWeight: 500, letterSpacing: '-.015em', marginBottom: 8 }}>{f.name}</div>
                                 <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: MUTED }}>{f.line}</div>
                             </div>
-                            <span style={{ marginTop: 'auto', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: RED, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ marginTop: 'auto', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: RED_TEXT, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                 See how it works <Icon d={ICONS.arrow} size={14} stroke={2} />
                             </span>
                         </a>
@@ -419,203 +419,57 @@ function WhyAfroAllure() {
 // PRICING
 // ─────────────────────────────────────────────────────────────
 function Pricing() {
-    const [interval, setBillingInterval] = useState<BillingInterval>('year')
-    const yearly = interval === 'year'
-    const growth = [
-        'Unlimited bookings & availability schedules',
-        'Analytics, including clients due for a visit',
-        'Loyalty program & client referral program',
-        'Apple Pay, Google Pay, Cash App Pay & Amazon Pay',
-        'Every website layout and animation',
-        'No-show & late fees on a saved card',
-        'SMS Reminders add-on available',
-        PRO_FEE_COPY,
-    ];
-    const starter = [
-        `${STARTER_LIMITS.bookingsPerMonth} bookings a month`,
-        `${STARTER_LIMITS.availabilitySchedules} availability schedule`,
-        'Online booking, deposits & card payments',
-        'Website builder',
-        FREE_FEE_COPY,
-    ];
-    // A worked example for the fee line under the cards: $150 + $30 tip.
-    const keepFree = 18000 - calculateApplicationFee(18000, 'FREE', 3000)
-    const keepPro = 18000 - calculateApplicationFee(18000, 'PRO', 3000)
-
-    const Check = ({ dark }: { dark?: boolean }) => (
-        <span style={{
-            width: 18, height: 18, borderRadius: '50%',
-            background: dark ? RED : WARM, color: dark ? '#fff' : INK,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        }}>
-            <Icon d={ICONS.check} size={11} stroke={2.5} />
-        </span>
-    )
-
+    // A short summary; the full plans live on /pricing.
+    const plans = [
+        {
+            name: 'Starter', price: '$0', per: '/month',
+            line: `Free. ${STARTER_LIMITS.bookingsPerMonth} bookings a month, ${FREE_FEE_COPY}.`,
+        },
+        {
+            name: 'Growth', price: dollars(GROWTH_MONTHLY_CENTS), per: '/month',
+            line: `Or ${dollars(GROWTH_YEARLY_CENTS)}/yr. Unlimited bookings, ${TRIAL_DAYS} days free, standard card processing only.`,
+        },
+    ]
     return (
-        <section id="pricing" className="aa-section" style={{ background: WARM, padding: '120px 56px' }}>
-            <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-                <div style={{ textAlign: 'center', marginBottom: 40 }}>
-                    <div style={{
-                        fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                        color: RED, marginBottom: 22, fontWeight: 600,
-                    }}>Pricing</div>
-                    <h2 style={{
-                        fontFamily: SERIF, fontWeight: 400,
-                        fontSize: 'clamp(40px, 5.2vw, 68px)', lineHeight: 1,
-                        letterSpacing: '-.025em', margin: '0 0 18px', color: INK,
-                    }}>
-                        Simple pricing. <em style={{ fontStyle: 'italic' }}>No surprises.</em>
-                    </h2>
-                    <p style={{ fontFamily: SANS, fontSize: 16, lineHeight: 1.5, color: MUTED, margin: 0 }}>
-                        Try Growth free for {TRIAL_DAYS} days, monthly or yearly. On Growth you pay standard card processing
-                        only, with no platform fee. No AfroAllure fee on tips or cash, on any plan.
-                    </p>
-                </div>
-
-                {/* Monthly / yearly toggle */}
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 40 }}>
-                    <div role="tablist" aria-label="Billing period" style={{
-                        display: 'inline-flex', background: '#fff', border: `1px solid ${LINE}`, borderRadius: 999, padding: 4,
-                    }}>
-                        {(['month', 'year'] as const).map(v => (
-                            <button key={v} type="button" role="tab" aria-selected={interval === v}
-                                onClick={() => setBillingInterval(v)}
-                                style={{
-                                    fontFamily: SANS, fontSize: 14, fontWeight: 600, border: 'none', cursor: 'pointer',
-                                    padding: '10px 20px', borderRadius: 999,
-                                    background: interval === v ? INK : 'transparent', color: interval === v ? '#fff' : MUTED,
-                                    display: 'inline-flex', alignItems: 'center', gap: 8,
-                                }}>
-                                {v === 'month' ? 'Monthly' : 'Yearly'}
-                                {v === 'year' && (
-                                    <span style={{
-                                        background: RED, color: '#fff', fontSize: 10, letterSpacing: '.06em',
-                                        padding: '3px 8px', borderRadius: 999, fontWeight: 700,
-                                    }}>SAVE {YEARLY_SAVINGS_PERCENT}%</span>
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="aa-pricing-grid" style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 20 }}>
-                    {/* GROWTH */}
-                    <div className="aa-pricing-card" style={{
-                        background: '#fff', borderRadius: 24, padding: '40px 36px',
-                        border: `2px solid ${RED}`,
-                        boxShadow: '0 30px 80px -30px rgba(252,97,97,.4), 0 0 0 6px rgba(252,97,97,.08)',
-                        display: 'flex', flexDirection: 'column', position: 'relative',
-                    }}>
-                        <span style={{
-                            position: 'absolute', top: -14, left: 36,
-                            background: RED, color: '#fff',
-                            fontFamily: MONO, fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase',
-                            padding: '7px 14px', borderRadius: 999, fontWeight: 700,
-                            display: 'inline-flex', alignItems: 'center', gap: 6,
+        <section id="pricing" className="aa-section" style={{ background: WARM, padding: '100px 56px' }}>
+            <div style={{ maxWidth: 1000, margin: '0 auto', textAlign: 'center' }}>
+                <div style={{
+                    fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
+                    color: RED_TEXT, marginBottom: 22, fontWeight: 600,
+                }}>Pricing</div>
+                <h2 style={{
+                    fontFamily: SERIF, fontWeight: 400,
+                    fontSize: 'clamp(40px, 5.2vw, 68px)', lineHeight: 1,
+                    letterSpacing: '-.025em', margin: '0 0 40px', color: INK,
+                }}>
+                    Simple pricing. <em style={{ fontStyle: 'italic' }}>No surprises.</em>
+                </h2>
+                <div className="aa-pricing-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, textAlign: 'left' }}>
+                    {plans.map(p => (
+                        <div key={p.name} className="aa-pricing-card" style={{
+                            background: '#fff', borderRadius: 24, padding: '32px 32px',
+                            border: p.name === 'Growth' ? `2px solid ${RED}` : `1px solid ${LINE}`,
                         }}>
-                            <Icon d={ICONS.spark} size={11} fill="currentColor" />
-                            {TRIAL_DAYS} days free
-                        </span>
-
-                        <div style={{
-                            fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 18, fontWeight: 600,
-                        }}>Growth</div>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                            {yearly && (
-                                <span style={{ fontFamily: SERIF, fontSize: 30, color: MUTED, textDecoration: 'line-through', lineHeight: 1 }}>
-                                    {dollars(YEARLY_FULL_PRICE_CENTS)}
-                                </span>
-                            )}
-                            <span style={{
-                                fontFamily: SERIF, fontSize: 60, fontWeight: 400, color: INK,
-                                letterSpacing: '-.03em', lineHeight: 1
-                            }}>{dollars(yearly ? GROWTH_YEARLY_CENTS : GROWTH_MONTHLY_CENTS)}</span>
-                            <span style={{ fontFamily: SANS, fontSize: 14, color: MUTED, fontWeight: 500 }}>/{yearly ? 'year' : 'month'}</span>
+                            <h3 style={{
+                                fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
+                                color: p.name === 'Growth' ? RED_TEXT : MUTED, margin: '0 0 14px', fontWeight: 600,
+                            }}>{p.name}</h3>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                                <span style={{ fontFamily: SERIF, fontSize: 52, color: INK, letterSpacing: '-.03em', lineHeight: 1 }}>{p.price}</span>
+                                <span style={{ fontFamily: SANS, fontSize: 14, color: MUTED, fontWeight: 500 }}>{p.per}</span>
+                            </div>
+                            <p style={{ fontFamily: SANS, fontSize: 15, color: INK, lineHeight: 1.55, margin: '14px 0 0' }}>{p.line}</p>
                         </div>
-                        <div style={{ fontFamily: SANS, fontSize: 13, color: MUTED, marginTop: 8 }}>
-                            {yearly
-                                ? <>That&apos;s {yearlyPerMonth()}/mo — <strong style={{ color: INK }}>{YEARLY_FREE_MONTHS} months free</strong>, you save {dollars(YEARLY_SAVINGS_CENTS)}</>
-                                : <>Cancel anytime · or {dollars(GROWTH_YEARLY_CENTS)}/yr and save {YEARLY_SAVINGS_PERCENT}%</>}
-                        </div>
-
-                        <a href="/register" style={{
-                            marginTop: 28, fontFamily: SANS, fontWeight: 600, fontSize: 14,
-                            background: RED, color: '#fff', border: 'none',
-                            padding: '14px 22px', borderRadius: 999, cursor: 'pointer',
-                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                            textDecoration: 'none',
-                        }}>
-                            Get started free
-                            <Icon d={ICONS.arrow} size={14} stroke={2} />
-                        </a>
-                        <div style={{ fontFamily: SANS, fontSize: 12, color: MUTED, marginTop: 10, textAlign: 'center' }}>
-                            Sign up free, then try Growth for {TRIAL_DAYS} days · no card needed
-                        </div>
-
-                        <div style={{
-                            fontFamily: MONO, fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
-                            color: MUTED, margin: '32px 0 16px', fontWeight: 600,
-                        }}>Everything included</div>
-                        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            {growth.map((f, i) => (
-                                <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: SANS, fontSize: 14, color: INK }}>
-                                    <Check dark />{f}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    {/* STARTER */}
-                    <div className="aa-pricing-card" style={{
-                        background: '#fff', borderRadius: 24, padding: '40px 36px',
-                        border: `1px solid ${LINE}`, display: 'flex', flexDirection: 'column',
-                    }}>
-                        <div style={{
-                            fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: MUTED, marginBottom: 18, fontWeight: 600,
-                        }}>Starter</div>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                            <span style={{ fontFamily: SERIF, fontSize: 60, fontWeight: 400, color: INK, letterSpacing: '-.03em', lineHeight: 1 }}>$0</span>
-                            <span style={{ fontFamily: SANS, fontSize: 14, color: MUTED, fontWeight: 500 }}>/month</span>
-                        </div>
-                        <div style={{ fontFamily: SANS, fontSize: 13, color: MUTED, marginTop: 8 }}>
-                            Free forever · {FREE_FEE_COPY}
-                        </div>
-
-                        <a href="/register" style={{
-                            marginTop: 28, fontFamily: SANS, fontWeight: 600, fontSize: 14,
-                            background: WARM, color: INK, border: `1.5px solid ${INK}`,
-                            padding: '14px 22px', borderRadius: 999, cursor: 'pointer',
-                            display: 'inline-block', textDecoration: 'none', textAlign: 'center',
-                        }}>Start free</a>
-                        <div style={{ fontFamily: SANS, fontSize: 12, color: MUTED, marginTop: 10, textAlign: 'center' }}>
-                            Upgrade to Growth whenever you&apos;re ready
-                        </div>
-
-                        <div style={{
-                            fontFamily: MONO, fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
-                            color: MUTED, margin: '32px 0 16px', fontWeight: 600,
-                        }}>Good for getting started</div>
-                        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            {starter.map((f, i) => (
-                                <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: SANS, fontSize: 14, color: INK }}>
-                                    <Check />{f}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    ))}
                 </div>
-
-                <p style={{ fontFamily: SANS, fontSize: 14, color: INK, lineHeight: 1.6, textAlign: 'center', maxWidth: 640, margin: '32px auto 0' }}>
-                    On a $150 appointment with a $30 tip, you keep <strong>{dollars(keepPro)}</strong> on Growth
-                    and <strong>{dollars(keepFree)}</strong> on Starter.
-                </p>
-                <p style={{ fontFamily: SANS, fontSize: 13, color: MUTED, lineHeight: 1.6, textAlign: 'center', maxWidth: 640, margin: '12px auto 0' }}>
-                    <strong style={{ color: INK }}>Payouts on every plan:</strong> standard payouts to your bank are free and usually arrive in 2 business days.
-                    Need it now? Instant payouts arrive in about 30 minutes, any day, for {INSTANT_PAYOUT_FEE_LABEL} of the amount. Always optional.
-                </p>
+                <a href="/pricing" style={{
+                    marginTop: 32, fontFamily: SANS, fontWeight: 600, fontSize: 15,
+                    background: INK, color: '#fff', padding: '14px 24px', borderRadius: 999,
+                    display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none',
+                }}>
+                    See full pricing and fees
+                    <Icon d={ICONS.arrow} size={16} stroke={2} />
+                </a>
             </div>
         </section>
     );
@@ -696,7 +550,7 @@ function Footer() {
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 16 }}>
                         <div>
                             <Image style={{ filter: 'brightness(0) invert(1)' }}
-                                src={LOGO} alt="logo-img" width={150} />
+                                src={LOGO} alt="AfroAllure" width={150} />
                         </div>
                     </div>
                     <p style={{
@@ -718,7 +572,7 @@ function Footer() {
                         {FEATURE_LINKS.map(l => (
                             <li key={l.href}><a href={l.href} style={{ color: 'rgba(250,247,242,.85)', textDecoration: 'none' }}>{l.label}</a></li>
                         ))}
-                        <li><a href="#pricing" style={{ color: 'rgba(250,247,242,.85)', textDecoration: 'none' }}>Pricing</a></li>
+                        <li><a href="/pricing" style={{ color: 'rgba(250,247,242,.85)', textDecoration: 'none' }}>Pricing</a></li>
                         <li><a href="/register" style={{ color: 'rgba(250,247,242,.85)', textDecoration: 'none' }}>Register</a></li>
                     </ul>
                 </div>

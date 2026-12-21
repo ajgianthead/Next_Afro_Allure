@@ -4,7 +4,7 @@ import NotificationsClient from "./notificationsClient";
 import { createClient } from "@/app/utils/supabase/server";
 
 export const metadata = {
-    title: 'Notifications | AfroAllure',
+    title: 'Notifications',
 };
 
 export default async function Page() {

@@ -1,5 +1,4 @@
 "use client";
-import { Inter, Fraunces } from "next/font/google";
 import './global.css'
 import "./globals.scss";
 import '../styles/globals.css'
@@ -12,10 +11,8 @@ import { CookieBanner, COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from "@/compon
 import { SiteFooter } from "@/components/SiteFooter";
 
 
-const inter = Inter({ subsets: ["latin"] });
 // Full-screen app pages that don't get the page-wide footer.
 const APP_SHELL = /^\/(dashboard|editor)(\/|$)|^\/business\/[^/]+\/edit(\/|$)/
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", weight: ["400", "500", "600", "700"] });
 
 export default function RootLayout({
     children,
@@ -52,19 +49,17 @@ export default function RootLayout({
 
     return (
         <UserWrapper>
-            <html lang="en">
-                <head>
-                    {GA_ID && analyticsConsent && (
-                        <>
-                            <Script
-                                src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-                                strategy="afterInteractive"
-                            />
-                            <Script
-                                id="gtag-init"
-                                strategy="afterInteractive"
-                                dangerouslySetInnerHTML={{
-                                    __html: `
+            {GA_ID && analyticsConsent && (
+                <>
+                    <Script
+                        src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+                        strategy="afterInteractive"
+                    />
+                    <Script
+                        id="gtag-init"
+                        strategy="afterInteractive"
+                        dangerouslySetInnerHTML={{
+                            __html: `
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
@@ -73,33 +68,25 @@ export default function RootLayout({
               page_path: window.location.pathname,
             });
           `,
-                                }}
-                            />
-                        </>
-                    )}
-                </head>
-                {/* A full-height column: the content grows so the footer sits at the
-                    bottom of the screen even when a page is short. */}
-                <body className={`${inter.className} ${fraunces.variable} flex min-h-svh flex-col`}>
-                    <a
-                        href="#main-content"
-                        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:rounded"
-                    >
-                        Skip to main content
-                    </a>
-                    <div id="main-content" className="flex flex-1 flex-col">
-                        {/* Pages fill the space above the footer (see #main-content in globals.css). */}
-                        {children}
-                    </div>
-                    {/* The dashboard and editors are full-screen app layouts with a fixed
-                        sidebar: the page-wide legal bar slid underneath it there. Their
-                        legal links live in the sidebar instead. */}
-                    {!APP_SHELL.test(pathname ?? '') && <SiteFooter />}
-                    <CookieBanner />
-                </body>
-            </html>
-
+                        }}
+                    />
+                </>
+            )}
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:rounded"
+            >
+                Skip to main content
+            </a>
+            <div id="main-content" className="flex flex-1 flex-col">
+                {/* Pages fill the space above the footer (see #main-content in globals.css). */}
+                {children}
+            </div>
+            {/* The dashboard and editors are full-screen app layouts with a fixed
+                sidebar: the page-wide legal bar slid underneath it there. Their
+                legal links live in the sidebar instead. */}
+            {!APP_SHELL.test(pathname ?? '') && <SiteFooter />}
+            <CookieBanner />
         </UserWrapper>
-
     );
 }

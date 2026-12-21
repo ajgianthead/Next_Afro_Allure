@@ -1,8 +1,13 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
+import { SITE_HOST } from '@/lib/siteUrl'
 
-export const metadata = {
-    title: 'Beta Participation Agreement | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Beta Participation Agreement',
+    description: 'The terms for taking part in the AfroAllure beta as a beauty professional.',
+    path: '/beta-agreement',
+})
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -58,7 +63,7 @@ export default function BetaParticipationAgreementPage() {
                     <p>
                         By participating in the Beta, you consent to AfroAllure collecting usage data, feedback, and platform
                         activity to improve the service, as described in our Privacy Policy at{' '}
-                        <Link href="/privacy" className="underline text-[#0F0E0E]">beta.afroallure.co/privacy</Link>.
+                        <Link href="/privacy" className="underline text-[#0F0E0E]">{SITE_HOST}/privacy</Link>.
                     </p>
                 </Section>
 

@@ -1,8 +1,12 @@
+import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 
-export const metadata = {
-    title: 'Refund Policy | AfroAllure',
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Refund Policy',
+    description: 'How refunds work for AfroAllure subscriptions, annual plans and booking transaction fees, and how to request one.',
+    path: '/refunds',
+})
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 

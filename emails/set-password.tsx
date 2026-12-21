@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Html, Head, Body, Container, Section, Row, Column, Text, Link, Preview } from '@react-email/components'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 interface SetPasswordEmailProps {
     firstName: string
@@ -118,5 +119,5 @@ export default function SetPasswordEmail({ firstName, setPasswordUrl }: SetPassw
 
 SetPasswordEmail.PreviewProps = {
     firstName: 'Imani',
-    setPasswordUrl: 'https://beta.afroallure.co/set-password',
+    setPasswordUrl: `${BASE_URL}/set-password`,
 } satisfies SetPasswordEmailProps

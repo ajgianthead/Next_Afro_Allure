@@ -1,4 +1,6 @@
 import { PostgrestError } from "@supabase/supabase-js";
+import type { Metadata } from "next";
+import { loadStylistProfile } from "@/features/stylistSeo/load";
 
 import { BusinessUser } from "@/lib/businessUser/BusinessUser";
 import { createAdminClient } from '@/app/utils/supabase/admin'
@@ -15,9 +17,17 @@ import type { BookingTheme } from "@/features/automatedBooking/types/theme";
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-    title: 'Schedule Appointment',
-};
+// A booking step that repeats the site's services (and comes in ?service=
+// variants): kept out of search results so the site's home page is the one
+// that ranks, but its links are followed.
+export async function generateMetadata({ params }: { params: Promise<{ businessName: string }> }): Promise<Metadata> {
+    const { businessName } = await params
+    const profile = await loadStylistProfile(decodeURIComponent(businessName))
+    return {
+        title: { absolute: profile ? `Book with ${profile.name}` : 'Book an appointment' },
+        robots: { index: false, follow: true },
+    }
+}
 
 export default async function Page({ params, searchParams }: {
     params: { businessName: string }

@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation'
 import { createAdFunnelUser } from '@/app/(marketing)/dm-booking/signupActions'
 
 const RED   = '#FC6161'
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737'
 const WARM  = '#FAF7F2'
 const INK   = '#1A1818'
 const MUTED = '#6F6863'
@@ -166,7 +169,7 @@ export default function SignupModal({ open, onClose }: Props) {
 
                     {error && (
                         <p style={{
-                            fontFamily: SANS, fontSize: 13, color: RED,
+                            fontFamily: SANS, fontSize: 13, color: RED_TEXT,
                             margin: 0, padding: '10px 14px',
                             background: 'rgba(252,97,97,.08)', borderRadius: 8,
                         }}>

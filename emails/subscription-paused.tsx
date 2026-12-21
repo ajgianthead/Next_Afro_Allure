@@ -4,7 +4,7 @@ import { EmailTemplate } from './subscription-welcome'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://beta.afroallure.co'
+import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
 const FEATURE_STYLE: React.CSSProperties = {
     fontFamily: 'Arial, Helvetica, sans-serif',

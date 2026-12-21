@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata = {
     title: 'Appointment Booked',
+    robots: { index: false, follow: false },
 }
 
 export default async function Page({ params }: { params: Promise<{ businessName: string }> }) {

@@ -35,7 +35,7 @@ function useReveal() {
 }
 
 /** Screenshots in order, crossfading while on screen. */
-function Steps({ steps, alt, sizes, playing }: { steps: Step[]; alt: string; sizes: string; playing: boolean }) {
+function Steps({ steps, alt, sizes, playing, priority }: { steps: Step[]; alt: string; sizes: string; playing: boolean; priority?: boolean }) {
     const [i, setI] = useState(0)
     const [tapping, setTapping] = useState(false)
     useEffect(() => {
@@ -49,7 +49,7 @@ function Steps({ steps, alt, sizes, playing }: { steps: Step[]; alt: string; siz
     return (
         <div style={{ position: 'relative' }}>
             {steps.map((s, n) => (
-                <Image key={s.src} src={s.src} alt={n === 0 ? alt : ''} aria-hidden={n !== 0} width={0} height={0} sizes={sizes}
+                <Image key={s.src} src={s.src} alt={n === 0 ? alt : ''} aria-hidden={n !== 0} width={0} height={0} sizes={sizes} preload={priority && n === 0}
                     style={{
                         width: '100%', height: 'auto', display: 'block',
                         ...(n === 0 ? {} : { position: 'absolute', inset: 0 }),
@@ -61,9 +61,10 @@ function Steps({ steps, alt, sizes, playing }: { steps: Step[]; alt: string; siz
     )
 }
 
-function Media({ m, sizes, playing }: { m: SlotMedia; sizes: string; playing: boolean }) {
-    if (m.kind === 'steps') return <Steps steps={m.steps} alt={m.alt} sizes={sizes} playing={playing} />
-    if (m.kind === 'image') return <Image src={m.src} alt={m.alt} width={0} height={0} sizes={sizes} style={{ width: '100%', height: 'auto', display: 'block' }} />
+/** `priority`: the page's hero (its largest paint), so the first image loads eagerly. */
+function Media({ m, sizes, playing, priority }: { m: SlotMedia; sizes: string; playing: boolean; priority?: boolean }) {
+    if (m.kind === 'steps') return <Steps steps={m.steps} alt={m.alt} sizes={sizes} playing={playing} priority={priority} />
+    if (m.kind === 'image') return <Image src={m.src} alt={m.alt} width={0} height={0} sizes={sizes} preload={priority} style={{ width: '100%', height: 'auto', display: 'block' }} />
     if (m.kind === 'video') return <video src={m.src} poster={m.poster} aria-label={m.alt} autoPlay muted loop playsInline preload="metadata" style={{ width: '100%', display: 'block' }} />
     return null
 }
@@ -80,11 +81,11 @@ function Callouts({ callouts, shown }: { callouts?: Callout[]; shown: boolean })
     ))}</>
 }
 
-export function Stage({ m }: { m: SlotMedia }) {
+export function Stage({ m, priority }: { m: SlotMedia; priority?: boolean }) {
     const bleed = m.bleed ?? 'none'
     const { ref, shown, visible } = useReveal()
     const sizes = '(max-width: 1024px) 100vw, 60vw'
-    const shot = <div className="aa-g-shot"><Media m={m} sizes={sizes} playing={visible} /></div>
+    const shot = <div className="aa-g-shot"><Media m={m} sizes={sizes} playing={visible} priority={priority} /></div>
 
     // The window is what shows of a graphic that runs off an edge; the box around
     // it clips there (leaving room for the shadow elsewhere) and fades that edge.
@@ -130,7 +131,7 @@ export function Stage({ m }: { m: SlotMedia }) {
 }
 
 /** A phone screenshot in a slim phone, sliding up from below, with cards around it. */
-export function StagePhone({ m }: { m: SlotMedia }) {
+export function StagePhone({ m, priority }: { m: SlotMedia; priority?: boolean }) {
     const { ref, shown, visible } = useReveal()
     return (
         <figure ref={ref} className={`aa-g aa-g-from-bottom ${shown ? 'is-in' : ''}`} style={{ margin: 0, position: 'relative', width: '100%', maxWidth: 520, marginInline: 'auto' }}>
@@ -139,7 +140,7 @@ export function StagePhone({ m }: { m: SlotMedia }) {
                 boxShadow: '0 50px 90px -24px rgba(15,14,14,.45), inset 0 0 0 1.5px #2A2727',
             }}>
                 <div style={{ position: 'relative', borderRadius: 36, overflow: 'hidden', background: '#fff' }}>
-                    <Media m={m} sizes="(max-width: 720px) 70vw, 300px" playing={visible} />
+                    <Media m={m} sizes="(max-width: 720px) 70vw, 300px" playing={visible} priority={priority} />
                     <span aria-hidden style={{ position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)', width: '30%', height: 20, borderRadius: 11, background: '#0F0E0E' }} />
                 </div>
             </div>

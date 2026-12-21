@@ -1,16 +1,12 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/metadata'
 import DmBookingLandingClient from './dmBookingLandingClient'
 
-export const metadata: Metadata = {
-    title: 'Book by DM. Get paid like a business. | AfroAllure',
-    description:
-        'AfroAllure adds automatic deposit collection, appointment confirmations, and reminders to your existing DM workflow. Free to start. Built specifically for Black beauty professionals.',
-    openGraph: {
-        title: 'Book by DM. Get paid like a business.',
-        description: 'The booking system for stylists who book through DMs.',
-        images: ['/og-dm-booking.jpg'],
-    },
-}
+export const metadata: Metadata = pageMetadata({
+    title: 'Book by DM. Get Paid Like a Business.',
+    description: 'AfroAllure adds deposit collection, appointment confirmations and reminders to the way you already book in your DMs. Free to start.',
+    path: '/dm-booking',
+})
 
 export default function Page() {
     return <DmBookingLandingClient />

@@ -10,10 +10,14 @@ import Image from "next/image";
 import { Menu, Loader2 } from "lucide-react";
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { joinClientWaitlist } from '@/app/waitlist/actions';
+import { SPECIALTY_LINKS } from '@/features/marketing/menu';
 
 
 
 const RED = '#FC6161';
+// The brand red is too light for small text on light backgrounds (3:1); this
+// darker red passes 4.5:1 there. Buttons and large text keep RED.
+const RED_TEXT = '#C83737';
 const DARK = '#0F0E0E';
 const WARM = '#FAF7F2';
 const GOLD = '#C9974A';
@@ -123,7 +127,7 @@ function MobileNav() {
         }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px' }}>
                 <Image src={LOGO} alt="AfroAllure" width={130} />
-                <button onClick={() => setOpen(o => !o)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: INK, display: 'flex' }}>
+                <button onClick={() => setOpen(o => !o)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} style={{ background: 'none', border: 'none', cursor: 'pointer', color: INK, display: 'flex' }}>
                     <Menu size={24} />
                 </button>
             </div>
@@ -162,17 +166,17 @@ function Nav({ dark = false }) {
             padding: '22px 56px', borderBottom: `1px solid ${dark ? 'rgba(250,247,242,.08)' : LINE}`,
             background: dark ? DARK : WARM,
         }}>
-            <a style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <a href="/" aria-label="AfroAllure home" style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                 <div>
-                    <Image src={LOGO} alt="logo-img" width={150} />
+                    <Image src={LOGO} alt="AfroAllure" width={150} />
                 </div>
             </a>
             <div className="aa-nav-links" style={{ display: 'flex', gap: 36, fontFamily: SANS, fontSize: 14, color: muted, fontWeight: 500 }}>
                 <a href="#features">Features</a>
-                <a>Marketplace</a>
+                <a href="#marketplace">Marketplace</a>
                 <a href="/for-businesses">For Businesses</a>
             </div>
-            <a style={{
+            <a href="/register" style={{
                 fontFamily: SANS, fontWeight: 600, fontSize: 13,
                 background: RED, color: '#fff', padding: '11px 18px', borderRadius: 999,
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -360,7 +364,7 @@ function DashboardMock() {
                         </div>
                     </div>
                     <span style={{
-                        fontFamily: SANS, fontSize: 11, fontWeight: 600, color: RED,
+                        fontFamily: SANS, fontSize: 11, fontWeight: 600, color: RED_TEXT,
                         background: 'rgba(252,97,97,.1)', padding: '6px 10px', borderRadius: 999,
                     }}>$495 expected</span>
                 </div>
@@ -504,31 +508,37 @@ function Problem() {
 // ─────────────────────────────────────────────────────────────
 // FEATURES
 // ─────────────────────────────────────────────────────────────
+/** Specialty pages named as people ("wig and sew-in stylists", not "Wigs & sew-ins"); the rest use their menu label. */
+const WHO: Record<string, string> = {
+    '/for/natural-hair': 'natural hair and silk press stylists',
+    '/for/wigs-and-installs': 'wig and sew-in stylists',
+}
+
 function Features() {
     const feats = [
         {
-            i: ICONS.calendar, t: 'Smart Booking System',
-            d: 'Set your hours, services, and buffers once. Clients book themselves — no more DM tag.'
+            i: ICONS.calendar, t: 'Smart Booking System', h: '/features/scheduling',
+            d: 'Set your hours and services once. Clients book themselves — no more DM tag.'
         },
         {
-            i: ICONS.card, t: 'Payments & Deposits',
-            d: 'Take deposits at booking. Cards, Apple Pay, Cash App. Cancellation policy handled.'
+            i: ICONS.card, t: 'Payments & Deposits', h: '/features/payments',
+            d: 'Take deposits at booking. Cards on every plan; Apple Pay, Google Pay and Cash App Pay on Growth. Cancellation policy handled.'
         },
         {
-            i: ICONS.chart, t: 'Business Analytics',
-            d: 'See what services pay best, who your repeat clients are, and what to raise prices on.'
+            i: ICONS.chart, t: 'Business Analytics', h: '/features/analytics',
+            d: 'See which services pay the most and who your repeat clients are. Check your prices against your hourly rate with Smart Pricing.'
         },
         {
-            i: ICONS.page, t: 'Free Booking Page',
-            d: 'Your own page at yourname.afroallure.site. Designed to convert, not to look generic.'
+            i: ICONS.page, t: 'Free Booking Page', h: '/features/website-builder',
+            d: 'Your own page at yourname.afroallure.co. Designed to convert, not to look generic.'
         },
         {
-            i: ICONS.bell, t: 'Automated Reminders',
+            i: ICONS.bell, t: 'Automated Reminders', h: '/features/reminders',
             d: 'Email and SMS reminders go out for you. Less ghosting, fewer empty chairs.'
         },
         {
-            i: ICONS.users, t: 'Client Management',
-            d: 'Notes on hair history, allergies, preferences — right where you need them, every booking.'
+            i: ICONS.users, t: 'Client Management', h: '/features/client-management',
+            d: 'Every client’s visit history and total spend, right where you need them.'
         },
     ];
 
@@ -542,7 +552,7 @@ function Features() {
                     <div>
                         <div style={{
                             fontFamily: MONO, fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase',
-                            color: RED, marginBottom: 24, fontWeight: 600,
+                            color: RED_TEXT, marginBottom: 24, fontWeight: 600,
                         }}>
                             <span style={{ color: MUTED }}>03 &nbsp;</span> Features
                         </div>
@@ -570,7 +580,8 @@ function Features() {
                     border: `1px solid ${LINE}`, borderRadius: 24, overflow: 'hidden', background: '#fff',
                 }}>
                     {feats.map((f, i) => (
-                        <div key={i} className="aa-features-cell" style={{
+                        <a key={i} href={f.h} className="aa-features-cell" style={{
+                            display: 'block', textDecoration: 'none', color: 'inherit',
                             padding: '36px 32px 40px',
                             borderRight: i % 3 !== 2 ? `1px solid ${LINE}` : 'none',
                             borderBottom: i < 3 ? `1px solid ${LINE}` : 'none',
@@ -591,9 +602,21 @@ function Features() {
                             <div style={{
                                 fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: MUTED, fontWeight: 400,
                             }}>{f.d}</div>
-                        </div>
+                        </a>
                     ))}
                 </div>
+
+                {/* Who it's for: each specialty has its own page. */}
+                <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.9, color: MUTED, margin: '28px 0 0', textAlign: 'center' }}>
+                    Built for{' '}
+                    {SPECIALTY_LINKS.map((l, i) => (
+                        <span key={l.href}>
+                            <a href={l.href} style={{ color: INK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{WHO[l.href] ?? l.label.toLowerCase()}</a>
+                            {i < SPECIALTY_LINKS.length - 2 ? ', ' : i === SPECIALTY_LINKS.length - 2 ? ' and ' : '. '}
+                        </span>
+                    ))}
+                    <a href="/pricing" style={{ color: INK, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>See pricing</a>
+                </p>
             </div>
         </section>
     );
@@ -604,7 +627,7 @@ function Features() {
 // ─────────────────────────────────────────────────────────────
 function Marketplace({ openWaitlist }: { openWaitlist: () => void }) {
     return (
-        <section className="aa-section" style={{ background: '#fff', padding: '120px 56px' }}>
+        <section id="marketplace" className="aa-section" style={{ background: '#fff', padding: '120px 56px' }}>
             <div className="aa-marketplace-grid" style={{
                 maxWidth: 1240, margin: '0 auto',
                 display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 80, alignItems: 'center',
@@ -859,23 +882,26 @@ function OfferCTA() {
                     display: 'flex', gap: 8, maxWidth: 480, margin: '0 auto',
                     background: '#fff', borderRadius: 999, padding: 6,
                     boxShadow: '0 20px 60px -20px rgba(15,14,14,.4)',
-                }} onSubmit={(e) => e.preventDefault()}>
+                }} action="/register" method="get">
+                    {/* Carries the email to sign-up, where the form starts filled in. */}
                     <input
                         type="email"
+                        name="email"
+                        aria-label="Your email"
                         placeholder="you@studio.com"
                         style={{
                             flex: 1, border: 'none', outline: 'none', background: 'transparent',
                             padding: '0 18px', fontFamily: SANS, fontSize: 15, color: INK,
                         }}
                     />
-                    <button style={{
+                    <button type="submit" style={{
                         border: 'none', background: INK, color: '#fff',
                         fontFamily: SANS, fontWeight: 600, fontSize: 14,
                         padding: '12px 22px', borderRadius: 999, cursor: 'pointer',
                     }}>Get Started</button>
                 </form>
 
-                <a style={{
+                <a href="/register" style={{
                     display: 'inline-block', marginTop: 22,
                     fontFamily: SANS, fontSize: 14, color: '#fff',
                     borderBottom: '1px solid rgba(255,255,255,.5)', paddingBottom: 2,
@@ -900,7 +926,7 @@ function Footer() {
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 16 }}>
                         <div>
                             <Image style={{ filter: 'brightness(0) invert(1)' }}
-                                src={LOGO} alt="logo-img" width={150} />
+                                src={LOGO} alt="AfroAllure" width={150} />
                         </div>
                     </div>
                     <p style={{
@@ -919,10 +945,10 @@ function Footer() {
                         listStyle: 'none', padding: 0, margin: 0,
                         display: 'flex', flexDirection: 'column', gap: 12, fontFamily: SANS, fontSize: 14
                     }}>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Features</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Marketplace</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>For Businesses</a></li>
-                        <li><a style={{ color: 'rgba(250,247,242,.85)' }}>Register</a></li>
+                        <li><a href="#features" style={{ color: 'rgba(250,247,242,.85)' }}>Features</a></li>
+                        <li><a href="#marketplace" style={{ color: 'rgba(250,247,242,.85)' }}>Marketplace</a></li>
+                        <li><a href="/for-businesses" style={{ color: 'rgba(250,247,242,.85)' }}>For Businesses</a></li>
+                        <li><a href="/register" style={{ color: 'rgba(250,247,242,.85)' }}>Register</a></li>
                     </ul>
                 </div>
                 <div>
@@ -980,7 +1006,7 @@ function WaitlistForm({ onClose }: { onClose: () => void }) {
         <div style={{ padding: '8px 0' }}>
             <div style={{
                 fontFamily: MONO, fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
-                color: RED, marginBottom: 16, fontWeight: 700,
+                color: RED_TEXT, marginBottom: 16, fontWeight: 700,
             }}>Client Waitlist</div>
             <h3 style={{
                 fontFamily: SERIF, fontWeight: 400, fontSize: 26, lineHeight: 1.1,
@@ -1035,7 +1061,7 @@ function WaitlistForm({ onClose }: { onClose: () => void }) {
                         }}
                     />
                     {result === 'error' && (
-                        <p style={{ fontFamily: SANS, fontSize: 13, color: RED, margin: 0 }}>
+                        <p style={{ fontFamily: SANS, fontSize: 13, color: RED_TEXT, margin: 0 }}>
                             Something went wrong. Please try again.
                         </p>
                     )}

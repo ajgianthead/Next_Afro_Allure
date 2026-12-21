@@ -1,7 +1,7 @@
 import ForgotPassword from './forgotPasswordClient'
 
 export const metadata = {
-    title: 'Reset your password | AfroAllure',
+    title: 'Reset your password',
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
