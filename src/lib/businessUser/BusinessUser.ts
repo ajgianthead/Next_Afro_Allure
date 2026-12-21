@@ -251,7 +251,7 @@ export class BusinessUser {
                 try {
                     const resend = new Resend(process.env.RESEND_API_KEY)
                     await resend.emails.send({
-                        from: 'AfroAllure <notifications@beta.afroallure.co>',
+                        from: 'AfroAllure <noreply@reminder.afroallure.co>',
                         to: process.env.FOUNDER_EMAIL,
                         subject: `New signup: ${business.business_name}`,
                         react: FounderNotification({

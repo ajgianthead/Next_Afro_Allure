@@ -16,7 +16,7 @@ import { isLifetime } from "@/features/billing/lifetime";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = 'AfroAllure <noreply@reminder.afroallure.co>';
-const NOTIFY_FROM = 'AfroAllure <notifications@beta.afroallure.co>';
+const NOTIFY_FROM = 'AfroAllure <noreply@reminder.afroallure.co>';
 const SOCIALS = { instagram: 'https://instagram.com/afroallure_' };
 
 async function notifyFounder(subject: string, props: Parameters<typeof FounderNotification>[0]) {
