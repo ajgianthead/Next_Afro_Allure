@@ -13,6 +13,7 @@ export const SITEMAP_PATHS: { path: string; priority: number }[] = [
     { path: '/', priority: 1 },
     { path: '/for-businesses', priority: 0.9 },
     { path: '/pricing', priority: 0.9 },
+    { path: '/free-booking', priority: 0.8 },
     ...Object.keys(FEATURES).map(slug => ({ path: `/features/${slug}`, priority: 0.8 })),
     ...Object.keys(ALL_SPECIALTIES).map(slug => ({ path: `/for/${slug}`, priority: 0.8 })),
     { path: '/dm-booking', priority: 0.6 },

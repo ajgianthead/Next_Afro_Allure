@@ -77,6 +77,10 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
     const uploads = useSiteUploads(businessId, update => setSiteDraft(prev => update(prev)), paths => paths.forEach(p => removedSitePaths.current.add(p)))
     const siteUploading = Object.keys(uploads.progress).length > 0
 
+    // Made their site at /free-booking (it's already live), so the website step is left out.
+    const [hasFreeSite, setHasFreeSite] = useState(false)
+    const steps: readonly Step[] = hasFreeSite ? WELCOME_STEPS.filter(s => s !== 'website') : WELCOME_STEPS
+
     const [booked, setBooked] = useState<BookedAppointment | null>(null)
     const [finished, setFinished] = useState(false)
 
@@ -111,6 +115,7 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
         }
 
         setPolicy(data.policy)
+        setHasFreeSite(!!data.toursCompleted.free_site)
         setStep(firstUnfinishedStep(data.toursCompleted))
         setLoaded(true)
     }
@@ -145,7 +150,7 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [step])
 
-    const index = WELCOME_STEPS.indexOf(step)
+    const index = steps.indexOf(step)
     const go = (next: Step) => {
         setError(null)
         setStep(next)
@@ -214,7 +219,7 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
     const savePolicies = () => run(async () => {
         const res = await saveWelcomePoliciesAction(policy)
         return res.ok ? null : res.error
-    }, 'website')
+    }, hasFreeSite ? 'appointment' : 'website')
 
     // First photo or video becomes the cover; the rest go in the gallery.
     const addSiteMedia = (files: File[]) => {
@@ -349,7 +354,7 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
                                         }}
                                     />
                                 )}
-                                {step === 'done' && <DoneStep urlName={urlName} booked={booked} siteCreated={siteCreated} />}
+                                {step === 'done' && <DoneStep urlName={urlName} booked={booked} siteCreated={siteCreated || hasFreeSite} />}
                             </>
                         )}
                     </div>
@@ -373,8 +378,8 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
                             </button>
                         )}
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-1.5" aria-label={`Step ${index + 1} of ${WELCOME_STEPS.length}`}>
-                                {WELCOME_STEPS.map((s, i) => (
+                            <div className="flex items-center gap-1.5" aria-label={`Step ${index + 1} of ${steps.length}`}>
+                                {steps.map((s, i) => (
                                     <span
                                         key={s}
                                         className="h-1.5 rounded-full transition-all"
@@ -386,7 +391,7 @@ export function WelcomeSetupModal({ open, onComplete }: { open: boolean; onCompl
                                 {canGoBack && (
                                     <button
                                         type="button"
-                                        onClick={() => go(WELCOME_STEPS[index - 1])}
+                                        onClick={() => go(steps[index - 1])}
                                         disabled={saving}
                                         className="flex items-center gap-1 rounded-full h-9 px-3 text-sm font-medium disabled:opacity-50"
                                         style={{ border: `1px solid ${BRAND.border}`, color: BRAND.ink, backgroundColor: '#FFFFFF' }}

@@ -6,7 +6,7 @@
 
 import '@puckeditor/core/puck.css'
 import './editor.css'
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Puck, type Data } from '@puckeditor/core'
@@ -54,7 +54,19 @@ function readBackup(businessId: string): Data | null {
 
 type SaveState = { kind: 'saved'; at: Date | null } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'error'; message: string }
 
-export function BuilderEditor({ page, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor }: {
+/**
+ * Someone building a site at /free-booking before they have an account: edits
+ * are kept in their browser (`onSave`), Publish asks them to sign up
+ * (`onPublish`), and photo uploads wait until they have an account.
+ */
+export interface GuestEditing {
+    onSave: (data: unknown) => void
+    onPublish: (data: unknown) => void
+    /** Shown above the editor (what publishing needs). */
+    notice?: ReactNode
+}
+
+export function BuilderEditor({ page, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor, guest }: {
     /** The saved page, or null to start from the template site in `site` (or the Quickstart starter page). */
     page: unknown
     site: SiteData | null
@@ -72,6 +84,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
      * (sent to the owner to review, or published with their OK).
      */
     adminFor?: string
+    guest?: GuestEditing
 }) {
     const router = useRouter()
     useEffect(() => {
@@ -107,7 +120,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         setSave({ kind: 'saving' })
         const run = (async () => {
             try {
-                const r = await saveBuilderDraftAction(data, adminFor)
+                const r = guest ? (guest.onSave(data), { ok: true as const }) : await saveBuilderDraftAction(data, adminFor)
                 if (!r.ok) {
                     setSave({ kind: 'error', message: r.error })
                     return false
@@ -132,10 +145,10 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         if (JSON.stringify(data) === JSON.stringify(latest.current)) return
         latest.current = data
         version.current++
-        writeBackup(businessId, data)
+        if (!guest) writeBackup(businessId, data)
         setSave({ kind: 'dirty' })
         schedule(AUTOSAVE_MS)
-    }, [schedule, businessId])
+    }, [schedule, businessId, guest])
 
     // Leaving: switching tabs or apps saves now; closing or reloading sends the last edits with
     // sendBeacon (a normal request is cancelled when the page unloads); leaving the editor inside
@@ -144,6 +157,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         const onHide = () => { if (document.visibilityState === 'hidden' && dirty()) void flushRef.current() }
         const onUnload = (e: BeforeUnloadEvent) => {
             if (!dirty()) return
+            if (guest) { guest.onSave(latest.current); return }
             const sent = navigator.sendBeacon?.(adminFor ? `/api/builder/draft?business=${encodeURIComponent(adminFor)}` : '/api/builder/draft', new Blob([JSON.stringify(latest.current)], { type: 'application/json' }))
             if (!sent) e.preventDefault()
         }
@@ -153,11 +167,19 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
             document.removeEventListener('visibilitychange', onHide)
             window.removeEventListener('beforeunload', onUnload)
             if (timer.current) clearTimeout(timer.current)
-            if (dirty()) void saveBuilderDraftAction(latest.current, adminFor).catch(() => {})
+            if (dirty()) {
+                if (guest) guest.onSave(latest.current)
+                else void saveBuilderDraftAction(latest.current, adminFor).catch(() => {})
+            }
         }
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     const publish = useCallback(async () => {
+        if (guest) {
+            await flushRef.current()
+            guest.onPublish(latest.current)
+            return
+        }
         if (adminFor) {
             // Always saved, even untouched, so a starter page counts as their site; the admin
             // then sends it or publishes it from the business's admin page.
@@ -195,10 +217,13 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         toast.success('Your site is live.')
     }, [schedule]) // eslint-disable-line react-hooks/exhaustive-deps
 
-    const askUpgrade = useCallback(() => openUpgrade(), [openUpgrade])
+    const askUpgrade = useCallback(() => {
+        if (guest) toast('Growth layouts and animations come with the Growth plan. Pick a Basic one to publish your site free.')
+        else openUpgrade()
+    }, [openUpgrade, guest])
 
     return (
-        <EditorProvider value={{ info, site, businessId, plan, askUpgrade }}>
+        <EditorProvider value={{ info, site, businessId, plan, askUpgrade, guest: !!guest }}>
             <div className="bld fixed inset-0 z-40 overflow-hidden">
                 <Puck
                     config={config}
@@ -211,9 +236,10 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
                 >
                     {/* Anything that suspends (a font loading, a lazy chunk) waits here, inside the editor,
                         instead of swapping the whole editor for the dashboard's loading screen. */}
-                    <RestoreBackup businessId={businessId} initial={initialData as Data} />
+                    {!guest && <RestoreBackup businessId={businessId} initial={initialData as Data} />}
                     <Suspense fallback={<div className="flex h-[100dvh] items-center justify-center"><Loader2 className="animate-spin" style={{ color: 'var(--b-muted)' }} /></div>}>
-                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor ? 'Save and go back' : undefined} />
+                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor ? 'Save and go back' : undefined}
+                            guest={!!guest} notice={guest?.notice} />
                     </Suspense>
                 </Puck>
             </div>
@@ -221,7 +247,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
     )
 }
 
-function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush, publishLabel }: {
+function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush, publishLabel, guest, notice }: {
     save: SaveState
     published: string | null
     siteUrl: string
@@ -230,6 +256,8 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
     onRetry: () => void
     onFlush: () => Promise<boolean>
     publishLabel?: string
+    guest: boolean
+    notice?: ReactNode
 }) {
     const [adding, setAdding] = useState<number | null>(null)
     const [templates, setTemplates] = useState(false)
@@ -253,8 +281,9 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
 
     return (
         <div className="flex h-[100dvh] flex-col overflow-hidden">
-            <WebsiteBuilderTour />
-            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} publishLabel={publishLabel} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush}
+            {!guest && <WebsiteBuilderTour />}
+            {notice}
+            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} publishLabel={publishLabel} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush} guest={guest}
                 onSiteLook={openSiteLook} live={live} onToggleLive={() => setLive(v => !v)} />
             <div className="relative flex min-h-0 flex-1">
                 <aside className="hidden w-[248px] flex-none flex-col lg:flex" style={{ background: '#fff', borderRight: '1px solid var(--b-line)' }}>
@@ -352,7 +381,7 @@ function PreviewFrame() {
     )
 }
 
-function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive }: {
+function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive, guest }: {
     save: SaveState
     published: string | null
     siteUrl: string
@@ -365,6 +394,7 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, o
     onSiteLook: () => void
     live: boolean
     onToggleLive: () => void
+    guest: boolean
 }) {
     const dispatch = usePuck(s => s.dispatch)
     const router = useRouter()
@@ -386,16 +416,16 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, o
 
     return (
         <header className="flex h-14 flex-none items-center gap-2 px-2 sm:px-3" style={{ background: '#fff', borderBottom: '1px solid var(--b-line)' }}>
-            <Link href={backHref} className="bld-icon-btn" aria-label="Back to the dashboard" onClick={async e => {
+            {!guest && <Link href={backHref} className="bld-icon-btn" aria-label="Back to the dashboard" onClick={async e => {
                 // Unsaved edits: save first; if that fails, ask before leaving.
                 if (save.kind === 'saved') return
                 e.preventDefault()
                 const ok = await onFlush()
                 if (ok || window.confirm('Your latest changes didn’t save. Leave anyway?')) router.push(backHref)
-            }}><ArrowLeft size={18} /></Link>
+            }}><ArrowLeft size={18} /></Link>}
             <div className="hidden min-w-0 sm:block">
-                <p className="text-[14px] font-semibold leading-tight">Website</p>
-                <SaveStatus save={save} onRetry={onRetry} />
+                <p className="text-[14px] font-semibold leading-tight">{guest ? 'Your free booking site' : 'Website'}</p>
+                <SaveStatus save={save} onRetry={onRetry} guest={guest} />
             </div>
 
             <div className="mx-auto hidden items-center gap-0.5 rounded-lg p-0.5 md:flex" style={{ background: '#F3EFE8' }} role="group" aria-label="Preview size">
@@ -434,11 +464,11 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, o
     )
 }
 
-function SaveStatus({ save, onRetry }: { save: SaveState; onRetry: () => void }) {
+function SaveStatus({ save, onRetry, guest }: { save: SaveState; onRetry: () => void; guest?: boolean }) {
     const text = save.kind === 'saving' ? 'Saving…'
         : save.kind === 'dirty' ? 'Unsaved changes'
             : save.kind === 'error' ? save.message
-                : save.at ? 'Draft saved' : 'Drafts save as you go'
+                : guest ? 'Saved on this device' : save.at ? 'Draft saved' : 'Drafts save as you go'
     return (
         <p className="flex items-center gap-1 truncate text-[11.5px]" style={{ color: save.kind === 'error' ? '#B42318' : 'var(--b-muted)' }} aria-live="polite">
             {save.kind === 'saved' && save.at && <Check size={11} />}
