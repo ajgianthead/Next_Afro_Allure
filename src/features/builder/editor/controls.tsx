@@ -121,10 +121,17 @@ export function ColorInput({ label, value, onChange, placeholder }: { label: str
 
 // ─── Media ───────────────────────────────────────────────────────────────────
 
+const GUEST_UPLOAD = 'You can add your own photos and videos once you create your free account. Press Publish to make it.'
+
 function useUpload() {
-    const { businessId } = useEditor()
+    const { businessId, guest } = useEditor()
     const [busy, setBusy] = useState<number | null>(null)
     const [error, setError] = useState('')
+    /** Opens the file picker, or, before they have an account, says why it can't. */
+    const pick = (input: HTMLInputElement | null) => {
+        if (guest) setError(GUEST_UPLOAD)
+        else input?.click()
+    }
     async function upload(file: File): Promise<SiteMedia | null> {
         setError(''); setBusy(0)
         try {
@@ -134,7 +141,7 @@ function useUpload() {
             return null
         } finally { setBusy(null) }
     }
-    return { upload, busy, error }
+    return { upload, busy, error, pick }
 }
 
 function Thumb({ media }: { media: SiteMedia }) {
@@ -145,18 +152,18 @@ function Thumb({ media }: { media: SiteMedia }) {
 
 export function MediaInput({ label, value, onChange, accept = 'image', help }: { label: string; value: SiteMedia | null; onChange: (v: SiteMedia | null) => void; accept?: 'image' | 'media'; help?: string }) {
     const input = useRef<HTMLInputElement>(null)
-    const { upload, busy, error } = useUpload()
+    const { upload, busy, error, pick } = useUpload()
     return (
         <Field label={label} help={error || (accept === 'media' ? [help, VIDEO_NOTE].filter(Boolean).join(' ') : help)}>
             <div className="flex items-center gap-3">
-                <button type="button" onClick={() => input.current?.click()} disabled={busy !== null}
+                <button type="button" onClick={() => pick(input.current)} disabled={busy !== null}
                     className="relative flex h-16 w-24 flex-none items-center justify-center overflow-hidden rounded-lg"
                     style={{ border: '1.5px dashed var(--b-line)', background: '#fff', color: 'var(--b-muted)' }}
                     aria-label={value ? `Replace ${label}` : `Upload ${label}`}>
                     {busy !== null ? <Loader2 size={18} className="animate-spin" /> : value ? <Thumb media={value} /> : <ImagePlus size={18} />}
                 </button>
                 <div className="flex flex-col items-start gap-1 text-[12px]">
-                    <button type="button" className="font-semibold" style={{ color: 'var(--b-coral)' }} onClick={() => input.current?.click()} disabled={busy !== null}>
+                    <button type="button" className="font-semibold" style={{ color: 'var(--b-coral)' }} onClick={() => pick(input.current)} disabled={busy !== null}>
                         {busy !== null ? `Uploading ${Math.round(busy * 100)}%` : value ? 'Replace' : accept === 'media' ? 'Upload photo or video' : 'Upload photo'}
                     </button>
                     {value && <button type="button" style={{ color: 'var(--b-muted)' }} onClick={() => onChange(null)}>Remove</button>}
@@ -170,7 +177,7 @@ export function MediaInput({ label, value, onChange, accept = 'image', help }: {
 
 export function MediaListInput({ label, value, onChange, max, help }: { label: string; value: SiteMedia[]; onChange: (v: SiteMedia[]) => void; max: number; help?: string }) {
     const input = useRef<HTMLInputElement>(null)
-    const { upload, busy, error } = useUpload()
+    const { upload, busy, error, pick } = useUpload()
     const list = value ?? []
     return (
         <Field label={`${label} (${list.length}/${max})`} help={error || [help, VIDEO_NOTE].filter(Boolean).join(' ')}>
@@ -184,7 +191,7 @@ export function MediaListInput({ label, value, onChange, max, help }: { label: s
                     </div>
                 ))}
                 {list.length < max && (
-                    <button type="button" onClick={() => input.current?.click()} disabled={busy !== null} aria-label={`Add to ${label}`}
+                    <button type="button" onClick={() => pick(input.current)} disabled={busy !== null} aria-label={`Add to ${label}`}
                         className="flex aspect-square items-center justify-center rounded-md" style={{ border: '1.5px dashed var(--b-line)', color: 'var(--b-muted)', background: '#fff' }}>
                         {busy !== null ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                     </button>

@@ -10,6 +10,12 @@ import { ResendConfirmationButton } from '../ResendConfirmationButton'
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
 /** Messages for `/login?error=…` (set by the auth email routes). */
+/** Where to go after signing in: `?next=` when it's a dashboard page (never another site), else the dashboard. */
+function afterLogin(): string {
+    const next = new URLSearchParams(window.location.search).get('next') ?? ''
+    return /^\/dashboard(\/[\w-]+)*$/.test(next) ? next : '/dashboard'
+}
+
 const LINK_ERRORS: Record<string, string> = {
     link_expired: 'That link has expired or was already used. Sign in below, or create your account again if you never confirmed your email.',
     // Usually a link opened in a different browser than signup: the email is
@@ -38,7 +44,7 @@ export default function Login({ linkError }: { linkError?: string }) {
                 setLoading(false)
                 return
             }
-            router.replace('/dashboard')
+            router.replace(afterLogin())
         } catch {
             setError('Something went wrong. Please try again.')
             setLoading(false)

@@ -16,6 +16,8 @@ export interface EditorContextValue {
     plan: PlanType
     /** Opens the "this needs Growth" prompt. */
     askUpgrade: (what: string) => void
+    /** Building at /free-booking without an account yet: nothing can be uploaded. */
+    guest?: boolean
 }
 
 const EditorContext = createContext<EditorContextValue | null>(null)

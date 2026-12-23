@@ -5,6 +5,7 @@ import { Joyride, EVENTS, STATUS, ACTIONS } from 'react-joyride'
 import type { Step, EventData } from 'react-joyride'
 import { ensureTimezoneAction, markTourComplete } from './actions'
 import { WelcomeSetupModal } from '@/features/welcomeSetup/components/WelcomeSetupModal'
+import { LiveSiteDialog } from '@/features/freeSite/components/LiveSiteDialog'
 import { browserTimezone } from '@/lib/timezone'
 import { TOUR_STEPS } from './tourSteps'
 import { TourTooltip } from './TourTooltip'
@@ -49,9 +50,12 @@ interface TourProviderProps {
     businessId: string
     isOnboarded: boolean
     hasTimezone?: boolean
+    /** Signed up at /free-booking and the site isn't live yet: it goes live first, then the welcome setup. */
+    freeSitePending?: boolean
 }
 
-export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true }: TourProviderProps) {
+export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true, freeSitePending = false }: TourProviderProps) {
+    const [showLiveSite, setShowLiveSite] = useState(freeSitePending)
     const [toursCompleted, setToursCompleted] = useState<Record<string, boolean>>(initial)
     // New businesses go through the welcome setup (location, hours,
     // services, policies, first appointment) before any product tour. Businesses that already went through the
@@ -204,8 +208,9 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
             unregisterStepSetup,
         }}>
             {children}
+            <LiveSiteDialog open={showLiveSite} onClose={() => setShowLiveSite(false)} />
             <WelcomeSetupModal
-                open={showWelcome}
+                open={showWelcome && !showLiveSite}
                 onComplete={() => {
                     showWelcomeRef.current = false
                     setShowWelcome(false)

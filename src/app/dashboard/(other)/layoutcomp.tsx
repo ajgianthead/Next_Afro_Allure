@@ -145,6 +145,7 @@ export default function LayoutComp({ children, businessData }: { children: React
             businessId={businessData?.business_id ?? ''}
             isOnboarded={businessData?.is_onboarded ?? true}
             hasTimezone={!!businessData?.account_settings?.timezone}
+            freeSitePending={!!(businessData?.tours_completed as Record<string, boolean> | null)?.free_site_pending}
         >
         <div lang="en" className="w-full">
             <SidebarProvider
