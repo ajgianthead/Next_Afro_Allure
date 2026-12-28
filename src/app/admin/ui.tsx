@@ -76,9 +76,10 @@ export function planPill(status: string | null): { label: string; color: string 
 }
 
 /** Where an admin-created account is in the hand-over, or null for self sign-ups. */
-export function handoverPill(row: { account_source: string | null; invited_at: string | null; claimed_at: string | null }): { label: string; color: string } | null {
+export function handoverPill(row: { account_source: string | null; invited_at: string | null; claimed_at: string | null; claim_expired_at?: string | null }): { label: string; color: string } | null {
     if (row.account_source !== 'admin') return null
     if (row.claimed_at) return { label: 'Claimed', color: ADMIN.green }
+    if (row.claim_expired_at) return { label: 'Expired', color: ADMIN.red }
     if (row.invited_at) return { label: 'Invited', color: ADMIN.gold }
     return { label: 'Not invited', color: ADMIN.muted }
 }

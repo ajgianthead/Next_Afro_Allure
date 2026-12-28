@@ -52,7 +52,7 @@ export function Inspector({ onClose }: { onClose?: () => void }) {
             </div>
             <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
                 {tab === 'properties' && <PropertiesTab def={def} props={props} setContent={setContent} setStyle={setStyle} />}
-                {tab === 'layout' && <LayoutTab def={def} layout={props.layout} setLayout={setLayout} />}
+                {tab === 'layout' && <LayoutTab id={(item.props as { id: string }).id} def={def} layout={props.layout} setLayout={setLayout} />}
                 {tab === 'animation' && <AnimationTab id={(item.props as { id: string }).id} animation={props.animation} setAnimation={setAnimation} />}
             </div>
         </div>

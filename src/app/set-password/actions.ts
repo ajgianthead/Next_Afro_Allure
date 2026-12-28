@@ -39,7 +39,7 @@ export async function completeClaim(acceptedTerms: boolean): Promise<{ ok: true 
     const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
     const update: Record<string, unknown> = {}
     if (!biz.tos_accepted_at) Object.assign(update, { tos_accepted_at: now, tos_ip_address: ip })
-    if (biz.account_source === 'admin' && !biz.claimed_at) update.claimed_at = now
+    if (biz.account_source === 'admin' && !biz.claimed_at) Object.assign(update, { claimed_at: now, claim_expires_at: null })
     if (Object.keys(update).length > 0) {
         const { error } = await db.from('business_users').update(update as any).eq('business_id', biz.business_id)
         if (error) return { ok: false, error: error.message }

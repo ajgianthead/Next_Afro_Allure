@@ -16,6 +16,7 @@ import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import type { SiteData, SiteInfo } from '@/features/siteBuilder/siteData'
 import { buildConfig, type BuilderData } from '../config'
 import type { PlanType } from '../gating'
+import type { StoredPage } from '../page'
 import { presetPage, templateToBuilder } from '../presets'
 import type { BuilderMetadata } from '../render/context'
 import { publishBuilderPageAction, saveBuilderDraftAction } from '../server/actions'
@@ -66,9 +67,11 @@ export interface GuestEditing {
     notice?: ReactNode
 }
 
-export function BuilderEditor({ page, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor, guest }: {
+export function BuilderEditor({ page, live: livePage = null, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor, guest }: {
     /** The saved page, or null to start from the template site in `site` (or the Quickstart starter page). */
     page: unknown
+    /** The published page, if any. */
+    live?: StoredPage | null
     site: SiteData | null
     metadata: BuilderMetadata
     info: SiteInfo
@@ -97,6 +100,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
     const { openUpgrade } = useUpgrade()
     const [save, setSave] = useState<SaveState>({ kind: 'saved', at: null })
     const [published, setPublished] = useState<string | null>(publishedAt)
+    const [live, setLive] = useState<StoredPage | null>(livePage)
     const latest = useRef<Data>(initialData as Data)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
     // Every change bumps `version`; `savedVersion` is the newest one the server has.
@@ -202,8 +206,9 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         if (timer.current) { clearTimeout(timer.current); timer.current = null }
         if (inflight.current) await inflight.current
         const v = version.current
+        const publishing = latest.current
         setSave({ kind: 'saving' })
-        const r = await publishBuilderPageAction(latest.current).catch(() => ({ ok: false as const, error: 'Couldn’t publish. Check your connection and try again.' }))
+        const r = await publishBuilderPageAction(publishing).catch(() => ({ ok: false as const, error: 'Couldn’t publish. Check your connection and try again.' }))
         if (!r.ok) {
             setSave({ kind: 'error', message: r.error })
             toast.error(r.error)
@@ -214,6 +219,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
         setSave(dirty() ? { kind: 'dirty' } : { kind: 'saved', at: new Date() })
         if (dirty()) schedule(AUTOSAVE_MS); else clearBackup(businessId)
         setPublished(r.data.publishedAt)
+        setLive(publishing as unknown as StoredPage)
         toast.success('Your site is live.')
     }, [schedule]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -223,7 +229,7 @@ export function BuilderEditor({ page, site, metadata, info, businessId, plan, si
     }, [openUpgrade, guest])
 
     return (
-        <EditorProvider value={{ info, site, businessId, plan, askUpgrade, guest: !!guest }}>
+        <EditorProvider value={{ info, site, businessId, plan, live, askUpgrade, guest: !!guest }}>
             <div className="bld fixed inset-0 z-40 overflow-hidden">
                 <Puck
                     config={config}

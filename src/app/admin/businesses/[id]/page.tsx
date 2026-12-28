@@ -4,7 +4,8 @@ import { getBusinessDetail } from '@/features/admin/server/queries'
 import { describePlan } from '@/features/admin/plans'
 import { bookingUrl } from '@/lib/bookingUrl'
 import { ADMIN, Card, PageTitle, Pill, fmtDate, handoverPill, money, planPill } from '../../ui'
-import { InviteButton, NotesEditor, PlanControl } from './controls'
+import { ExpiryControl, InviteButton, NotesEditor, PlanControl } from './controls'
+import { expiryLabel } from '@/features/claimExpiry/expiry'
 import { AdminSetup } from './AdminSetup'
 import { SiteControls } from './SiteControls'
 
@@ -21,6 +22,9 @@ const ACTIONS: Record<string, string> = {
     setup_deposit: 'Set the deposit',
     sent_site_review: 'Sent the site to review',
     published_site: 'Published their site',
+    set_expiry: 'Changed the expiry',
+    revived_account: 'Revived the account',
+    expired_account: 'Took the account down',
 }
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
@@ -58,6 +62,9 @@ export default async function AdminBusinessPage({ params, searchParams }: { para
                     {biz.business_name}
                     <Pill color={plan.color}>{plan.label}</Pill>
                     {handover && <Pill color={handover.color}>{handover.label}</Pill>}
+                    {isAdminCreated && !biz.claimed_at && !biz.claim_expired_at && biz.claim_expires_at && (
+                        <Pill color={ADMIN.muted}>{expiryLabel(biz.claim_expires_at, null)}</Pill>
+                    )}
                 </span>
             </PageTitle>
             {created && (
@@ -95,6 +102,12 @@ export default async function AdminBusinessPage({ params, searchParams }: { para
                     </Card>
 
                     {isAdminCreated && !biz.claimed_at && (
+                        <Card title="Expiry">
+                            <ExpiryControl businessId={biz.business_id} expiresAt={biz.claim_expires_at ?? null} expiredAt={biz.claim_expired_at ?? null} />
+                        </Card>
+                    )}
+
+                    {isAdminCreated && !biz.claimed_at && !biz.claim_expired_at && (
                         <Card title="Invite">
                             <p className="text-sm" style={{ color: ADMIN.cream }}>
                                 Emails {biz.email} a link to set their password and accept the terms.

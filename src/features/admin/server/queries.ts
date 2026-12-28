@@ -19,9 +19,11 @@ export interface AdminBusinessRow {
     claimed_at: string | null
     completed_stripe_onboarding: boolean | null
     published_site: boolean | null
+    claim_expires_at: string | null
+    claim_expired_at: string | null
 }
 
-const ROW_FIELDS = 'business_id, business_name, email, url_name, created_at, plan_type, subscription_status, complimentary_until, account_source, invited_at, claimed_at, completed_stripe_onboarding, published_site'
+const ROW_FIELDS = 'business_id, business_name, email, url_name, created_at, plan_type, subscription_status, complimentary_until, account_source, invited_at, claimed_at, completed_stripe_onboarding, published_site, claim_expires_at, claim_expired_at'
 
 export async function listBusinesses(): Promise<AdminBusinessRow[]> {
     const { data } = await createAdminClient()

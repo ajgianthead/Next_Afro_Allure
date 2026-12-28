@@ -194,6 +194,8 @@ export interface SiteThemeProps {
     intro?: 'none' | 'name' | 'logo'
     /** Growth: a "View" circle follows the pointer over photos (computers). */
     viewCursor?: boolean
+    /** Set on publish: the motion above was published on Growth, so it keeps playing on Starter. Never shown. */
+    motionKept?: boolean
 }
 
 export type AccentWords = 'italic' | 'color' | 'both'

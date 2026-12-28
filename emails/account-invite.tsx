@@ -9,13 +9,15 @@ interface AccountInviteEmailProps {
     setPasswordUrl: string
     /** The live booking site, when one is published. */
     siteUrl?: string | null
+    /** "Friday, January 15": when the account comes down if they don't claim it. */
+    claimBy?: string | null
 }
 
 const BODY = { fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 15, color: '#3A3532', margin: '0 0 16px 0', lineHeight: 1.6 }
 const SMALL = { fontFamily: 'Arial, Helvetica, sans-serif', fontSize: 13, color: '#6F6863', margin: '0 0 12px 0', lineHeight: 1.6 }
 
 /** Sent from the admin to the owner of an account set up for them. */
-export default function AccountInviteEmail({ businessName, setPasswordUrl, siteUrl }: AccountInviteEmailProps) {
+export default function AccountInviteEmail({ businessName, setPasswordUrl, siteUrl, claimBy }: AccountInviteEmailProps) {
     return (
         <Html lang="en">
             <Head />
@@ -40,6 +42,11 @@ export default function AccountInviteEmail({ businessName, setPasswordUrl, siteU
                                 <Text style={BODY}>
                                     Set your password to take over the account. Then connect Stripe from your dashboard so deposits and payments reach your bank. It takes about five minutes.
                                 </Text>
+                                {claimBy && (
+                                    <Text style={BODY}>
+                                        It&apos;s yours free. Claim it by <strong>{claimBy}</strong> to keep it; after that we take it down.
+                                    </Text>
+                                )}
 
                                 <Row>
                                     <Column style={{ textAlign: 'center', padding: '8px 0 8px 0' }}>

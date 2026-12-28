@@ -65,8 +65,8 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
         '--s-button-radius': `${theme.buttonRadius}px`,
     } as React.CSSProperties
 
-    // Site-wide motion (Site look): live Growth pages only.
-    const extras = !editing && !metadata.still && metadata.planType === 'GROWTH'
+    // Site-wide motion (Site look): live Growth pages, or pages that published it on Growth.
+    const extras = !editing && !metadata.still && (metadata.planType === 'GROWTH' || !!themeProps.motionKept)
     const intro = themeProps.intro && themeProps.intro !== 'none' ? themeProps.intro : null
 
     return (

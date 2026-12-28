@@ -20,6 +20,8 @@ import AccountInviteEmail from '../../../../emails/account-invite'
 import SiteReadyEmail from '../../../../emails/site-ready'
 import { sanitizePage } from '@/features/builder/page'
 import { editingBusiness, publishPage } from '@/features/builder/server/draft'
+import { expiryFrom, isExpiryDays, type ExpiryDays } from '@/features/claimExpiry/expiry'
+import { deleteUnclaimedAccount, hideAccount, reviveAccount, setPasswordLink } from '@/features/claimExpiry/server/lifecycle'
 
 const FROM = 'AfroAllure <noreply@reminder.afroallure.co>'
 const NOT_ALLOWED = { ok: false as const, error: 'Not allowed.' }
@@ -36,6 +38,8 @@ export interface NewBusinessInput {
     address: { line_1: string; line_2: string; city: string; state: string; zip_code: string }
     consentNote: string
     plan: AdminPlanChoice
+    /** Days the owner has to claim it before it comes down; null never expires. */
+    expiryDays: ExpiryDays | null
 }
 
 export async function createBusinessAccountAction(input: NewBusinessInput): Promise<Result<{ businessId: string }>> {
@@ -70,7 +74,8 @@ export async function createBusinessAccountAction(input: NewBusinessInput): Prom
         return { ok: false, error: err?.message ?? 'Could not create the account.' }
     }
 
-    const { error } = await createAdminClient().from('business_users').update(planFields(input.plan) as any).eq('business_id', businessId)
+    const expiry = isExpiryDays(input.expiryDays) ? { claim_expires_at: expiryFrom(input.expiryDays), claim_reminders_sent: 0 } : {}
+    const { error } = await createAdminClient().from('business_users').update({ ...planFields(input.plan), ...expiry } as any).eq('business_id', businessId)
     if (error) return { ok: false, error: `Account created, but the plan wasn't saved: ${error.message}` }
 
     await logAdminAction(admin.email, businessId, 'created_account', { email, plan: input.plan.kind, consent: input.consentNote.trim() })
@@ -85,18 +90,21 @@ export async function sendInviteAction(businessId: string): Promise<Result> {
     const db = createAdminClient()
     const { data: biz } = await db
         .from('business_users')
-        .select('business_name, email, url_name, published_site, claimed_at, invite_count')
+        .select('business_name, email, url_name, published_site, claimed_at, invite_count, claim_expires_at, claim_expired_at, account_settings')
         .eq('business_id', businessId)
         .single() as any
     if (!biz) return { ok: false, error: 'Business not found.' }
     if (biz.claimed_at) return { ok: false, error: 'They already set their password. If they forgot it, they can use "Forgot password?" on the sign-in page.' }
-
-    const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'recovery', email: biz.email })
-    const hashed = link?.properties?.hashed_token
-    if (linkError || !hashed) return { ok: false, error: linkError?.message ?? 'Could not make the password link.' }
+    if (biz.claim_expired_at) return { ok: false, error: 'This account expired. Revive it first.' }
 
     const origin = await appOrigin()
-    const setPasswordUrl = `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=recovery&next=/set-password`
+    const link = await setPasswordLink(db as any, biz.email, origin)
+    if (!link.ok) return { ok: false, error: link.error }
+    const setPasswordUrl = link.url
+    const timeZone = biz.account_settings?.timezone || 'America/New_York'
+    const claimBy = biz.claim_expires_at
+        ? new Date(biz.claim_expires_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone })
+        : null
     const site = biz.published_site ? bookingUrl(biz.url_name) : null
     const siteUrl = site && site.startsWith('/') ? `${origin}${site}` : site
 
@@ -105,7 +113,7 @@ export async function sendInviteAction(businessId: string): Promise<Result> {
             from: FROM,
             to: biz.email,
             subject: `${biz.business_name} is set up on AfroAllure`,
-            react: AccountInviteEmail({ businessName: biz.business_name, setPasswordUrl, siteUrl }),
+            react: AccountInviteEmail({ businessName: biz.business_name, setPasswordUrl, siteUrl, claimBy }),
         })
         if (error) return { ok: false, error: `The email didn't send: ${error.message}` }
     } catch (err: any) {
@@ -318,5 +326,60 @@ export async function saveAdminNotesAction(businessId: string, notes: string): P
         .eq('business_id', businessId)
     if (error) return { ok: false, error: error.message }
     revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}
+
+// ─── Claim expiry ────────────────────────────────────────────────────────────
+
+/** Sets when an unclaimed account comes down: `days` from now, or never (null). Restarts the reminders. */
+export async function setClaimExpiryAction(businessId: string, days: ExpiryDays | null): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    if (days !== null && !isExpiryDays(days)) return { ok: false, error: 'Pick 7, 14 or 30 days.' }
+    const db = createAdminClient()
+    const { data: biz } = await db.from('business_users').select('claimed_at, claim_expired_at').eq('business_id', businessId).maybeSingle() as any
+    if (!biz) return { ok: false, error: 'Business not found.' }
+    if (biz.claimed_at) return { ok: false, error: 'They already claimed it.' }
+    if (biz.claim_expired_at) return { ok: false, error: 'This account expired. Revive it instead.' }
+    const { error } = await db.from('business_users')
+        .update({ claim_expires_at: days ? expiryFrom(days) : null, claim_reminders_sent: 0 } as any)
+        .eq('business_id', businessId)
+    if (error) return { ok: false, error: error.message }
+    await logAdminAction(admin.email, businessId, 'set_expiry', { days })
+    revalidatePath('/admin', 'layout')
+    return { ok: true, data: undefined }
+}
+
+/** Brings back an expired account with a new expiry. */
+export async function reviveAccountAction(businessId: string, days: ExpiryDays): Promise<Result<{ urlName: string; gotOldName: boolean }>> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    if (!isExpiryDays(days)) return { ok: false, error: 'Pick 7, 14 or 30 days.' }
+    const r = await reviveAccount(createAdminClient() as any, businessId, days)
+    if (!r.ok) return r
+    await logAdminAction(admin.email, businessId, 'revived_account', { days, url_name: r.urlName })
+    revalidatePath('/admin', 'layout')
+    return { ok: true, data: { urlName: r.urlName, gotOldName: r.gotOldName } }
+}
+
+/** Takes an unclaimed account down now, as if it had expired. */
+export async function expireAccountNowAction(businessId: string): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const r = await hideAccount(createAdminClient() as any, businessId)
+    if (!r.ok) return r
+    await logAdminAction(admin.email, businessId, 'expired_account', {})
+    revalidatePath('/admin', 'layout')
+    return { ok: true, data: undefined }
+}
+
+/** Deletes an unclaimed account for good. */
+export async function deleteUnclaimedAccountAction(businessId: string): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    const r = await deleteUnclaimedAccount(createAdminClient() as any, businessId)
+    if (!r.ok) return r
+    await logAdminAction(admin.email, businessId, 'deleted_account', {})
+    revalidatePath('/admin', 'layout')
     return { ok: true, data: undefined }
 }

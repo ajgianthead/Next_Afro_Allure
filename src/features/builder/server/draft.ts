@@ -6,7 +6,7 @@ import { createAdminClient } from '@/app/utils/supabase/admin'
 import { adminUser } from '@/lib/auth/requireFounder'
 import { effectivePlanType } from '@/lib/beta'
 import { resolveTheme, toBookingTheme } from '@/features/siteBuilder/themes'
-import { proViolations, type PlanType } from '../gating'
+import { motionViolations, proViolations, stampMotion, type PlanType } from '../gating'
 import { sanitizePage, type StoredPage } from '../page'
 import { SECTION_LABELS, type SectionType, type SiteThemeProps } from '../types'
 
@@ -60,14 +60,22 @@ export async function publishPage(own: Editing, page: StoredPage): Promise<Resul
     if (rowError) return { ok: false, error: 'Could not publish. Please try again.' }
 
     const { data: row } = await own.supabase.from('web_editors').select('builder_data' as any).eq('business_id', own.business.business_id).maybeSingle()
-    const published = ((row as any)?.builder_data as StoredPage | null)?.content ?? []
-    const blocked = proViolations(page.content as any, published as any, own.plan)
+    const live = (row as any)?.builder_data as StoredPage | null
+    const blocked = proViolations(page.content as any, (live?.content ?? []) as any, own.plan)
     if (blocked.length) {
         const names = [...new Set(blocked.map(b => SECTION_LABELS[b.type as SectionType] ?? b.type))].join(', ')
         return { ok: false, error: `${names} uses a Growth layout or animation. Upgrade to Growth to publish it, or choose a Basic one.` }
     }
 
-    const theme = { ...(page.root.props as Partial<SiteThemeProps>) }
+    // Site-wide motion Starter can't use is published switched off (it never plays for Starter anyway).
+    const liveRoot = (live?.root?.props ?? null) as Partial<SiteThemeProps> | null
+    let root = { ...(page.root.props as Partial<SiteThemeProps>) }
+    for (const key of motionViolations(root, liveRoot, own.plan)) root = { ...root, [key]: key === 'intro' ? 'none' : false }
+    root = stampMotion(root, liveRoot, own.plan)
+    if (root.motionKept === undefined) delete root.motionKept
+    page = { ...page, root: { props: root as Record<string, unknown> } }
+
+    const theme = { ...root }
     const now = new Date().toISOString()
     const fields: Record<string, unknown> = {
         type: 'BUILDER',

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createBusinessAccountAction } from '@/features/admin/server/actions'
 import { DEFAULT_FREE_DAYS, daysFromNow, type AdminPlanChoice } from '@/features/admin/plans'
 import { slugify } from '@/lib/businessSlug'
+import { DEFAULT_EXPIRY_DAYS, type ExpiryDays } from '@/features/claimExpiry/expiry'
+import { ExpiryPicker } from '../ExpiryPicker'
 import { ADMIN, Card, buttonStyle, inputStyle } from '../../ui'
 
 const ZONES = [
@@ -40,6 +42,7 @@ export function NewBusinessForm({ bookingDomain }: { bookingDomain: string }) {
     const [plan, setPlan] = useState<PlanKind>('growth_free')
     const [until, setUntil] = useState(daysFromNow(DEFAULT_FREE_DAYS))
     const [reason, setReason] = useState('')
+    const [expiryDays, setExpiryDays] = useState<ExpiryDays | null>(DEFAULT_EXPIRY_DAYS)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
@@ -54,7 +57,7 @@ export function NewBusinessForm({ bookingDomain }: { bookingDomain: string }) {
         const res = await createBusinessAccountAction({
             email: f.email, businessName: f.businessName, urlName: f.urlName, timezone: f.timezone,
             address: { line_1: f.line_1, line_2: f.line_2, city: f.city, state: f.state, zip_code: f.zip_code },
-            consentNote: f.consentNote, plan: choice,
+            consentNote: f.consentNote, plan: choice, expiryDays,
         })
         if (!res.ok) {
             setError(res.error)
@@ -92,6 +95,13 @@ export function NewBusinessForm({ bookingDomain }: { bookingDomain: string }) {
                     </div>
                 </div>
                 <p className="text-xs" style={{ color: ADMIN.muted }}>Leave it empty for mobile stylists; they can add it later.</p>
+            </Card>
+
+            <Card title="If they don't claim it">
+                <p className="text-xs" style={{ color: ADMIN.muted }}>
+                    The clock starts now. They get reminders 3 days and 1 day before. Then the site comes down and the account is hidden; you can revive it for 30 days, then it&apos;s deleted. You can extend it any time.
+                </p>
+                <ExpiryPicker value={expiryDays} onChange={setExpiryDays} allowNever />
             </Card>
 
             <Card title="Plan">

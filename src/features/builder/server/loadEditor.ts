@@ -24,5 +24,11 @@ export async function loadBuilderEditor(businessId: string, db?: Awaited<ReturnT
     // A row that only holds a booking-page look (no template chosen) isn't a site yet.
     const raw = r?.site_data as Record<string, unknown> | null
     const site: SiteData | null = !saved?.ok && raw && typeof raw.templateId === 'string' ? parseSiteData(raw) : null
-    return { page: saved?.ok ? saved.page : null as StoredPage | null, site, info, publishedAt: r?.builder_published_at ?? null }
+    const published = r?.builder_data ? sanitizePage(r.builder_data) : null
+    return {
+        page: saved?.ok ? saved.page : null as StoredPage | null,
+        /** The live page, which the plan check compares against. */
+        live: published?.ok ? published.page : null as StoredPage | null,
+        site, info, publishedAt: r?.builder_published_at ?? null,
+    }
 }

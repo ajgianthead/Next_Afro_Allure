@@ -21,6 +21,7 @@ export async function WebsiteBuilderPage() {
     return (
         <BuilderEditor
             page={loaded.page}
+            live={loaded.live}
             site={loaded.site}
             metadata={{ info: loaded.info, basePath: '', planType: plan, businessId: businessUser.business_id, ...extras }}
             info={loaded.info}
