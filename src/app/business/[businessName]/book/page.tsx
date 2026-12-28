@@ -8,6 +8,7 @@ import { BusinessPolicy, BusinessPolicyType } from "@/lib/businessPolicy/Busines
 import { Availability, AvailabilityType } from "@/features/availability/server/models/Availability";
 import { getBusyIntervals } from "@/features/shared/appointments/busyIntervals";
 import { Service, ServiceType } from "@/lib/service/Service";
+import { stepStyleOf } from '@/features/automatedBooking/stepStyles'
 import { BookClient } from "@/features/automatedBooking/components";
 import { assignAddons } from "@/app/dashboard/(other)/appointments/actions";
 import { getBusinessPermissions } from "@/lib/permissions";
@@ -83,10 +84,11 @@ export default async function Page({ params, searchParams }: {
 
     const { data: waitlistRow } = await supabase
         .from('business_users')
-        .select('waitlist_enabled, sms_enabled')
+        .select('waitlist_enabled, sms_enabled, account_settings')
         .eq('business_id', business.id)
         .maybeSingle()
     const waitlistEnabled = waitlistRow?.waitlist_enabled ?? false
+    const stepStyle = stepStyleOf((waitlistRow?.account_settings as { bookingStepStyle?: unknown } | null)?.bookingStepStyle)
     // Only ask clients about texts when this business can actually send them.
     const smsEnabled = !!waitlistRow?.sms_enabled && twilioConfigured()
 
@@ -96,6 +98,6 @@ export default async function Page({ params, searchParams }: {
         ? (serviceClient.find(s => s.id === serviceParam)?.id)
         : undefined
 
-    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} />;
+    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} stepStyle={stepStyle} />;
 
 }

@@ -6,14 +6,18 @@ import { BRAND, SERIF } from '@/features/welcomeSetup/components/shared'
 import type { BookingTheme } from '@/features/automatedBooking/types/theme'
 import type { SiteData } from '../siteData'
 import { BookingThemePanel } from './BookingThemePanel'
+import { StepStylePicker } from './StepStylePicker'
+import type { StepStyle } from '@/features/automatedBooking/stepStyles'
 
 /** Booking page (sidebar): how /book looks — matching the website, or styled on its own. */
-export function BookingPageScreen({ site, canMatchSite, bookingTheme, bookLink }: {
+export function BookingPageScreen({ site, canMatchSite, bookingTheme, bookLink, stepStyle, plan }: {
     /** The website's colors and fonts (from the builder page or the template site), for "match my website". */
     site: SiteData
     canMatchSite: boolean
     bookingTheme: BookingTheme | null
     bookLink: string
+    stepStyle: StepStyle
+    plan: 'STARTER' | 'GROWTH'
 }) {
     const [current, setCurrent] = useState(site)
     const [theme, setTheme] = useState(bookingTheme)
@@ -35,6 +39,9 @@ export function BookingPageScreen({ site, canMatchSite, bookingTheme, bookLink }
                     </div>
                     <BookingThemePanel site={current} canMatchSite={canMatchSite} initialTheme={theme}
                         onSaved={({ theme: t, matchesSite }) => { setTheme(t); setCurrent(prev => ({ ...prev, bookingMatchesSite: matchesSite })) }} />
+                </div>
+                <div className="mx-auto mt-4 max-w-xl rounded-2xl p-4 sm:p-6" style={{ backgroundColor: '#FFFFFF', border: `1px solid ${BRAND.border}` }}>
+                    <StepStylePicker initial={stepStyle} plan={plan} theme={theme} />
                 </div>
             </div>
         </div>

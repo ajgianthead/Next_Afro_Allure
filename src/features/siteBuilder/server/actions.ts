@@ -8,6 +8,8 @@ import { parseSiteData, type SiteData, type SiteInfo } from '../siteData'
 import { bookingThemeFromChoice, resolveTheme, toBookingTheme, type BookingThemeChoice } from '../themes'
 import { DEFAULT_BOOKING_THEME, type BookingTheme } from '@/features/automatedBooking/types/theme'
 import { loadSiteInfo } from './loadSite'
+import { effectivePlanType } from '@/lib/beta'
+import { canUseStepStyle, isStepStyle, STEP_STYLE_META, stepStyleOf, type StepStyle } from '@/features/automatedBooking/stepStyles'
 
 type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string }
 type Supabase = SupabaseClient<Database>
@@ -140,3 +142,24 @@ export async function deleteSiteMediaAction(paths: string[]): Promise<Result> {
     return { ok: true, data: undefined }
 }
 
+
+/**
+ * Booking page → Step style. Classic and Progress bar on every plan; Pills and
+ * Editorial need Growth, except the style the page already has.
+ */
+export async function saveStepStyleAction(style: unknown): Promise<Result<{ style: StepStyle }>> {
+    if (!isStepStyle(style)) return { ok: false, error: 'Pick a step style.' }
+    const supabase = await createClient()
+    const business = await ownBusiness(supabase)
+    if (!business) return { ok: false, error: 'You are signed out. Please sign in again.' }
+    const own = { supabase, business, plan: effectivePlanType(business.plan_type as any) }
+    const { data: row } = await own.supabase.from('business_users').select('account_settings').eq('business_id', own.business.business_id).single()
+    const settings = (row?.account_settings ?? {}) as Record<string, unknown>
+    if (!canUseStepStyle(style, own.plan, stepStyleOf(settings.bookingStepStyle))) {
+        return { ok: false, error: `${STEP_STYLE_META[style].name} comes with Growth.` }
+    }
+    const { error } = await own.supabase.from('business_users').update({ account_settings: { ...settings, bookingStepStyle: style } as any }).eq('business_id', own.business.business_id)
+    if (error) return { ok: false, error: 'Could not save. Please try again.' }
+    revalidatePath(`/business/${own.business.url_name}/book`)
+    return { ok: true, data: { style } }
+}

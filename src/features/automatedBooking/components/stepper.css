@@ -1,0 +1,11 @@
+/* Booking step styles: how each step's content comes in (BookingStepper.tsx). */
+.aa-step-slide { animation: aa-step-slide 0.45s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes aa-step-slide { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.aa-step-fade { animation: aa-step-fade 0.4s ease both; }
+@keyframes aa-step-fade { from { opacity: 0; } to { opacity: 1; } }
+.aa-step-rise { animation: aa-step-rise 0.6s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes aa-step-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.aa-step-number { display: inline-block; animation: aa-step-rise 0.5s cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+    .aa-step-slide, .aa-step-fade, .aa-step-rise, .aa-step-number { animation: none; }
+}
