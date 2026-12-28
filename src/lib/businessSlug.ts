@@ -49,5 +49,7 @@ export function validateSlug(slug: string): string | null {
         return 'Use lowercase letters, numbers and single hyphens (not at the start or end)'
     }
     if (RESERVED_SUBDOMAINS.has(slug)) return 'That name is reserved. Please pick another.'
+    // Hidden (expired, unclaimed) accounts hold expired-… names (src/features/claimExpiry).
+    if (slug.startsWith('expired-')) return 'That name is reserved. Please pick another.'
     return null
 }

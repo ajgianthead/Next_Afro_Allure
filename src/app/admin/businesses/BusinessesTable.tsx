@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { AdminBusinessRow } from '@/features/admin/server/queries'
 import { ADMIN, Pill, fmtDate, handoverPill, inputStyle, planPill } from '../ui'
+import { expiryLabel } from '@/features/claimExpiry/expiry'
 
 type FilterKey = 'all' | 'mine' | 'unclaimed' | 'creators' | 'growth' | 'starter' | 'no_stripe'
 
@@ -69,7 +70,10 @@ export function BusinessesTable({ businesses }: { businesses: AdminBusinessRow[]
                                     </td>
                                     <td className="px-3 py-2.5"><Pill color={plan.color}>{plan.label}</Pill></td>
                                     <td className="px-3 py-2.5 text-xs" style={{ color: ADMIN.muted }}>{SOURCE[b.account_source ?? 'self'] ?? b.account_source}</td>
-                                    <td className="px-3 py-2.5">{handover ? <Pill color={handover.color}>{handover.label}</Pill> : <span style={{ color: ADMIN.muted }}>—</span>}</td>
+                                    <td className="px-3 py-2.5">
+                                        {handover ? <Pill color={handover.color}>{handover.label}</Pill> : <span style={{ color: ADMIN.muted }}>—</span>}
+                                        {!b.claimed_at && !b.claim_expired_at && b.claim_expires_at && <div className="text-xs mt-1" style={{ color: ADMIN.muted }}>{expiryLabel(b.claim_expires_at, null)}</div>}
+                                    </td>
                                     <td className="px-3 py-2.5">{b.completed_stripe_onboarding ? <Pill color={ADMIN.green}>Connected</Pill> : <Pill color={ADMIN.muted}>Not yet</Pill>}</td>
                                     <td className="px-3 py-2.5">{b.published_site ? <Pill color={ADMIN.green}>Live</Pill> : <Pill color={ADMIN.muted}>None</Pill>}</td>
                                     <td className="px-3 py-2.5 text-xs" style={{ color: ADMIN.muted }}>{fmtDate(b.created_at)}</td>

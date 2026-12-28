@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { saveAdminNotesAction, sendInviteAction, setPlanAction } from '@/features/admin/server/actions'
+import { deleteUnclaimedAccountAction, expireAccountNowAction, reviveAccountAction, saveAdminNotesAction, sendInviteAction, setClaimExpiryAction, setPlanAction } from '@/features/admin/server/actions'
+import { DEFAULT_EXPIRY_DAYS, expiryLabel, REVIVE_DAYS, type ExpiryDays } from '@/features/claimExpiry/expiry'
+import { ExpiryPicker } from '../ExpiryPicker'
 import { DEFAULT_FREE_DAYS, daysFromNow, type AdminPlanChoice } from '@/features/admin/plans'
 import { ADMIN, buttonStyle, inputStyle } from '../../ui'
 
@@ -121,6 +123,78 @@ export function NotesEditor({ businessId, initial }: { businessId: string; initi
                 {state === 'saved' && <span className="text-xs" style={{ color: ADMIN.green }}>Saved</span>}
                 {state !== 'idle' && state !== 'saving' && state !== 'saved' && <span className="text-xs" style={{ color: ADMIN.red }}>{state}</span>}
             </div>
+        </div>
+    )
+}
+
+/** Countdown, extend, take down now, revive and delete for an unclaimed account. */
+export function ExpiryControl({ businessId, expiresAt, expiredAt }: { businessId: string; expiresAt: string | null; expiredAt: string | null }) {
+    const router = useRouter()
+    const [days, setDays] = useState<ExpiryDays | null>(DEFAULT_EXPIRY_DAYS)
+    const [busy, setBusy] = useState(false)
+    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+    const [confirmDelete, setConfirmDelete] = useState(false)
+
+    async function run(fn: () => Promise<{ ok: boolean; error?: string }>, done: string) {
+        setBusy(true)
+        setMsg(null)
+        const res = await fn()
+        setBusy(false)
+        setMsg(res.ok ? { ok: true, text: done } : { ok: false, text: res.error ?? 'Something went wrong.' })
+        if (res.ok) router.refresh()
+    }
+
+    const label = expiryLabel(expiresAt, expiredAt)
+    const deleteOn = expiredAt ? new Date(new Date(expiredAt).getTime() + REVIVE_DAYS * 86_400_000) : null
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-sm" style={{ color: ADMIN.cream }}>
+                {expiredAt
+                    ? <>Expired {new Date(expiredAt).toLocaleDateString()}. The site is down and they can&apos;t sign in. Deleted for good on {deleteOn!.toLocaleDateString()} unless you revive it.</>
+                    : expiresAt
+                        ? <>{label}, on {new Date(expiresAt).toLocaleString()}. Reminders go out 3 days and 1 day before.</>
+                        : 'Never expires.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+                <ExpiryPicker value={days} onChange={setDays} allowNever={!expiredAt} />
+                {expiredAt ? (
+                    <button type="button" disabled={busy || !days} className="text-sm px-3.5 py-2 rounded-lg font-medium disabled:opacity-50" style={buttonStyle(true)}
+                        onClick={() => run(async () => {
+                            const r = await reviveAccountAction(businessId, days!)
+                            if (r.ok && !r.data.gotOldName) setTimeout(() => setMsg({ ok: true, text: `Revived. Their old web address was taken, so it's ${r.data.urlName} for now; change it in their settings.` }), 0)
+                            return r
+                        }, 'Revived. The site is back up and the reminders start over.')}>
+                        Revive
+                    </button>
+                ) : (
+                    <button type="button" disabled={busy} className="text-sm px-3.5 py-2 rounded-lg font-medium disabled:opacity-50" style={buttonStyle(false)}
+                        onClick={() => run(() => setClaimExpiryAction(businessId, days), days ? `Expires ${days} days from now.` : 'It no longer expires.')}>
+                        {expiresAt ? 'Set new expiry' : 'Set expiry'}
+                    </button>
+                )}
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs">
+                {!expiredAt && (
+                    <button type="button" disabled={busy} className="underline disabled:opacity-50" style={{ color: ADMIN.muted }}
+                        onClick={() => run(() => expireAccountNowAction(businessId), 'Taken down. You can revive it for 30 days.')}>
+                        Take it down now
+                    </button>
+                )}
+                {confirmDelete ? (
+                    <span className="flex gap-2" style={{ color: ADMIN.red }}>
+                        Delete the account and everything in it?
+                        <button type="button" disabled={busy} className="underline font-semibold" onClick={() => run(async () => {
+                            const r = await deleteUnclaimedAccountAction(businessId)
+                            if (r.ok) router.push('/admin/businesses')
+                            return r
+                        }, 'Deleted.')}>Delete</button>
+                        <button type="button" className="underline" style={{ color: ADMIN.muted }} onClick={() => setConfirmDelete(false)}>Cancel</button>
+                    </span>
+                ) : (
+                    <button type="button" className="underline" style={{ color: ADMIN.red }} onClick={() => setConfirmDelete(true)}>Delete for good</button>
+                )}
+            </div>
+            {msg && <p className="text-xs" role="status" style={{ color: msg.ok ? ADMIN.green : ADMIN.red }}>{msg.text}</p>}
         </div>
     )
 }

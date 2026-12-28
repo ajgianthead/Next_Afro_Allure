@@ -18,6 +18,8 @@ export default async function BusinessLayout({
 }) {
     const { businessName } = await params
     const name = decodeURIComponent(businessName)
+    // An unclaimed account that expired: its site and booking page are down.
+    if (name.startsWith('expired-')) notFound()
     // The service role: visitors aren't signed in, and business_users isn't
     // readable without it. Only existence and the public url_name are read.
     const supabase = createAdminClient()
