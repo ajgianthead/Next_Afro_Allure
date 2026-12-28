@@ -27,13 +27,20 @@ export const ENTRANCE_KEYFRAMES: Record<Exclude<Entrance, 'none'>, Keyframes> = 
     'flip-in': { opacity: [0, 1], rotateX: [35, 0], transformPerspective: [800, 800] },
     // Unveils from the top down; photos also settle from a slight zoom (the runner adds that).
     'curtain': { opacity: [1, 1], clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'] },
+    // Photos open through an arch (rounded top), or a circle from the middle.
+    'arch-reveal': { opacity: [1, 1], clipPath: ['inset(100% 12% 0% 12% round 50% 50% 0 0)', 'inset(0% 0% 0% 0% round 0% 0% 0 0)'] },
+    'circle-reveal': { opacity: [1, 1], clipPath: ['circle(0% at 50% 50%)', 'circle(75% at 50% 50%)'] },
+    'rise-3d': { opacity: [0, 1], y: [60, 0], rotateX: [55, 0], transformPerspective: [900, 900] },
+    'scale-up': { opacity: [0, 1], scale: [0.82, 1] },
+    'words-blur': { opacity: [0, 1], y: ['0.3em', '0em'], filter: ['blur(10px)', 'blur(0px)'] },
+    'diagonal-wipe': { opacity: [1, 1], clipPath: ['polygon(0% 0%, 0% 0%, 0% 0%, 0% 0%)', 'polygon(0% 0%, 200% 0%, 0% 200%, 0% 0%)'] },
 }
 
 /** Curtain: how far photos start zoomed in, settling to 1 as they unveil. */
 export const CURTAIN_ZOOM = 1.18
 
 /** Entrances that animate a heading word by word, and the gap between words (ms). */
-export const SPLIT_ENTRANCES: Partial<Record<Entrance, number>> = { lines: 35, words: 90 }
+export const SPLIT_ENTRANCES: Partial<Record<Entrance, number>> = { lines: 35, words: 90, 'words-blur': 70 }
 
 export const EASINGS: Record<SectionAnimation['easing'], [number, number, number, number]> = {
     smooth: [0.22, 1, 0.36, 1],
@@ -51,17 +58,22 @@ export const ENTRANCE_LABELS: Record<Entrance, string> = {
     'blur-in': 'Blur in', 'soft-rise': 'Soft rise', 'reveal-up': 'Reveal up', 'reveal-sides': 'Reveal from sides',
     'lines': 'Heading line by line', 'words': 'Heading word by word', 'flip-in': 'Gentle flip in',
     'curtain': 'Curtain reveal (photos settle)',
+    'arch-reveal': 'Arch reveal (photos open upward)', 'circle-reveal': 'Circle reveal', 'rise-3d': 'Rise in 3D',
+    'scale-up': 'Grow in', 'words-blur': 'Heading words come into focus', 'diagonal-wipe': 'Diagonal wipe',
 }
 export const SCROLL_LABELS: Record<ScrollEffect, string> = {
     'none': 'None', 'parallax-slow': 'Parallax background (slow)', 'parallax-medium': 'Parallax background (medium)',
     'zoom': 'Photo zooms while scrolling', 'fade-out': 'Fades out when leaving', 'sticky': 'Sticky photo',
+    'scale-in': 'Photos grow to full size while scrolling', 'drift': 'Items drift at different speeds',
 }
 export const HOVER_LABELS: Record<HoverEffect, string> = {
     'none': 'None', 'lift': 'Lift', 'zoom': 'Zoom photo', 'glow': 'Glow', 'underline': 'Underline grows', 'tilt': 'Slight tilt',
     'mono': 'Black and white until hovered',
+    'tilt-3d': '3D tilt that follows the pointer', 'magnetic': 'Buttons lean toward the pointer', 'shine': 'Light sweeps across',
 }
 export const AMBIENT_LABELS: Record<AmbientEffect, string> = {
     'none': 'None', 'kenburns': 'Slow zoom on photo', 'gradient': 'Gradient drift',
+    'float': 'Photos float gently', 'shimmer': 'Accent words shimmer',
 }
 
 // ─── Plan gating ─────────────────────────────────────────────────────────────

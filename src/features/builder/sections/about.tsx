@@ -375,6 +375,110 @@ const Editorial = ({ content: c }: LayoutProps<AboutContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+/** Text set around a circle that turns slowly. */
+function RingText({ text, size = 140, className }: { text: string; size?: number; className?: string }) {
+    const id = useId().replace(/:/g, '')
+    const r = size / 2 - 12
+    return (
+        <svg aria-hidden viewBox={`0 0 ${size} ${size}`} width={size} height={size} className={cx('aa-spin', className)}>
+            <defs><path id={`ring-${id}`} d={`M ${size / 2},${size / 2} m -${r},0 a ${r},${r} 0 1,1 ${r * 2},0 a ${r},${r} 0 1,1 -${r * 2},0`} /></defs>
+            <text style={{ fontSize: Math.min(size * 0.085, 17), textTransform: 'uppercase', fill: 'currentColor', fontFamily: 'var(--s-body)', fontWeight: 600 }}>
+                {/* Spread to exactly once around, however long the text is. */}
+                <textPath href={`#ring-${id}`} textLength={Math.floor(2 * Math.PI * r) - 2} lengthAdjust="spacing">{text}</textPath>
+            </text>
+        </svg>
+    )
+}
+
+const ringLabel = (c: AboutContent, name: string) =>
+    `${name} • ${c.since ? `Since ${c.since}` : 'By appointment'} • ${c.eyebrow || 'About'} • `
+
+/** A letter to clients on a card, signed in the script font. */
+const SignedLetter = ({ content: c }: LayoutProps<AboutContent>) => {
+    const t = useAbout(c)
+    return (
+        <Narrow>
+            <Item card className="flex flex-col gap-6 p-8 @3xl:p-14">
+                <Eyebrow c={c} />
+                <Heading c={c} size={42} />
+                <Body c={c} />
+                <div className="flex items-center gap-4 pt-4">
+                    {c.media && <Media media={c.media} label="a portrait" className="h-16 w-16 flex-none !rounded-full" />}
+                    <div className="flex flex-col">
+                        <Txt role="signature" as="span" defaults={{ font: 'script', size: 46, leading: 1 }} className="!text-[color:var(--s-accent-text)]">{c.signature || t.name}</Txt>
+                        {c.since && <Txt role="since" as="span" defaults={{ size: 13, case: 'upper', tracking: 0.16 }} className="!text-[color:var(--s-muted)]">Since {c.since}</Txt>}
+                    </div>
+                </div>
+                <Action c={c} />
+            </Item>
+        </Narrow>
+    )
+}
+
+/** An arch portrait with a badge of text turning on its corner. */
+const ArchBadge = ({ content: c }: LayoutProps<AboutContent>) => {
+    const t = useAbout(c)
+    return (
+        <div className="grid items-center gap-12 @3xl:grid-cols-[1fr_1.1fr] @3xl:gap-20">
+            <div className="relative mx-auto w-full max-w-md">
+                <Media media={c.media} label="a portrait" className="aspect-[3/4.2] w-full" style={{ borderRadius: '999px 999px var(--s-radius) var(--s-radius)' }} />
+                <div className="absolute -bottom-6 -right-4 flex items-center justify-center rounded-full @3xl:-right-10" style={{ background: 'var(--s-accent)', color: 'var(--s-accent-fg)', width: 140, height: 140 }}>
+                    <RingText text={ringLabel(c, t.name)} />
+                    <span aria-hidden className="absolute font-[family-name:var(--s-script)] text-[44px] leading-none">{t.name.trim()[0]}</span>
+                </div>
+            </div>
+            <Copy c={c} size={46} />
+        </div>
+    )
+}
+
+/** Two magazine pages: a full photo with a caption, and the story in columns around a pull quote. */
+const MagazineSpread = ({ content: c }: LayoutProps<AboutContent>) => {
+    const t = useAbout(c)
+    return (
+        <div className="grid gap-10 @4xl:grid-cols-2 @4xl:gap-14">
+            <figure className="flex flex-col gap-3">
+                <Media media={c.media} label="a portrait" className="aspect-[4/5] w-full" />
+                <figcaption className="flex justify-between text-[12px] uppercase tracking-[0.18em]" style={{ color: 'var(--s-muted)' }}><span>{t.name}</span>{c.since && <span>Est. {c.since}</span>}</figcaption>
+            </figure>
+            <div className="flex flex-col gap-6">
+                <Eyebrow c={c} />
+                <Heading c={c} size={52} />
+                {c.quote && (
+                    <blockquote className="border-y py-5" style={{ borderColor: 'var(--s-border)' }}>
+                        <Txt role="quote" defaults={{ font: 'heading', size: 26, italic: true, leading: 1.35 }}>“{c.quote}”</Txt>
+                    </blockquote>
+                )}
+                <div className="gap-8 @3xl:columns-2">
+                    {t.paragraphs.map((p, i) => (
+                        <Txt key={i} role="body" defaults={{ size: 16, leading: 1.75 }}
+                            className={cx('mb-4 break-inside-avoid !text-[color:var(--s-muted)]', i === 0 && 'first-letter:float-left first-letter:mr-2 first-letter:font-[family-name:var(--s-heading)] first-letter:text-[3.4em] first-letter:leading-[0.85] first-letter:text-[color:var(--s-accent-text)]')}>
+                            {p}
+                        </Txt>
+                    ))}
+                </div>
+                <Action c={c} />
+            </div>
+        </div>
+    )
+}
+
+/** A round portrait inside a slowly turning ring of text, with the story below. */
+const RingPortrait = ({ content: c }: LayoutProps<AboutContent>) => {
+    const t = useAbout(c)
+    return (
+        <div className="flex flex-col items-center gap-10">
+            <div className="relative flex items-center justify-center" style={{ width: 300, height: 300 }}>
+                <RingText text={ringLabel(c, t.name)} size={300} className="absolute inset-0 !text-[color:var(--s-accent-text)]" />
+                <Media media={c.media} label="a portrait" className="h-[210px] w-[210px] !rounded-full" />
+            </div>
+            <Narrow><Copy c={c} center size={44} /></Narrow>
+        </div>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<AboutContent>>[] = [
     Text,
     p => <PhotoSide {...p} />,
@@ -396,6 +500,10 @@ const LAYOUTS: React.ComponentType<LayoutProps<AboutContent>>[] = [
     StickyPhoto,
     Collage,
     Editorial,
+    SignedLetter,
+    ArchBadge,
+    MagazineSpread,
+    RingPortrait,
 ]
 
 export const AboutSection: SectionDefinition<AboutContent> = {

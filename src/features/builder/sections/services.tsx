@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { ChevronDown, Clock, Scissors } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ChevronDown, Clock, Scissors } from 'lucide-react'
 import type { SiteMedia, SiteService } from '@/features/siteBuilder/siteData'
 import { useBuilder, useSection } from '../render/context'
 import { Btn, cx, Item, Media, Txt } from '../render/primitives'
@@ -494,10 +494,141 @@ const QuickPicks = ({ content: c }: LayoutProps<ServicesContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** Each service is a large card that sticks and stacks over the last as you scroll. */
+const StackingCards = ({ content: c }: LayoutProps<ServicesContent>) => {
+    const list = useServices(c)
+    return (
+        <Frame c={c} list={list}>
+            <div className="flex flex-col gap-6">
+                {list.map((s, i) => (
+                    <div key={s.id} className="aa-stack" style={{ top: `calc(84px + ${i * 16}px)`, zIndex: i + 1 }}>
+                        <Item card className="grid gap-6 p-6 @3xl:grid-cols-[1.1fr_1fr] @3xl:gap-10 @3xl:p-10" style={{ minHeight: 280, boxShadow: '0 -12px 40px -24px color-mix(in srgb, var(--s-fg) 45%, transparent)' }}>
+                            <div className="flex flex-col gap-4">
+                                <Txt role="number" as="span" defaults={{ font: 'heading', size: 15, weight: 600, tracking: 0.2 }} className="!text-[color:var(--s-accent-text)]">{pad2(i + 1)} / {pad2(list.length)}</Txt>
+                                <Name s={s} size={34} />
+                                <Desc c={c} s={s} />
+                                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-2">
+                                    <Price s={s} size={22} />
+                                    <Duration c={c} s={s} />
+                                    <Book c={c} s={s} className="@3xl:ml-auto" />
+                                </div>
+                            </div>
+                            {s.photo
+                                ? <Media media={photoOf(s)} label="a service photo" className="aspect-[4/3] w-full @3xl:aspect-auto @3xl:h-full" />
+                                : <div aria-hidden className="hidden items-center justify-center rounded-[var(--s-radius)] @3xl:flex" style={{ background: 'color-mix(in srgb, var(--s-accent) 12%, var(--s-bg))' }}>
+                                    <span className="font-[family-name:var(--s-heading)] text-[120px] leading-none" style={{ color: 'color-mix(in srgb, var(--s-accent) 55%, transparent)' }}>{s.name.trim()[0]}</span>
+                                </div>}
+                        </Item>
+                    </div>
+                ))}
+            </div>
+        </Frame>
+    )
+}
+
+/** Each service as a ticket: details on the left, price and Book on the stub. */
+const Tickets = ({ content: c }: LayoutProps<ServicesContent>) => {
+    const list = useServices(c)
+    const { bookHref } = useBuilder()
+    return (
+        <Frame c={c} list={list} center>
+            <div className="grid gap-5 @3xl:grid-cols-2">
+                {list.map(s => (
+                    <Item key={s.id} className="aa-ticket flex" style={{ background: 'var(--s-card)', border: '1px solid var(--s-border)', borderRadius: 'var(--s-radius)', ['--aa-notch' as string]: '70%' }}>
+                        <div className="flex w-[70%] flex-col gap-2 p-5 @3xl:p-6">
+                            <Name s={s} size={21} />
+                            <Desc c={c} s={s} clamp />
+                            <Duration c={c} s={s} className="mt-auto pt-1" />
+                        </div>
+                        <a href={bookHref(s.id)} className="flex w-[30%] flex-col items-center justify-center gap-1 border-l-2 border-dashed p-4 text-center transition-opacity hover:opacity-80" style={{ borderColor: 'var(--s-border)' }}>
+                            <Price s={s} size={22} className="font-[family-name:var(--s-heading)]" />
+                            <Txt role="button" as="span" defaults={{ size: 12, weight: 700, case: 'upper', tracking: 0.14 }} className="!text-[color:var(--s-accent-text)]">{c.bookLabel || 'Book'}</Txt>
+                        </a>
+                    </Item>
+                ))}
+            </div>
+        </Frame>
+    )
+}
+
+/** Tall cards in a row that scrolls sideways, with arrows and a progress line. */
+const Rail = ({ content: c }: LayoutProps<ServicesContent>) => {
+    const list = useServices(c)
+    const row = useRef<HTMLDivElement>(null)
+    const [progress, setProgress] = useState(0)
+    const step = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: 'smooth' })
+    return (
+        <Frame c={c} list={list}>
+            <div className="flex flex-col gap-5">
+                <div ref={row} className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none]"
+                    onScroll={e => { const el = e.currentTarget; setProgress(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)) }}>
+                    {list.map((s, i) => (
+                        <Item key={s.id} card className="flex w-[78%] flex-none snap-start flex-col overflow-hidden @xl:w-[46%] @4xl:w-[31%]">
+                            {s.photo
+                                ? <Media media={photoOf(s)} label="a service photo" className="aspect-[4/5] w-full" rounded={false} />
+                                : <div aria-hidden className="flex aspect-[4/5] items-end p-6" style={{ background: `linear-gradient(160deg, color-mix(in srgb, var(--s-accent) ${30 + (i % 3) * 15}%, var(--s-bg)), var(--s-bg))` }}>
+                                    <span className="font-[family-name:var(--s-heading)] text-[88px] leading-none opacity-60">{pad2(i + 1)}</span>
+                                </div>}
+                            <div className="flex flex-1 flex-col gap-2 p-5">
+                                <div className="flex items-start justify-between gap-3"><Name s={s} size={20} /><Price s={s} /></div>
+                                <Desc c={c} s={s} clamp />
+                                <div className="mt-auto flex items-center justify-between gap-3 pt-3"><Duration c={c} s={s} /><Book c={c} s={s} quiet /></div>
+                            </div>
+                        </Item>
+                    ))}
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className="h-px flex-1 overflow-hidden" style={{ background: 'var(--s-border)' }}>
+                        <div className="h-full origin-left transition-transform duration-300" style={{ background: 'var(--s-accent)', transform: `scaleX(${Math.max(0.08, progress)})` }} />
+                    </div>
+                    <button type="button" aria-label="Previous services" onClick={() => step(-1)} className="flex h-10 w-10 items-center justify-center rounded-full" style={{ border: '1px solid var(--s-border)' }}><ArrowLeft size={16} /></button>
+                    <button type="button" aria-label="More services" onClick={() => step(1)} className="flex h-10 w-10 items-center justify-center rounded-full" style={{ border: '1px solid var(--s-border)' }}><ArrowRight size={16} /></button>
+                </div>
+            </div>
+        </Frame>
+    )
+}
+
+/** Frosted glass service tiles over a full-width photo (the band photo). */
+const GlassTiles = ({ content: c }: LayoutProps<ServicesContent>) => {
+    const list = useServices(c)
+    const { bookHref } = useBuilder()
+    return (
+        <div className="relative isolate overflow-hidden">
+            <div className="absolute inset-0 -z-10" data-parallax="">
+                <Media media={c.media} label="a band photo or video" className="h-full w-full" rounded={false} />
+                <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.35) 40%, rgba(0,0,0,.6))' }} />
+            </div>
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-20 @3xl:px-12 @3xl:py-28" style={{ ['--s-fg' as string]: '#fff', ['--s-muted' as string]: 'rgba(255,255,255,.8)', ['--s-accent-text' as string]: '#fff', color: '#fff' }}>
+                <Header c={c} center />
+                {list.length ? (
+                    <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+                        {list.map(s => (
+                            <Item key={s.id} className="aa-glass flex flex-col gap-2 rounded-2xl p-5">
+                                <div className="flex items-start justify-between gap-3"><Name s={s} size={20} /><Price s={s} /></div>
+                                <Desc c={c} s={s} clamp />
+                                <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                                    <Duration c={c} s={s} />
+                                    <a href={bookHref(s.id)} className="rounded-full border border-white/50 px-4 py-1.5 text-[13px] font-semibold transition-colors hover:bg-white hover:text-black">{c.bookLabel || 'Book'}<span className="sr-only"> {s.name}</span></a>
+                                </div>
+                            </Item>
+                        ))}
+                    </div>
+                ) : <Empty />}
+            </div>
+        </div>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<ServicesContent>>[] = [
     PriceList, TwoColumnMenu, ListBook, Cards3, Cards2, Table, CategoryTabs, CategoryAccordion,
     Carousel, FeaturedList, PhotoRows, HoverReveal, Masonry, Numbered, BigType, PricingCards,
     SplitCategories, CirclePhotos, OverlapCards, QuickPicks,
+    StackingCards, Tickets, Rail, GlassTiles,
 ]
 
 export const ServicesSection: SectionDefinition<ServicesContent> = {
@@ -526,9 +657,9 @@ export const ServicesSection: SectionDefinition<ServicesContent> = {
         { kind: 'toggle', key: 'showDescriptions', label: 'Show descriptions' },
         { kind: 'toggle', key: 'showDuration', label: 'Show how long each takes' },
         { kind: 'text', key: 'bookLabel', label: 'Book button text', placeholder: 'Book', max: 20 },
-        { kind: 'media', key: 'media', label: 'Band photo or video (Overlap cards)', accept: 'media' },
+        { kind: 'media', key: 'media', label: 'Band photo or video (Overlap cards, Glass tiles)', accept: 'media' },
     ],
     defaultContent: DEFAULT,
     layouts: LAYOUTS,
-    fullBleed: l => l === 19,
+    fullBleed: l => l === 19 || l === 24,
 }

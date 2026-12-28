@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Images, Instagram } from 'lucide-react'
 import type { SiteMedia } from '@/features/siteBuilder/siteData'
 import { Lightbox } from '@/features/siteBuilder/templates/parts'
@@ -411,12 +411,148 @@ const LightboxStrip = ({ content: c }: LayoutProps<GalleryContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+/**
+ * Scrolling down moves the photos sideways while the section stays pinned.
+ * In the editor, and with reduced motion, it's a row you can swipe.
+ */
+const SidewaysScroll = ({ content: c }: LayoutProps<GalleryContent>) => {
+    const photos = usePhotos(c, 6)
+    const captions = captionsOf(c)
+    const { editing } = useBuilder()
+    const outer = useRef<HTMLDivElement>(null)
+    const pin = useRef<HTMLDivElement>(null)
+    const track = useRef<HTMLDivElement>(null)
+    const [height, setHeight] = useState<number | null>(null)
+
+    useEffect(() => {
+        const o = outer.current, p = pin.current, t = track.current
+        if (editing || !o || !p || !t) return
+        const win = o.ownerDocument.defaultView ?? window
+        if (win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+        let frame = 0
+        const extra = () => Math.max(0, t.scrollWidth - p.clientWidth)
+        const measure = () => setHeight(extra() > 0 ? extra() + win.innerHeight : null)
+        const update = () => {
+            frame = 0
+            const r = o.getBoundingClientRect()
+            const progress = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - win.innerHeight)))
+            t.style.transform = `translate3d(${-progress * extra()}px, 0, 0)`
+        }
+        const onScroll = () => { if (!frame) frame = win.requestAnimationFrame(update) }
+        const onResize = () => { measure(); onScroll() }
+        measure(); update()
+        win.addEventListener('scroll', onScroll, { passive: true })
+        win.addEventListener('resize', onResize)
+        return () => {
+            win.removeEventListener('scroll', onScroll)
+            win.removeEventListener('resize', onResize)
+            if (frame) win.cancelAnimationFrame(frame)
+            t.style.transform = ''
+        }
+    }, [editing, photos.length])
+
+    const pinned = height !== null
+    return (
+        <Frame c={c} header={false}>
+            <div ref={outer} style={pinned ? { height } : undefined}>
+                <div ref={pin} className={cx('flex flex-col justify-center gap-8 overflow-hidden px-5 @3xl:px-12', pinned ? 'sticky top-0 h-[100svh]' : 'py-16')}>
+                    <Header c={c} />
+                    <div ref={track} className={cx('flex gap-5', pinned ? 'w-max will-change-transform' : 'snap-x snap-mandatory overflow-x-auto pb-2')}>
+                        {photos.map((m, i) => (
+                            <figure key={i} className="flex w-[72vw] flex-none snap-start flex-col gap-3 @3xl:w-[34vw]" data-enter="item">
+                                <div className={cx('w-full', i % 2 ? 'aspect-[4/5]' : 'aspect-[3/4]')}><Tile media={m} i={i} /></div>
+                                {captions[i] && <Txt role="caption" as="span" defaults={{ size: 14 }} className="!text-[color:var(--s-muted)]">{captions[i]}</Txt>}
+                            </figure>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </Frame>
+    )
+}
+
+/** Arch-topped photos, every other one set lower. */
+const Arches = ({ content: c }: LayoutProps<GalleryContent>) => {
+    const photos = usePhotos(c, 4)
+    const captions = captionsOf(c)
+    return (
+        <Frame c={c}>
+            <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4 @3xl:gap-6">
+                {photos.map((m, i) => (
+                    <figure key={i} className={cx('flex flex-col gap-3', i % 2 === 1 && 'translate-y-8 @3xl:translate-y-14')} data-enter="item">
+                        <div className="aspect-[3/4.4] w-full"><Tile media={m} i={i} style={{ borderRadius: '999px 999px var(--s-radius) var(--s-radius)' }} /></div>
+                        {captions[i] && <Txt role="caption" as="span" defaults={{ font: 'heading', size: 16, italic: true }} className="text-center">{captions[i]}</Txt>}
+                    </figure>
+                ))}
+            </div>
+            <div className="h-8 @3xl:h-14" aria-hidden />
+        </Frame>
+    )
+}
+
+/** Tall panels side by side; the one under the pointer opens wide with its caption. Stacked on phones. */
+const ExpandingPanels = ({ content: c }: LayoutProps<GalleryContent>) => {
+    const photos = usePhotos(c, 5).slice(0, 6)
+    const captions = captionsOf(c)
+    return (
+        <Frame c={c}>
+            <div className="aa-panels flex h-[520px] flex-col gap-3 @3xl:h-[560px] @3xl:flex-row">
+                {photos.map((m, i) => (
+                    <div key={i} className="relative overflow-hidden" style={{ borderRadius: 'var(--s-radius)' }} data-enter="item">
+                        <Tile media={m} i={i} rounded={false} />
+                        {captions[i] && (
+                            <div className="aa-panel-caption pointer-events-none absolute inset-x-0 bottom-0 p-5" style={{ background: 'linear-gradient(transparent, rgba(0,0,0,.6))', color: '#fff' }}>
+                                <Txt role="caption" as="span" enter={false} defaults={{ font: 'heading', size: 20 }}>{captions[i]}</Txt>
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </Frame>
+    )
+}
+
+const SPOTS = [
+    'left-[2%] top-[4%] w-[26%] rotate-[-4deg]',
+    'right-[4%] top-[0%] w-[22%] rotate-[3deg]',
+    'left-[8%] bottom-[2%] w-[20%] rotate-[3deg]',
+    'right-[2%] bottom-[6%] w-[27%] rotate-[-3deg]',
+    'left-[36%] top-[-2%] w-[14%] rotate-[2deg]',
+    'right-[34%] bottom-[-4%] w-[15%] rotate-[-2deg]',
+]
+
+/** The heading in the middle with photos floating around it, each tilted and drifting gently. A grid on phones. */
+const FloatingCollage = ({ content: c }: LayoutProps<GalleryContent>) => {
+    const photos = usePhotos(c, 6).slice(0, 6)
+    return (
+        <Frame c={c} header={false}>
+            <div className="grid grid-cols-2 gap-3 @3xl:hidden">
+                <Header c={c} center className="col-span-2 mb-4" />
+                {photos.map((m, i) => <div key={i} className="aspect-[4/5]" data-enter="item"><Tile media={m} i={i} /></div>)}
+            </div>
+            <div className="relative hidden h-[640px] @3xl:block">
+                {photos.map((m, i) => (
+                    <div key={i} className={cx('absolute aspect-[4/5] shadow-2xl', SPOTS[i])} data-enter="item">
+                        <div className="aa-bob h-full w-full" style={{ animationDelay: `${-i * 0.9}s`, animationDuration: `${6 + (i % 3)}s` }}><Tile media={m} i={i} /></div>
+                    </div>
+                ))}
+                <div className="absolute inset-0 flex items-center justify-center px-[30%]">
+                    <Header c={c} center />
+                </div>
+            </div>
+        </Frame>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<GalleryContent>>[] = [
     p => <Grid {...p} cols={3} />,
     p => <Grid {...p} cols={4} />,
     Captions, Carousel, Slider, Masonry, TwoLarge, FeaturedGrid,
     Mosaic, Bento, Filmstrip, Marquee, Staggered, Polaroids, BeforeAfterPairs, Circles,
     CollageText, FullStack, FeedGrid, LightboxStrip,
+    SidewaysScroll, Arches, ExpandingPanels, FloatingCollage,
 ]
 
 export const GallerySection: SectionDefinition<GalleryContent> = {
@@ -442,4 +578,5 @@ export const GallerySection: SectionDefinition<GalleryContent> = {
     ],
     defaultContent: DEFAULT,
     layouts: LAYOUTS,
+    fullBleed: l => l === 21,
 }

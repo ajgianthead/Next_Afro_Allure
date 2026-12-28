@@ -30,6 +30,17 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 .aa-hover-underline a[data-hover]:hover, .aa-hover-underline [data-hover]:hover [data-title] { background-size: 100% 1px; }
 .aa-hover-tilt [data-hover] { transition: transform 0.3s ease; }
 .aa-hover-tilt [data-hover]:hover { transform: perspective(800px) rotateX(2deg) rotateY(-3deg); }
+/* 3D tilt and magnetic: the runtime sets --aa-rx/--aa-ry or --aa-mx/--aa-my from the pointer. */
+.aa-hover-tilt-3d [data-hover] { transform: perspective(900px) rotateX(var(--aa-rx, 0deg)) rotateY(var(--aa-ry, 0deg)); transition: transform 0.35s cubic-bezier(.22,1,.36,1); will-change: transform; }
+.aa-hover-magnetic a[data-hover], .aa-hover-magnetic button[data-hover] { translate: var(--aa-mx, 0px) var(--aa-my, 0px); transition: translate 0.3s cubic-bezier(.22,1,.36,1); }
+/* Shine: a band of light crosses cards, photos and buttons on hover. */
+.aa-hover-shine [data-hover] { position: relative; overflow: hidden; }
+.aa-hover-shine [data-hover]::after {
+    content: ''; position: absolute; inset: -20% auto -20% -60%; width: 40%; pointer-events: none; z-index: 2;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.38), transparent); transform: skewX(-18deg); opacity: 0;
+}
+.aa-hover-shine [data-hover]:hover::after { animation: aa-shine 0.9s ease forwards; }
+@keyframes aa-shine { from { left: -60%; opacity: 1; } to { left: 130%; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
     .aa-hover-lift [data-hover]:hover, .aa-hover-zoom [data-hover]:hover img, .aa-hover-tilt [data-hover]:hover { transform: none; }
 }
@@ -39,8 +50,21 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 @keyframes aa-kenburns { from { transform: scale(1); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
 .aa-ambient-gradient { background-size: 220% 220% !important; animation: aa-gradient 14s ease-in-out infinite alternate; }
 @keyframes aa-gradient { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+/* Float: photos bob slowly, each a little out of step. */
+.aa-ambient-float [data-enter="media"], .aa-ambient-float [data-enter="item"] [data-enter="media"] { animation: aa-float 7s ease-in-out infinite; }
+.aa-ambient-float [data-enter="item"]:nth-child(2n) [data-enter="media"], .aa-ambient-float [data-enter="media"]:nth-of-type(2n) { animation-delay: -2.3s; animation-duration: 8s; }
+.aa-ambient-float [data-enter="item"]:nth-child(3n) [data-enter="media"] { animation-delay: -4.6s; animation-duration: 9s; }
+@keyframes aa-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+/* Shimmer: a soft band of light runs through the accent words. */
+.aa-ambient-shimmer .aa-accent {
+    background: linear-gradient(110deg, currentColor 0%, currentColor 40%, color-mix(in srgb, currentColor 30%, #fff) 50%, currentColor 60%, currentColor 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: aa-shimmer 4.5s ease-in-out infinite;
+}
+@keyframes aa-shimmer { 0% { background-position: 100% 0; } 60%, 100% { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) {
-    .aa-ambient-kenburns [data-kenburns] img, .aa-ambient-kenburns [data-kenburns] video, .aa-ambient-gradient { animation: none; }
+    .aa-ambient-kenburns [data-kenburns] img, .aa-ambient-kenburns [data-kenburns] video, .aa-ambient-gradient,
+    .aa-ambient-float [data-enter="media"], .aa-ambient-shimmer .aa-accent { animation: none; }
 }
 
 /* Marquees (layouts that scroll content sideways). Pause on hover/focus and with reduce motion. */
@@ -48,7 +72,11 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 .aa-marquee[data-reverse] { animation-direction: reverse; }
 .aa-marquee:hover, .aa-marquee:focus-within { animation-play-state: paused; }
 @keyframes aa-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .aa-marquee { animation: none; flex-wrap: wrap; width: auto; } .aa-marquee-dup { display: none; } }
+/* Upward marquee (a column of reviews). */
+.aa-marquee-y { animation: aa-marquee-y var(--aa-marquee-duration, 40s) linear infinite; }
+.aa-marquee-y:hover { animation-play-state: paused; }
+@keyframes aa-marquee-y { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) { .aa-marquee { animation: none; flex-wrap: wrap; width: auto; } .aa-marquee-dup { display: none; } .aa-marquee-y { animation: none; } }
 
 /* Visibility per device (container width, so the editor's device toggle shows it). */
 @container (max-width: 47.99rem) { .aa-hide-mobile { display: none !important; } }
@@ -118,3 +146,59 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 
 /* Hairline edge (Spacing → Top/Bottom edge: Line). */
 .aa-edge-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--s-border); pointer-events: none; }
+
+/* ── Growth layouts (Dec 2026) ─────────────────────────────────────────── */
+
+/* Frosted glass over photos (hero booking card, glass tiles). */
+.aa-glass {
+    background: color-mix(in srgb, #ffffff 14%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+    color: #fff;
+}
+.aa-glass-light {
+    background: color-mix(in srgb, var(--s-bg) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--s-fg) 12%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+
+/* Rotating word: each word rises in, out of focus to sharp. */
+.aa-rotator { display: inline-block; }
+.aa-rotator-word { display: inline-block; animation: aa-rotator-in 0.7s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes aa-rotator-in { from { opacity: 0; transform: translateY(0.45em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* A small card bobbing gently (floating callouts). */
+.aa-bob { animation: aa-bob 5.5s ease-in-out infinite; }
+@keyframes aa-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+
+/* Magazine cover masthead: the name as wide as the cover. */
+.aa-masthead { letter-spacing: -0.02em; }
+
+/* Stacking cards: each sticks a little lower than the one before. */
+.aa-stack { position: sticky; }
+
+/* Tickets: a notch top and bottom where the stub tears off. */
+.aa-ticket {
+    -webkit-mask: radial-gradient(circle at var(--aa-notch, 70%) 0, transparent 11px, #000 11.5px) top / 100% 51% no-repeat,
+                  radial-gradient(circle at var(--aa-notch, 70%) 100%, transparent 11px, #000 11.5px) bottom / 100% 51% no-repeat;
+            mask: radial-gradient(circle at var(--aa-notch, 70%) 0, transparent 11px, #000 11.5px) top / 100% 51% no-repeat,
+                  radial-gradient(circle at var(--aa-notch, 70%) 100%, transparent 11px, #000 11.5px) bottom / 100% 51% no-repeat;
+}
+
+/* Expanding panels: the hovered (or focused) panel opens wide. */
+.aa-panels > * { flex: 1 1 0; transition: flex-grow 0.7s cubic-bezier(.22, 1, .36, 1); min-width: 0; }
+.aa-panels > *:hover, .aa-panels > *:focus-within { flex-grow: 4; }
+.aa-panels > * .aa-panel-caption { opacity: 0; transition: opacity 0.4s ease 0.15s; }
+.aa-panels > *:hover .aa-panel-caption, .aa-panels > *:focus-within .aa-panel-caption { opacity: 1; }
+
+/* Text around a circle that turns slowly (badges, the Book ring). */
+.aa-spin { animation: aa-spin 22s linear infinite; transform-origin: 50% 50%; }
+@keyframes aa-spin { to { transform: rotate(360deg); } }
+
+/* Outlined giant type. */
+.aa-outline-text { color: transparent !important; -webkit-text-stroke: 1.5px var(--s-fg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .aa-rotator-word, .aa-bob, .aa-spin { animation: none; }
+    .aa-panels > * { transition: none; }
+}

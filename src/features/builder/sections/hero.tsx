@@ -22,6 +22,8 @@ export interface HeroContent {
     before: SiteMedia | null
     after: SiteMedia | null
     stats: { value: string; label: string }[]
+    /** Rotating word layout: words that take turns, comma-separated (empty: the service names). */
+    words: string
 }
 
 const DEFAULT: HeroContent = {
@@ -34,6 +36,7 @@ const DEFAULT: HeroContent = {
     slides: [],
     before: null, after: null,
     stats: [],
+    words: '',
 }
 
 // ─── Shared pieces ───────────────────────────────────────────────────────────
@@ -53,12 +56,14 @@ function useHeroText(c: HeroContent) {
     }
 }
 
-function Copy({ c, align = 'left', size = 56, className, maxSub = 'max-w-xl' }: {
+function Copy({ c, align = 'left', size = 56, className, maxSub = 'max-w-xl', afterHeading }: {
     c: HeroContent
     align?: 'left' | 'center'
     size?: number
     className?: string
     maxSub?: string
+    /** Shown right under the headline (the rotating word). */
+    afterHeading?: React.ReactNode
 }) {
     const t = useHeroText(c)
     const center = align === 'center'
@@ -66,6 +71,7 @@ function Copy({ c, align = 'left', size = 56, className, maxSub = 'max-w-xl' }: 
         <div className={cx('flex flex-col gap-5', center && 'items-center text-center', className)}>
             {t.eyebrow && <Txt role="eyebrow" defaults={{ size: 13, weight: 600, case: 'upper', tracking: 0.16 }} className="!text-[color:var(--s-accent-text)]">{t.eyebrow}</Txt>}
             <Txt role="heading" as={t.tag} defaults={{ font: 'heading', size, weight: 600, leading: 1.04 }}>{t.heading}</Txt>
+            {afterHeading}
             {t.sub && <Txt role="subheading" defaults={{ size: 18, leading: 1.6 }} className={cx(maxSub, '!text-[color:var(--s-muted)]', center && 'mx-auto')}>{t.sub}</Txt>}
             {(t.primary || t.secondary) && (
                 <div className={cx('flex flex-wrap gap-3 pt-1', center && 'justify-center')}>
@@ -334,6 +340,154 @@ const NextOpenings = ({ content: c }: LayoutProps<HeroContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+function useRotatingWords(c: HeroContent): string[] {
+    const { info } = useBuilder()
+    const own = (c.words ?? '').split(',').map(w => w.trim()).filter(Boolean)
+    return (own.length ? own : info.services.map(s => s.name)).slice(0, 6)
+}
+
+/** One word at a time, each rising into place. Stays on the first word with reduced motion. */
+function Rotator({ words }: { words: string[] }) {
+    const [i, setI] = useState(0)
+    useEffect(() => {
+        if (words.length < 2) return
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+        const t = setInterval(() => setI(n => (n + 1) % words.length), 2400)
+        return () => clearInterval(t)
+    }, [words.length])
+    if (!words.length) return null
+    return <span className="aa-rotator"><span key={i} className="aa-rotator-word">{words[i % words.length]}</span></span>
+}
+
+/** "Next opening" (or the rating), as a small floating glass card. */
+function FloatingChip({ className }: { className?: string }) {
+    const { openings, info } = useBuilder()
+    const next = openings?.[0]
+    const label = next ? 'Next opening' : info.rating ? `${info.rating.average.toFixed(1)} stars` : null
+    if (!label) return null
+    return (
+        <div className={cx('aa-glass-light aa-bob absolute flex items-center gap-3 rounded-2xl px-4 py-3 shadow-xl', className)}>
+            <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: 'var(--s-accent)', boxShadow: '0 0 0 4px color-mix(in srgb, var(--s-accent) 25%, transparent)' }} />
+            <span className="flex flex-col leading-tight">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] opacity-70">{label}</span>
+                <span className="text-[15px] font-semibold">{next ? next.label : `${info.rating!.count} reviews`}</span>
+            </span>
+        </div>
+    )
+}
+
+const RotatingWord = ({ content: c }: LayoutProps<HeroContent>) => {
+    const words = useRotatingWords(c)
+    return (
+        <div className="grid items-center gap-12 py-6 @3xl:grid-cols-[1.15fr_1fr] @3xl:gap-16">
+            <Copy c={c} size={64} afterHeading={words.length ? (
+                <>
+                    <span className="sr-only">{words.join(', ')}</span>
+                    <Txt role="heading" as="p" enter={false} defaults={{ font: 'heading', size: 64, weight: 600, leading: 1.04 }} className="!-mt-3 !text-[color:var(--s-accent-text)]">
+                        <span aria-hidden><Rotator words={words} /></span>
+                    </Txt>
+                </>
+            ) : null} />
+            <div className="relative">
+                <Media media={c.media} label="a cover photo or video" className="aspect-[4/5] w-full" eager kenburns />
+                <FloatingChip className="-left-4 bottom-8 @3xl:-left-10" />
+            </div>
+        </div>
+    )
+}
+
+const ArchTrio = ({ content: c }: LayoutProps<HeroContent>) => (
+    <div className="flex flex-col items-center gap-12 py-6 @3xl:gap-16">
+        <Copy c={c} align="center" size={64} />
+        <div className="grid w-full max-w-5xl grid-cols-3 items-end gap-3 @3xl:gap-6">
+            {[c.media2, c.media, c.media3].map((m, i) => (
+                <Media key={i} media={m} label={i === 1 ? 'a cover photo or video' : 'a photo or video'} eager={i === 1}
+                    className={cx('w-full', i === 1 ? 'aspect-[3/4.6]' : 'aspect-[3/4]')}
+                    style={{ borderRadius: '999px 999px var(--s-radius) var(--s-radius)' }} />
+            ))}
+        </div>
+    </div>
+)
+
+/** The masthead as wide as the cover: one line for short names, two for long ones (sized by the longer line). */
+function mastheadSize(name: string): string {
+    const words = name.trim().split(/\s+/)
+    const oneLine = name.trim().length
+    const longestHalf = words.length > 1 && oneLine > 16
+        ? Math.max(...[1, 2, 3].map(k => Math.max(words.slice(0, k).join(' ').length, words.slice(k).join(' ').length)).filter(n => n > 0))
+        : oneLine
+    return `clamp(44px, calc(150cqi / ${Math.max(4, longestHalf) * 1.05}), 210px)`
+}
+
+const MagazineCover = ({ content: c }: LayoutProps<HeroContent>) => {
+    const t = useHeroText(c)
+    const { info } = useBuilder()
+    const issue = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    const lines = info.services.slice(0, 3)
+    return (
+        <PhotoBackdrop media={c.media} dim={0.3} className="flex min-h-[94svh] flex-col">
+            <OnPhoto className={cx(PAD, 'flex flex-1 flex-col pb-12 pt-10 @3xl:pb-16')}>
+                <div className="flex items-center justify-between gap-4 border-b border-white/40 pb-3 text-[12px] font-semibold uppercase tracking-[0.22em]">
+                    <span>{t.eyebrow || issue}</span>
+                    <span className="hidden @xl:inline">By appointment</span>
+                </div>
+                <p aria-hidden className="aa-masthead mt-2 font-[family-name:var(--s-heading)] uppercase leading-[0.86] [overflow-wrap:anywhere]" style={{ fontSize: mastheadSize(info.businessName) }}>{info.businessName}</p>
+                <div className="mt-auto grid items-end gap-10 pt-16 @3xl:grid-cols-[1.4fr_1fr]">
+                    <div className="flex flex-col gap-5">
+                        <Txt role="heading" as={t.tag} defaults={{ font: 'heading', size: 56, weight: 600, leading: 1.02 }} className="max-w-2xl">{t.heading}</Txt>
+                        {t.sub && <Txt role="subheading" defaults={{ size: 18, leading: 1.6 }} className="max-w-xl !text-[color:var(--s-muted)]">{t.sub}</Txt>}
+                        {t.primary && <div className="flex flex-wrap gap-3 pt-1"><Btn href={t.primary.href}>{t.primary.label}</Btn>{t.secondary && <Btn href={t.secondary.href} variant="secondary">{t.secondary.label}</Btn>}</div>}
+                    </div>
+                    {lines.length > 0 && (
+                        <ul className="hidden flex-col gap-4 border-l border-white/40 pl-6 @3xl:flex" data-enter="text">
+                            {lines.map(s => (
+                                <li key={s.id} className="flex flex-col">
+                                    <span className="font-[family-name:var(--s-heading)] text-[22px] leading-tight">{s.name}</span>
+                                    <span className="text-[13px] uppercase tracking-[0.16em] opacity-80">{s.price}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </OnPhoto>
+        </PhotoBackdrop>
+    )
+}
+
+const GlassBooking = ({ content: c }: LayoutProps<HeroContent>) => {
+    const { info, openings, bookHref } = useBuilder()
+    const t = useHeroText(c)
+    const times = (openings ?? []).slice(0, 3)
+    return (
+        <PhotoBackdrop media={c.media} dim={0.32} className="flex min-h-[88svh] items-center">
+            <div className={cx(PAD, 'grid w-full items-center gap-10 py-24 @4xl:grid-cols-[1.2fr_1fr] @4xl:gap-16')}>
+                <OnPhoto><Copy c={{ ...c, primary: { label: '', href: '' } }} size={64} /></OnPhoto>
+                <div className="aa-glass flex flex-col gap-5 rounded-3xl p-6 @3xl:p-8" data-enter="item">
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.18em] opacity-80">Book with {info.businessName}</p>
+                    <ul className="flex flex-col divide-y divide-white/20">
+                        {info.services.slice(0, 3).map(s => (
+                            <li key={s.id}>
+                                <a href={bookHref(s.id)} className="flex items-center justify-between gap-4 py-3 transition-opacity hover:opacity-80">
+                                    <span className="font-[family-name:var(--s-heading)] text-[19px] leading-tight">{s.name}</span>
+                                    <span className="whitespace-nowrap text-[14px] font-semibold">{s.price}</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                    {times.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                            {times.map((o, i) => <a key={i} href={o.href || bookHref()} className="rounded-full border border-white/40 px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-white/15">{o.label}</a>)}
+                        </div>
+                    )}
+                    {t.primary && <Btn href={t.primary.href} className="w-full">{t.primary.label}</Btn>}
+                </div>
+            </div>
+        </PhotoBackdrop>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<HeroContent>>[] = [
     Centered,
     Split,
@@ -355,6 +509,10 @@ const LAYOUTS: React.ComponentType<LayoutProps<HeroContent>>[] = [
     BeforeAfter,
     MarqueeHeadline,
     NextOpenings,
+    RotatingWord,
+    ArchTrio,
+    MagazineCover,
+    GlassBooking,
 ]
 
 export const HeroSection: SectionDefinition<HeroContent> = {
@@ -383,11 +541,12 @@ export const HeroSection: SectionDefinition<HeroContent> = {
         { kind: 'mediaList', key: 'slides', label: 'Slideshow photos and videos', max: 6 },
         { kind: 'media', key: 'before', label: 'Before photo or video (Before / after)', accept: 'media' },
         { kind: 'media', key: 'after', label: 'After photo or video (Before / after)', accept: 'media' },
+        { kind: 'text', key: 'words', label: 'Rotating words (Rotating word)', placeholder: 'Braids, Locs, Silk press', max: 160, help: 'Comma-separated. Empty uses your service names.' },
         { kind: 'list', key: 'stats', label: 'Stats (Stats row)', itemLabel: 'Stat', max: 4, empty: { value: '', label: '' },
             fields: [{ kind: 'text', key: 'value', label: 'Number', placeholder: '300+', max: 12 }, { kind: 'text', key: 'label', label: 'Label', placeholder: 'happy clients', max: 30 }] },
     ],
     defaultContent: DEFAULT,
     layouts: LAYOUTS,
-    fullBleed: l => [4, 5, 9, 10, 13, 16, 19].includes(l),
+    fullBleed: l => [4, 5, 9, 10, 13, 16, 19, 23, 24].includes(l),
     defaultStyle: { spacing: { top: 'm', bottom: 'l', width: 'normal', shadow: false, border: false, dividerTop: 'none', dividerBottom: 'none' } },
 }

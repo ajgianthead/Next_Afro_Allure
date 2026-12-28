@@ -20,6 +20,10 @@ import { ReviewsSection } from './reviews'
 import { ServicesSection } from './services'
 import { SpacerSection } from './spacer'
 import { StatementSection } from './statement'
+import { TeamSection } from './team'
+import { TransformationsSection } from './transformations'
+import { VideoSection } from './video'
+import { MarqueeSection } from './marquee'
 
 export const SECTIONS: SectionDefinition[] = [
     NavbarSection,
@@ -28,9 +32,13 @@ export const SECTIONS: SectionDefinition[] = [
     AboutSection,
     ServicesSection,
     GallerySection,
+    TransformationsSection,
     LookbookSection,
+    VideoSection,
     ExperienceSection,
     ReviewsSection,
+    TeamSection,
+    MarqueeSection,
     PressSection,
     OffersSection,
     HoursSection,

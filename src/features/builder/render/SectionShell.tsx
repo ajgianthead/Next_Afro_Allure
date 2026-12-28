@@ -120,6 +120,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
                     style.visibility.hideDesktop && 'aa-hide-desktop',
                     animation.hover !== 'none' && `aa-hover-${animation.hover}`,
                     animation.ambient === 'kenburns' && 'aa-ambient-kenburns',
+                    (animation.ambient === 'float' || animation.ambient === 'shimmer') && `aa-ambient-${animation.ambient}`,
                     animation.ambient === 'gradient' && gradient && 'aa-ambient-gradient',
                     bg.pattern && bg.pattern !== 'none' && `aa-pattern-${bg.pattern}`,
                     style.spacing.frame && 'aa-frame',

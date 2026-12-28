@@ -422,10 +422,111 @@ const Accordion = ({ content: c }: LayoutProps<ReviewsContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+/** The average in huge type beside a column of reviews that scrolls up on its own. */
+const BigRating = ({ content: c }: LayoutProps<ReviewsContent>) => {
+    const { list, photo } = useReviews(c)
+    const { info } = useBuilder()
+    const col = list.slice(0, 8)
+    return (
+        <div className="grid items-center gap-12 @4xl:grid-cols-[1fr_1.2fr]">
+            <div className="flex flex-col gap-5">
+                <Header eyebrow={c.eyebrow} heading={c.heading} intro={c.intro} />
+                {info.rating && (
+                    <div className="flex flex-col gap-2">
+                        <Txt role="score" as="span" count defaults={{ font: 'heading', size: 150, weight: 500, leading: 0.9 }}>{info.rating.average.toFixed(1)}</Txt>
+                        <Stars rating={info.rating.average} size={22} />
+                        <span className="text-[15px]" style={{ color: 'var(--s-muted)' }}>Average of {info.rating.count} review{info.rating.count === 1 ? '' : 's'} from real appointments</span>
+                    </div>
+                )}
+            </div>
+            {list.length ? (
+                <div className="relative h-[520px] overflow-hidden" style={{ maskImage: 'linear-gradient(transparent, #000 12%, #000 88%, transparent)', WebkitMaskImage: 'linear-gradient(transparent, #000 12%, #000 88%, transparent)' }}>
+                    <div className="aa-marquee-y flex flex-col gap-4" style={{ ['--aa-marquee-duration' as string]: `${Math.max(18, col.length * 6)}s` }}>
+                        {[...col, ...col].map((r, i) => (
+                            <div key={i} aria-hidden={i >= col.length || undefined}><ReviewCard r={r} media={photo(i % col.length)} /></div>
+                        ))}
+                    </div>
+                </div>
+            ) : <EditorNote>Your reviews show here once clients leave them after appointments.</EditorNote>}
+        </div>
+    )
+}
+
+/** A bento grid: one large featured review in the accent color, the rest around it. */
+const Bento = ({ content: c }: LayoutProps<ReviewsContent>) => {
+    const { list, photo } = useReviews(c)
+    const [first, ...rest] = list
+    return (
+        <Frame c={c} list={list}>
+            {first && (
+                <div className="grid gap-4 @3xl:grid-cols-4 @3xl:grid-rows-2">
+                    <Item className="flex flex-col justify-between gap-6 p-8 @3xl:col-span-2 @3xl:row-span-2" style={{ background: 'var(--s-accent)', color: 'var(--s-accent-fg)', borderRadius: 'var(--s-radius)' }}>
+                        <Quote size={40} aria-hidden style={{ opacity: 0.5 }} />
+                        <Txt role="quote" defaults={{ font: 'heading', size: 30, leading: 1.3 }}>“{first.text}”</Txt>
+                        <div className="flex items-center gap-3"><Avatar r={first} media={photo(0)} size={44} /><Name r={first} /><Stars rating={first.rating} size={15} /></div>
+                    </Item>
+                    {rest.slice(0, 4).map((r, i) => <ReviewCard key={i} r={r} media={photo(i + 1)} />)}
+                </div>
+            )}
+        </Frame>
+    )
+}
+
+/** Reviews as magazine pull quotes, alternating sides between hairlines. */
+const QuoteWall = ({ content: c }: LayoutProps<ReviewsContent>) => {
+    const { list } = useReviews(c)
+    return (
+        <Frame c={c} list={list}>
+            <div className="flex flex-col">
+                {list.slice(0, 6).map((r, i) => (
+                    <Item key={i} className={cx('flex flex-col gap-4 border-t py-10 @3xl:w-[78%]', i % 2 ? '@3xl:ml-auto @3xl:items-end @3xl:text-right' : '')} style={{ borderColor: 'var(--s-border)' }}>
+                        <Txt role="quote" defaults={{ font: 'heading', size: 32, italic: true, leading: 1.3 }}>“{r.text}”</Txt>
+                        <div className="flex items-center gap-3">
+                            <span aria-hidden className="h-px w-10" style={{ background: 'var(--s-accent)' }} />
+                            <Name r={r} className="uppercase tracking-[0.14em]" />
+                            <Stars rating={r.rating} size={13} />
+                        </div>
+                    </Item>
+                ))}
+            </div>
+        </Frame>
+    )
+}
+
+/** A full-width photo behind one review at a time on frosted glass. */
+const GlassPhoto = ({ content: c }: LayoutProps<ReviewsContent>) => {
+    const { list, photo } = useReviews(c)
+    const { i, prev, next } = useStep(list.length)
+    const r = list[i]
+    const bg = c.photos?.[0] ?? null
+    return (
+        <div className="relative isolate overflow-hidden">
+            <div className="absolute inset-0 -z-10" data-parallax="" data-kenburns="">
+                <Media media={bg} label="a background photo" className="h-full w-full" rounded={false} />
+                <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,.45)' }} />
+            </div>
+            <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 px-5 py-24 text-center @3xl:py-32" style={{ ['--s-fg' as string]: '#fff', ['--s-muted' as string]: 'rgba(255,255,255,.8)', ['--s-accent-text' as string]: '#fff', color: '#fff' }}>
+                <Header eyebrow={c.eyebrow} heading={c.heading} intro={c.intro} center />
+                {r ? (
+                    <div className="aa-glass flex w-full flex-col items-center gap-5 rounded-3xl p-8 @3xl:p-12" data-enter="item">
+                        <Stars rating={r.rating} size={18} />
+                        <Txt key={i} role="quote" defaults={{ font: 'heading', size: 26, leading: 1.45 }} className="aa-rotator-word">“{r.text}”</Txt>
+                        <div className="flex items-center gap-3"><Avatar r={r} media={photo(i)} size={40} /><Name r={r} /></div>
+                    </div>
+                ) : <EditorNote>Your reviews show here once clients leave them after appointments.</EditorNote>}
+                <div style={{ ['--s-border' as string]: 'rgba(255,255,255,.4)' }}><Arrows onPrev={prev} onNext={next} i={i} n={list.length} /></div>
+            </div>
+        </div>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<ReviewsContent>>[] = [
     Single, ThreeCards, GridStars, Carousel, List, QuotePhoto, RatingSummary, Split,
     Masonry, Marquee, DoubleMarquee, ChatBubbles, CardDeck, FeaturedSmall, PhotoBacked, PostCards,
     AvatarSlider, Badges, Timeline, Accordion,
+    BigRating, Bento, QuoteWall, GlassPhoto,
 ]
 
 export const ReviewsSection: SectionDefinition<ReviewsContent> = {
@@ -448,12 +549,12 @@ export const ReviewsSection: SectionDefinition<ReviewsContent> = {
         { kind: 'textarea', key: 'intro', label: 'Intro (optional)', rows: 2, max: 300, help: 'Reviews come from your clients and update on their own.' },
         { kind: 'select', key: 'minRating', label: 'Show reviews with', options: [{ value: '0', label: 'Any rating' }, { value: '3', label: '3 stars and up' }, { value: '4', label: '4 stars and up' }, { value: '5', label: '5 stars only' }] },
         { kind: 'number', key: 'limit', label: 'Most to show (0 = all)', min: 0, max: 12 },
-        { kind: 'mediaList', key: 'photos', label: 'Photos and videos (photo layouts)', max: 12, help: 'In the same order as the reviews.' },
+        { kind: 'mediaList', key: 'photos', label: 'Photos and videos (photo layouts)', max: 12, help: 'In the same order as the reviews. Glass over photo uses the first as its background.' },
         { kind: 'list', key: 'badges', label: 'Badges (Badges)', itemLabel: 'Badge', max: 4, empty: { value: '', label: '' },
             fields: [{ kind: 'text', key: 'value', label: 'Number', placeholder: '300+', max: 12 }, { kind: 'text', key: 'label', label: 'Label', placeholder: 'happy clients', max: 30 }] },
     ],
     defaultContent: DEFAULT,
     layouts: LAYOUTS,
-    fullBleed: l => l === 15,
+    fullBleed: l => l === 15 || l === 24,
     hideWhen: (c, _l, ctx) => !ctx.info.reviews.some(r => r.rating >= Number(c.minRating || 0)),
 }
