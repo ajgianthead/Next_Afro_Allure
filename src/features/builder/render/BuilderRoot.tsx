@@ -89,7 +89,7 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
                     {children}
                     {/* Phones: a Book bar stuck to the bottom (Site look → "Book bar on phones"). Hidden in
                         thumbnails, and when the menu bar brings its own (Bottom booking bar). */}
-                    {themeProps.mobileBookBar !== false && !metadata.still && <div className="aa-root-bookbar"><MobileBookBar /></div>}
+                    {themeProps.mobileBookBar !== false && !metadata.still && <div className="aa-root-bookbar"><MobileBookBar next={metadata.openings?.[0]?.label} /></div>}
                 </div>
                 {/* Outside the page box: fixed layers need the window, not the container, as their frame. */}
                 {extras && themeProps.smoothScroll && <SmoothScroll />}
