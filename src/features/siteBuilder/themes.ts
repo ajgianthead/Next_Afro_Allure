@@ -112,6 +112,7 @@ export const TEMPLATES: TemplateMeta[] = [
             { id: 'oxblood-bone', name: 'Oxblood & Bone', bg: '#2a0e12', fg: '#f3e6df', accent: '#d9b38c' },
             { id: 'olive-brass', name: 'Olive & Brass', bg: '#1f241c', fg: '#ece8dc', accent: '#b89a5a' },
             { id: 'onyx-pearl', name: 'Onyx & Pearl', bg: '#111113', fg: '#eceae6', accent: '#b9b4ab' },
+            { id: 'plum-rose', name: 'Plum & Rose Gold', bg: '#1b1018', fg: '#f6e9ee', accent: '#e0a99f' },
         ],
     },
     {
@@ -132,6 +133,7 @@ export const TEMPLATES: TemplateMeta[] = [
             { id: 'mist-sage', name: 'Mist & Sage', bg: '#f3f5f2', fg: '#26302a', accent: '#5f7f66' },
             { id: 'shell-peach', name: 'Shell & Peach', bg: '#fbf5f1', fg: '#33282a', accent: '#c4704f' },
             { id: 'cloud-navy', name: 'Cloud & Navy', bg: '#f5f7fa', fg: '#1d2738', accent: '#3f63a0' },
+            { id: 'sand-terracotta', name: 'Sand & Terracotta', bg: '#f7efe5', fg: '#2a1c15', accent: '#b8573a' },
         ],
     },
     {

@@ -17,7 +17,7 @@ import type { SiteData, SiteInfo } from '@/features/siteBuilder/siteData'
 import { buildConfig, type BuilderData } from '../config'
 import type { PlanType } from '../gating'
 import type { StoredPage } from '../page'
-import { presetPage, templateToBuilder } from '../presets'
+import { defaultPage, templateToBuilder } from '../presets'
 import type { BuilderMetadata } from '../render/context'
 import { publishBuilderPageAction, saveBuilderDraftAction } from '../server/actions'
 import { saveProspectPageAction } from '@/features/prospects/server/actions'
@@ -101,7 +101,7 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
     }, [adminFor, prospect])
     const saveDraft = (data: unknown) => (prospect ? saveProspectPageAction(prospect, data) : saveBuilderDraftAction(data, adminFor))
     const config = useMemo(() => buildConfig(), [])
-    const [initialData] = useState<BuilderData>(() => (page as BuilderData | null) ?? (site ? templateToBuilder(site, info) : presetPage('quickstart', info)))
+    const [initialData] = useState<BuilderData>(() => (page as BuilderData | null) ?? (site ? templateToBuilder(site, info) : defaultPage(info, plan)))
     const { openUpgrade } = useUpgrade()
     const [save, setSave] = useState<SaveState>({ kind: 'saved', at: null })
     const [published, setPublished] = useState<string | null>(publishedAt)

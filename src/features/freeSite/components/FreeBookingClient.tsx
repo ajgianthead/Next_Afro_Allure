@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pencil, Sparkles } from 'lucide-react'
 import { BuilderEditor, type GuestEditing } from '@/features/builder/editor/BuilderEditor'
 import { SAMPLE_INFO } from '@/features/builder/sample'
-import { presetPage } from '@/features/builder/presets'
+import { defaultPage } from '@/features/builder/presets'
 import type { SiteInfo } from '@/features/siteBuilder/siteData'
 import type { BuilderMetadata } from '@/features/builder/render/context'
 import { emptyGuestSetup, firstIncompleteStep, guestSiteInfo, readGuestSite, writeGuestSite, type GuestSetup, type GuestStep } from '../guestSite'
@@ -14,14 +14,14 @@ import { AccountDialog } from './AccountDialog'
 const LOGIN_HREF = '/login?next=/dashboard/booking-site'
 
 /**
- * The first page of a free site: the Quickstart starter without the parts a
+ * The first page of a free site: the default starter (Soleil, every-plan layouts) without the parts a
  * new business has nothing for yet. Photos can only be added once they have an
  * account and reviews come from bookings, so the Gallery section and the
  * Gallery and Reviews links in the menu and footer are left out (the Reviews section hides itself
  * until there are reviews). Both can be added back in the builder.
  */
 function freeSitePage(info: SiteInfo) {
-    const page = presetPage('quickstart', info)
+    const page = defaultPage(info, 'STARTER')
     const content = (page.content as any[])
         .filter(section => section.type !== 'Gallery')
         .map(section => {
