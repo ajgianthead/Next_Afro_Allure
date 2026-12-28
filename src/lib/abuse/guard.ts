@@ -25,6 +25,8 @@ export interface Limit {
 export interface GuardOptions {
     /** Token from the form's Turnstile widget. */
     turnstileToken?: string | null
+    /** Rate limits only: the request already proves itself another way (e.g. a secret from an emailed link). */
+    skipTurnstile?: boolean
     /** Requests per visitor IP. */
     perIp?: Limit
     /** Requests per key, across all visitors, e.g. bookings per business. */
@@ -80,9 +82,11 @@ function limiter(name: string, limit: Limit, redisClient: Redis): Ratelimit {
 export async function guardPublicAction(action: string, opts: GuardOptions): Promise<string | null> {
     const ip = await clientIp()
 
-    const check = await verifyTurnstile(opts.turnstileToken, ip)
-    if (check === 'failed') return FAILED_CHECK
-    if (check === 'unavailable') console.error(`[guard] Turnstile unreachable for ${action}; allowing`)
+    if (!opts.skipTurnstile) {
+        const check = await verifyTurnstile(opts.turnstileToken, ip)
+        if (check === 'failed') return FAILED_CHECK
+        if (check === 'unavailable') console.error(`[guard] Turnstile unreachable for ${action}; allowing`)
+    }
 
     const r = getRedis()
     if (r) {

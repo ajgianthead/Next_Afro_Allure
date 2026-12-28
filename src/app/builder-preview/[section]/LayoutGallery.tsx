@@ -66,6 +66,23 @@ function sampleContent(type: string, base: Record<string, unknown>): Record<stri
                 { name: 'Brooklyn Magazine', logo: null, quote: '', href: '' },
                 { name: 'Mielle', logo: null, quote: '', href: '' },
             ] }
+        case 'Transformations':
+            return { ...base, pairs: [
+                { before: p.gallery[4], after: p.gallery[5], caption: 'Knotless braids, waist length' },
+                { before: p.second, after: p.cover, caption: 'Silk press and trim' },
+                { before: p.gallery[2], after: p.gallery[3], caption: 'Loc retwist' },
+            ] }
+        case 'Team':
+            return { ...base, intro: 'Three stylists, one standard.', members: [
+                { name: 'Kay Johnson', role: 'Founder · Lead braider', bio: 'Eight years of knotless and boho braids. Gentle tension, clean parts.', media: p.portrait, instagram: '@kaysbraids' },
+                { name: 'Amara Ellis', role: 'Loctician', bio: 'Starter locs, retwists and loc styling.', media: p.gallery[1], instagram: '' },
+                { name: 'Jade Rivers', role: 'Silk press specialist', bio: 'Healthy heat and bouncy finishes.', media: p.gallery[2], instagram: '' },
+                { name: 'Nia Brooks', role: 'Assistant stylist', bio: 'Wash, prep and kids styles.', media: p.third, instagram: '' },
+            ] }
+        case 'Video':
+            return { ...base, eyebrow: 'In the studio', text: 'Six hours, one sitting: a full knotless install, sped up.', media: p.video, reels: [p.video, p.gallery[0], p.gallery[1], p.cover], button: { label: 'Book your install', href: 'book' } }
+        case 'Marquee':
+            return { ...base, photos: p.gallery.slice(0, 4) }
         default:
             return base
     }

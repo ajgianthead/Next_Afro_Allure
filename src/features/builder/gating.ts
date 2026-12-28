@@ -23,7 +23,7 @@ export function proViolations(next: PageSection[], published: PageSection[], pla
         const id = s.props.id ?? ''
         const prev = before.get(id)
         const layout = s.props.layout ?? 1
-        if (layoutTier(layout) === 'pro' && !keepsLayout(prev, s.type, layout)) {
+        if (layoutTier(layout, s.type) === 'pro' && !keepsLayout(prev, s.type, layout)) {
             out.push({ id, type: s.type, what: 'layout' })
         }
         if (s.props.animation && newProAnimation(s.props.animation, prev)) {

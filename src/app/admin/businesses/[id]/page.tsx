@@ -4,7 +4,7 @@ import { getBusinessDetail } from '@/features/admin/server/queries'
 import { describePlan } from '@/features/admin/plans'
 import { bookingUrl } from '@/lib/bookingUrl'
 import { ADMIN, Card, PageTitle, Pill, fmtDate, handoverPill, money, planPill } from '../../ui'
-import { ExpiryControl, InviteButton, NotesEditor, PlanControl } from './controls'
+import { ExpiryControl, InviteButton, NotesEditor, PlanControl, PreviewLinkControl } from './controls'
 import { expiryLabel } from '@/features/claimExpiry/expiry'
 import { AdminSetup } from './AdminSetup'
 import { SiteControls } from './SiteControls'
@@ -25,6 +25,7 @@ const ACTIONS: Record<string, string> = {
     set_expiry: 'Changed the expiry',
     revived_account: 'Revived the account',
     expired_account: 'Took the account down',
+    sent_site_preview: 'Sent a website preview',
 }
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
@@ -99,6 +100,13 @@ export default async function AdminBusinessPage({ params, searchParams }: { para
                     <Card title="Booking site">
                         <SiteControls businessId={biz.business_id} hasDraft={detail.website.hasDraft} unpublishedChanges={detail.website.unpublishedChanges}
                             publishedAt={detail.website.publishedAt} unclaimed={isAdminCreated && !biz.claimed_at} />
+                    </Card>
+
+                    <Card title="Preview link">
+                        <p className="text-sm" style={{ color: ADMIN.cream }}>
+                            Shows their latest website draft, even before it&apos;s published. Not listed on Google. To email it with a note, use Share preview in the builder.
+                        </p>
+                        <PreviewLinkControl businessId={biz.business_id} />
                     </Card>
 
                     {isAdminCreated && !biz.claimed_at && (

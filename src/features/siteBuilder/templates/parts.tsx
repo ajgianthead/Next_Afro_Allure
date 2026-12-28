@@ -283,10 +283,20 @@ export function Header({ centered, transparent }: { centered?: boolean; transpar
 }
 
 /** Sticky "Book" bar along the bottom of the screen on phones. */
-export function MobileBookBar() {
+/** The phone Book bar. `next`: the soonest open time ("Thu, Nov 6 · 10 AM"), shown above the button. */
+export function MobileBookBar({ next }: { next?: string | null } = {}) {
     const { bookHref, info } = useSite()
     return (
         <div data-book-bar className="sticky bottom-0 z-20 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 @3xl:hidden" style={{ background: 'linear-gradient(to top, var(--s-bg) 65%, transparent)' }}>
+            {next && (
+                <p className="mb-2 flex items-center justify-center gap-2 text-[13px] font-medium" style={{ color: 'var(--s-fg)' }}>
+                    <span aria-hidden className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:animate-none" style={{ background: 'var(--s-accent)' }} />
+                        <span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: 'var(--s-accent)' }} />
+                    </span>
+                    Next opening · {next}
+                </p>
+            )}
             <Button href={bookHref()} size="lg" className="w-full">Book with {info.businessName}</Button>
         </div>
     )

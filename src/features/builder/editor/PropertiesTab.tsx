@@ -1,7 +1,7 @@
 'use client'
 
 import { AlertTriangle } from 'lucide-react'
-import { FONT_PAIRINGS, resolveTheme } from '@/features/siteBuilder/themes'
+import { FONT_PAIRINGS, SCRIPT_FONTS, resolveTheme } from '@/features/siteBuilder/themes'
 import { lowContrast, sectionPalette } from '../palette'
 import type { SectionDefinition } from '../sections/types'
 import type { Divider, SectionProps, SectionStyle, Size, TextStyle } from '../types'
@@ -11,7 +11,7 @@ import { useTheme } from './useSection'
 
 const SIZES: { value: Size; label: string }[] = [{ value: 'none', label: 'None' }, { value: 's', label: 'S' }, { value: 'm', label: 'M' }, { value: 'l', label: 'L' }, { value: 'xl', label: 'XL' }]
 const DIVIDERS: { value: Divider; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'wave', label: 'Wave' }, { value: 'curve', label: 'Curve' }, { value: 'slant', label: 'Slant' }, { value: 'zigzag', label: 'Zigzag' }, { value: 'line', label: 'Thin line' }]
-const FONTS = [...new Set(FONT_PAIRINGS.flatMap(f => [f.heading.family, f.body.family]))].sort()
+const FONTS = [...new Set([...FONT_PAIRINGS.flatMap(f => [f.heading.family, f.body.family]), ...SCRIPT_FONTS.map(f => f.family)])].sort()
 
 function Group({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
     return (
@@ -141,7 +141,7 @@ function TextRoleEditor({ label, value, onChange }: { label: string; value: Text
             </summary>
             <div className="grid gap-3 px-2.5 pb-3">
                 <Select label="Font" value={value.font ?? ''} onChange={font => set({ font: font || undefined })}
-                    options={[{ value: '', label: 'Site font' }, { value: 'heading', label: 'Site heading font' }, { value: 'body', label: 'Site body font' }, ...FONTS.map(f => ({ value: f, label: f }))]} />
+                    options={[{ value: '', label: 'Site font' }, { value: 'heading', label: 'Site heading font' }, { value: 'body', label: 'Site body font' }, { value: 'script', label: 'Site script font' }, ...FONTS.map(f => ({ value: f, label: f }))]} />
                 <Slider label="Size on computers" unit="px" value={value.size ?? 0} min={0} max={120} onChange={size => set({ size: size || undefined })} help={value.size ? undefined : 'Layout default'} />
                 <Slider label="Size on phones" unit="px" value={value.sizeMobile ?? 0} min={0} max={80} onChange={sizeMobile => set({ sizeMobile: sizeMobile || undefined })} help={value.sizeMobile ? undefined : 'Scales with the computer size'} />
                 <Segmented label="Weight" value={value.weight ?? 0} onChange={w => set({ weight: w || undefined })}

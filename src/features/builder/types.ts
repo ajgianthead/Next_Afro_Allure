@@ -9,6 +9,7 @@ export const SECTION_TYPES = [
     'Navbar', 'Hero', 'About', 'Services', 'Gallery', 'Reviews', 'Offers',
     'BookNow', 'Hours', 'Contact', 'FAQ', 'Policies', 'Footer', 'Spacer',
     'Statement', 'Lookbook', 'Experience', 'Press',
+    'Transformations', 'Team', 'Video', 'Marquee',
 ] as const
 export type SectionType = typeof SECTION_TYPES[number]
 
@@ -17,12 +18,17 @@ export const SECTION_LABELS: Record<SectionType, string> = {
     Navbar: 'Menu bar', Hero: 'Hero', About: 'About', Services: 'Services', Gallery: 'Gallery', Reviews: 'Reviews', Offers: 'Offers',
     BookNow: 'Book now banner', Hours: 'Hours and location', Contact: 'Contact', FAQ: 'FAQ', Policies: 'Policies', Footer: 'Footer', Spacer: 'Spacer',
     Statement: 'Statement', Lookbook: 'Lookbook', Experience: 'The experience', Press: 'Press',
+    Transformations: 'Before & after', Team: 'Meet the team', Video: 'Video', Marquee: 'Scrolling band',
 }
 
-/** Layouts 1–8 are on every plan; 9–20 need Growth. */
+/** Layouts 1–8 are on every plan; the rest need Growth. Sections with fewer layouts set their own cut-off. */
 export type Tier = 'basic' | 'pro'
 export const BASIC_LAYOUT_MAX = 8
-export const layoutTier = (layout: number): Tier => (layout <= BASIC_LAYOUT_MAX ? 'basic' : 'pro')
+const BASIC_MAX_BY_TYPE: Partial<Record<SectionType, number>> = { Transformations: 2, Team: 3, Video: 2, Marquee: 2 }
+export const basicLayoutMax = (type?: string) => BASIC_MAX_BY_TYPE[type as SectionType] ?? BASIC_LAYOUT_MAX
+/** The most layouts any section has (Hero, Services… have 24). */
+export const MAX_LAYOUTS = 24
+export const layoutTier = (layout: number, type?: string): Tier => (layout <= basicLayoutMax(type) ? 'basic' : 'pro')
 
 // ─── Properties ──────────────────────────────────────────────────────────────
 
@@ -116,14 +122,15 @@ export const ENTRANCES = [
     'none', 'fade', 'fade-up', 'fade-down', 'slide-left', 'slide-right', 'zoom-in', 'zoom-out',
     // pro
     'blur-in', 'soft-rise', 'reveal-up', 'reveal-sides', 'lines', 'words', 'flip-in', 'curtain',
+    'arch-reveal', 'circle-reveal', 'rise-3d', 'scale-up', 'words-blur', 'diagonal-wipe',
 ] as const
 export type Entrance = typeof ENTRANCES[number]
 export const BASIC_ENTRANCES: readonly Entrance[] = ['none', 'fade', 'fade-up', 'fade-down', 'slide-left', 'slide-right', 'zoom-in', 'zoom-out']
 
-export type ScrollEffect = 'none' | 'parallax-slow' | 'parallax-medium' | 'zoom' | 'fade-out' | 'sticky'
+export type ScrollEffect = 'none' | 'parallax-slow' | 'parallax-medium' | 'zoom' | 'fade-out' | 'sticky' | 'scale-in' | 'drift'
 /** 'mono': photos in black and white until hovered (in color on touch screens). */
-export type HoverEffect = 'none' | 'lift' | 'zoom' | 'glow' | 'underline' | 'tilt' | 'mono'
-export type AmbientEffect = 'none' | 'kenburns' | 'gradient'
+export type HoverEffect = 'none' | 'lift' | 'zoom' | 'glow' | 'underline' | 'tilt' | 'mono' | 'tilt-3d' | 'magnetic' | 'shine'
+export type AmbientEffect = 'none' | 'kenburns' | 'gradient' | 'float' | 'shimmer'
 /** Basic animations every plan gets; the rest need Growth. */
 export const BASIC_SCROLL: readonly ScrollEffect[] = ['none']
 export const BASIC_HOVER: readonly HoverEffect[] = ['none', 'lift', 'zoom']
@@ -188,6 +195,10 @@ export interface SiteThemeProps {
     mobileBookBar?: boolean
     /** How *starred* words in headlines stand out. Unset: italic. */
     accentWords?: AccentWords
+    /** Script font for accent words, the name and "Site script font" text. Unset: the font pairing's, else Great Vibes. */
+    scriptFont?: string
+    /** The business name in the menu bar in the script font. */
+    nameScript?: boolean
     /** Growth: gliding, weighted scrolling with a mouse or trackpad. */
     smoothScroll?: boolean
     /** Growth: a short opening screen with the name or logo before the page shows. */
@@ -198,7 +209,7 @@ export interface SiteThemeProps {
     motionKept?: boolean
 }
 
-export type AccentWords = 'italic' | 'color' | 'both'
+export type AccentWords = 'italic' | 'color' | 'both' | 'script' | 'script-color'
 
 export const DEFAULT_STYLE: SectionStyle = {
     useTheme: true,
@@ -231,7 +242,7 @@ export const DEFAULT_ANIMATION: SectionAnimation = {
 export function withDefaults<C>(props: Partial<SectionProps<C>> | undefined, content: C): SectionProps<C> {
     const style = props?.style ?? ({} as Partial<SectionStyle>)
     return {
-        layout: Math.min(20, Math.max(1, Math.round(Number(props?.layout) || 1))),
+        layout: Math.min(MAX_LAYOUTS, Math.max(1, Math.round(Number(props?.layout) || 1))),
         content: { ...content, ...(props?.content ?? {}) },
         style: {
             ...DEFAULT_STYLE,

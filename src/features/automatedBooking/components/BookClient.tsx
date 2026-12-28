@@ -21,7 +21,8 @@ import { useBooking } from '../hooks/useBookingData'
 import { BOOKING_SELECTION_KEY, BOOKING_SESSION_KEY, canResumeBookingSession, clearBookingProgress, quoteForBooking, selectedServiceText } from '../hooks/useBookingQuote'
 import { parseStyleOptions } from '@/features/services/pricing'
 import { createBookingSessionAction, updateDateTimeAction, updateClientInfoAction, getBookingSessionAction } from '../server'
-import { BookingStepper } from './BookingStepper'
+import { BookingStepper, STEP_ENTER_CLASS } from './BookingStepper'
+import type { StepStyle } from '../stepStyles'
 import { useTurnstile } from '@/lib/abuse/useTurnstile'
 import { DEFAULT_BOOKING_THEME, type BookingTheme } from '@/features/automatedBooking/types/theme'
 import { siteFontWeights } from '@/features/siteBuilder/themes'
@@ -29,7 +30,7 @@ import { useRouter } from 'next/navigation'
 import { getReferralOfferAction, type ReferralOffer } from '@/features/referrals/server/offer'
 import { clearStoredReferral, rememberReferralFromUrl, storedReferralCode } from '@/features/referrals/clientStorage'
 
-export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled }: {
+export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled, stepStyle = 'classic' }: {
     businessData: PublicBusinessType,
     availabilities: AvailabilityType[],
     appointments: BusyInterval[],
@@ -42,10 +43,12 @@ export function BookClient({ businessData, availabilities, appointments, service
     waitlistEnabled?: boolean
     /** The business has SMS Reminders and texting is set up, so clients can opt in. */
     smsEnabled?: boolean
+    /** Booking page → Step style. */
+    stepStyle?: StepStyle
 }) {
     return (
         <BookingWrapper businessData={businessData} availabilities={availabilities} appointments={appointments} services={services} policy={policy} waitlistEnabled={!!waitlistEnabled} smsEnabled={!!smsEnabled}>
-            <Book businessName={businessData.urlName} businessData={businessData} bookingLimitReachedInitial={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} />
+            <Book businessName={businessData.urlName} businessData={businessData} bookingLimitReachedInitial={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} stepStyle={stepStyle} />
         </BookingWrapper>
     )
 }
@@ -152,12 +155,13 @@ function PreSelectionBar({ onChangeService }: { onChangeService: () => void }) {
     )
 }
 
-const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeData, preSelectedServiceId }: {
+const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeData, preSelectedServiceId, stepStyle }: {
     businessName: string
     businessData: PublicBusinessType
     bookingLimitReachedInitial?: boolean
     themeData?: BookingTheme | null
     preSelectedServiceId?: string
+    stepStyle: StepStyle
 }) => {
     const theme = { ...DEFAULT_BOOKING_THEME, ...themeData }
     // A referral link (?ref=CODE): remember it and show the friend what they get.
@@ -578,11 +582,11 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                         </p>
                                     </div>
                                 )}
-                                <BookingStepper steps={steps} activeStep={activeStep} />
+                                <BookingStepper steps={steps} activeStep={activeStep} variant={stepStyle} />
                                 {preSelected && activeStep >= 1 && (
                                     <PreSelectionBar onChangeService={handleChangeService} />
                                 )}
-                                <div className="mb-6">{renderActiveStep()}</div>
+                                <div key={activeStep} className={`mb-6 ${STEP_ENTER_CLASS[stepStyle]}`}>{renderActiveStep()}</div>
 
                                 {/* Nav buttons */}
                                 <div className="flex items-center justify-between">

@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import { Check, Eraser } from 'lucide-react'
 import { buildGoogleFontsUrl } from '@/lib/extractFonts'
-import { FONT_PAIRINGS, resolveTheme, templateMeta, TEMPLATES, type SchemeColors } from '@/features/siteBuilder/themes'
+import { DEFAULT_SCRIPT, FONT_PAIRINGS, fontPairing, resolveTheme, SCRIPT_FONTS, templateMeta, TEMPLATES, type SchemeColors } from '@/features/siteBuilder/themes'
 import { LOGO_SIZE_DEFAULT, type LogoShape, type SiteThemeProps } from '../types'
 import { LogoBackgroundDialog } from './LogoBackgroundDialog'
-import { ColorInput, MediaInput, Segmented, Slider, TextInput, Toggle } from './controls'
+import { ColorInput, MediaInput, Segmented, Select, Slider, TextInput, Toggle } from './controls'
 import { motionViolations } from '../gating'
 import { useEditor } from './EditorContext'
 import { ProNotice } from './LayoutTab'
@@ -20,6 +20,7 @@ const LOGO_SHAPES: { value: LogoShape; label: string; radius: string }[] = [
 ]
 
 const PAIRING_FONTS_URL = buildGoogleFontsUrl(FONT_PAIRINGS.map(f => ({ family: f.heading.family, weights: [f.heading.weights[f.heading.weights.length - 1]] })))
+const SCRIPT_FONTS_URL = buildGoogleFontsUrl(SCRIPT_FONTS.map(f => ({ family: f.family, weights: [400] })))
 
 /** The name and logo the whole website shows (menu bar, footer, hero…). Also in the Menu bar and Footer tabs. */
 export function NameLogoFields() {
@@ -61,6 +62,7 @@ export function ThemePanel() {
     return (
         <div className="grid gap-5 p-3.5">
             <link rel="stylesheet" href={PAIRING_FONTS_URL} />
+            <link rel="stylesheet" href={SCRIPT_FONTS_URL} />
             <section className="grid gap-3">
                 <h3 className="bld-label">Name and logo</h3>
                 <NameLogoFields />
@@ -98,7 +100,11 @@ export function ThemePanel() {
 
             <section className="grid gap-2">
                 <h3 className="bld-label">Fonts</h3>
-                {[{ title: 'Luxury', list: FONT_PAIRINGS.filter(f => f.luxury) }, { title: 'More', list: FONT_PAIRINGS.filter(f => !f.luxury) }].map(g => (
+                {[
+                    { title: 'Script & luxe', list: FONT_PAIRINGS.filter(f => f.script) },
+                    { title: 'Luxury', list: FONT_PAIRINGS.filter(f => f.luxury && !f.script) },
+                    { title: 'More', list: FONT_PAIRINGS.filter(f => !f.luxury) },
+                ].map(g => (
                     <div key={g.title} className="grid gap-1.5">
                         <p className="bld-help !mt-0">{g.title}</p>
                         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${g.title} fonts`}>
@@ -111,9 +117,18 @@ export function ThemePanel() {
                         </div>
                     </div>
                 ))}
-                <Segmented label="Accent words" value={theme.accentWords ?? 'italic'} onChange={accentWords => setTheme({ accentWords })}
-                    options={[{ value: 'italic', label: <em>Italic</em> }, { value: 'color', label: <span style={{ color: 'var(--b-coral)' }}>Color</span> }, { value: 'both', label: <em style={{ color: 'var(--b-coral)' }}>Both</em> }]}
+                <Select label="Accent words" value={theme.accentWords ?? 'italic'} onChange={accentWords => setTheme({ accentWords })}
+                    options={[
+                        { value: 'italic', label: 'Italic' },
+                        { value: 'color', label: 'Accent color' },
+                        { value: 'both', label: 'Italic in the accent color' },
+                        { value: 'script', label: 'Script' },
+                        { value: 'script-color', label: 'Script in the accent color' },
+                    ]}
                     help="In any headline, put *stars* around a word to make it stand out, e.g. Hair is *heritage*." />
+                <ScriptPicker value={theme.scriptFont || fontPairing(font)?.script || DEFAULT_SCRIPT} onChange={scriptFont => setTheme({ scriptFont })} />
+                <Toggle label="Name in script" checked={!!theme.nameScript} onChange={nameScript => setTheme({ nameScript })}
+                    help="Your business name in the menu bar, in the script font, like a signature." />
             </section>
 
             <section className="grid gap-3">
@@ -157,5 +172,23 @@ function Swatch({ name, colors, active, onClick }: { name: string; colors: Schem
             <span className="bld-card-name min-w-0 flex-1">{name}</span>
             {active && <Check size={14} style={{ color: 'var(--b-coral)' }} />}
         </button>
+    )
+}
+
+/** The script font, each shown writing a sample word. */
+function ScriptPicker({ value, onChange }: { value: string; onChange: (family: string) => void }) {
+    return (
+        <div className="grid gap-1.5">
+            <p className="bld-label">Script font</p>
+            <p className="bld-help !mt-0">For script accent words, the name in script, and any text set to &ldquo;Site script font&rdquo;.</p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Script font">
+                {SCRIPT_FONTS.map(f => (
+                    <button key={f.family} type="button" role="radio" aria-checked={f.family === value} className="bld-card !gap-0" onClick={() => onChange(f.family)}>
+                        <span className="truncate text-[26px] leading-[1.15]" style={{ fontFamily: `"${f.family}", cursive` }}>Beautiful</span>
+                        <span className="bld-card-sub truncate">{f.name}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
     )
 }

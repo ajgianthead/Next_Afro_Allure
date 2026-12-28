@@ -88,3 +88,16 @@ describe('luxury starters', () => {
         expect(starterPage('fade-house', SAMPLE_INFO)).toEqual(presetPage('fade-house', SAMPLE_INFO))
     })
 })
+
+describe('default page', () => {
+    it('is Soleil, and its Starter version has nothing Starter can’t publish', async () => {
+        const { defaultPage } = await import('./presets')
+        const { proViolations, motionViolations } = await import('./gating')
+        const growth = defaultPage(null, 'GROWTH')
+        expect((growth.root.props as any).scheme).toBe('sand-terracotta')
+        const starter = defaultPage(null, 'STARTER')
+        expect(proViolations(starter.content as any, [], 'STARTER')).toEqual([])
+        expect(motionViolations(starter.root.props as any, null, 'STARTER')).toEqual([])
+        expect(starter.content.map((s: any) => s.type)).toEqual(growth.content.map((s: any) => s.type))
+    })
+})

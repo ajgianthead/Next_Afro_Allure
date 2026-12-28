@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { purgeDue, reminderDue } from "../features/claimExpiry/expiry";
 import { deleteUnclaimedAccount, hideAccount, setPasswordLink } from "../features/claimExpiry/server/lifecycle";
+import { claimLink, deleteProspect, hideProspect } from "../features/prospects/server/lifecycle";
 import { bookingUrl } from "../lib/bookingUrl";
 import { SITE_URL } from "../lib/siteUrl";
 import ClaimReminderEmail from "../../emails/claim-reminder";
@@ -17,7 +18,7 @@ const absolute = (url: string) => (url.startsWith("/") ? `${SITE_URL}${url}` : u
 const longDate = (iso: string, timeZone: string) =>
   new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone });
 
-// Hourly: accounts the admin set up that the owner hasn't claimed. Reminds the
+// Hourly: accounts and prospect sites the admin set up that the owner hasn't claimed. Reminds the
 // owner 3 days and 1 day before the expiry, hides the account when it passes,
 // and deletes it 30 days after that. Claimed accounts are never touched.
 export const claimExpiry = schedules.task({
@@ -81,6 +82,45 @@ export const claimExpiry = schedules.task({
       const r = await deleteUnclaimedAccount(db, b.business_id);
       if (r.ok) deleted++;
       else console.error("claim expiry: could not delete", b.business_id, r.error);
+    }
+
+    // Prospect sites (built before an account exists): the same reminders, hiding and deletion.
+    const { data: prospects, error: prospectError } = await db
+      .from("prospect_sites")
+      .select("id, code, business_name, owner_email, timezone, status, expires_at, reminders_sent, expired_at")
+      .in("status", ["draft", "sent", "expired"]);
+    if (prospectError) throw prospectError;
+    for (const p of prospects ?? []) {
+      if (p.status === "expired") {
+        if (p.expired_at && purgeDue(p.expired_at, now) && (await deleteProspect(db, p.id)).ok) deleted++;
+        continue;
+      }
+      if (!p.expires_at) continue;
+      if (new Date(p.expires_at).getTime() <= now.getTime()) {
+        if ((await hideProspect(db, p.id)).ok) hidden++;
+        continue;
+      }
+      // Reminders only once the owner has the claim link.
+      if (p.status !== "sent" || !p.owner_email) continue;
+      const which = reminderDue(p.expires_at, p.reminders_sent ?? 0, now);
+      if (!which) continue;
+      const link = await claimLink(db, p.id, SITE_URL);
+      if (!link.ok) continue;
+      const { error: sendError } = await resend.emails.send({
+        from: FROM,
+        to: p.owner_email,
+        subject: which === 2 ? `Last day to keep the ${p.business_name} website` : `Your ${p.business_name} website comes down in 3 days`,
+        react: ClaimReminderEmail({
+          businessName: p.business_name,
+          expiresOn: longDate(p.expires_at, p.timezone || "America/New_York"),
+          daysLeft: which === 2 ? 1 : 3,
+          claimUrl: link.data,
+          siteUrl: `${SITE_URL}/preview/${p.code}`,
+        }),
+      });
+      if (sendError) { console.error("claim expiry: prospect reminder failed for", p.id, sendError.message); continue; }
+      await db.from("prospect_sites").update({ reminders_sent: which }).eq("id", p.id);
+      reminded++;
     }
 
     console.log(`Claim expiry: ${reminded} reminded, ${hidden} hidden, ${deleted} deleted`);

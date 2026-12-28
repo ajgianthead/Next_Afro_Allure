@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { deleteUnclaimedAccountAction, expireAccountNowAction, reviveAccountAction, saveAdminNotesAction, sendInviteAction, setClaimExpiryAction, setPlanAction } from '@/features/admin/server/actions'
 import { DEFAULT_EXPIRY_DAYS, expiryLabel, REVIVE_DAYS, type ExpiryDays } from '@/features/claimExpiry/expiry'
 import { ExpiryPicker } from '../ExpiryPicker'
+import { previewLinkAction } from '@/features/admin/server/preview'
+import { CopyLink } from '../../prospects/[id]/controls'
 import { DEFAULT_FREE_DAYS, daysFromNow, type AdminPlanChoice } from '@/features/admin/plans'
 import { ADMIN, buttonStyle, inputStyle } from '../../ui'
 
@@ -195,6 +197,27 @@ export function ExpiryControl({ businessId, expiresAt, expiredAt }: { businessId
                 )}
             </div>
             {msg && <p className="text-xs" role="status" style={{ color: msg.ok ? ADMIN.green : ADMIN.red }}>{msg.text}</p>}
+        </div>
+    )
+}
+
+/** A link to this business's website draft, to send them before it's published. */
+export function PreviewLinkControl({ businessId }: { businessId: string }) {
+    const [url, setUrl] = useState<string | null>(null)
+    const [busy, setBusy] = useState(false)
+    const [msg, setMsg] = useState<string | null>(null)
+    async function get() {
+        setBusy(true)
+        setMsg(null)
+        const r = await previewLinkAction({ kind: 'business', id: businessId })
+        setBusy(false)
+        if (r.ok) setUrl(r.data.url); else setMsg(r.error)
+    }
+    if (url) return <CopyLink url={url} />
+    return (
+        <div className="flex flex-col gap-2">
+            <div><button type="button" onClick={get} disabled={busy} className="text-sm px-3.5 py-2 rounded-lg font-medium disabled:opacity-50" style={buttonStyle(false)}>{busy ? 'Making the link…' : 'Get preview link'}</button></div>
+            {msg && <p className="text-xs" role="alert" style={{ color: ADMIN.red }}>{msg}</p>}
         </div>
     )
 }

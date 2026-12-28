@@ -53,14 +53,18 @@ function useNav(c: NavbarContent) {
 
 function Brand({ c, size = 36, nameSize = 19, hideNameOnPhone }: { c: NavbarContent; size?: number; nameSize?: number; hideNameOnPhone?: boolean }) {
     const t = useNav(c)
-    const { basePath } = useBuilder()
+    const { basePath, themeProps } = useBuilder()
+    // Site look → Name in script: the name as a signature (a role font set in Properties still wins).
+    const nameDefaults = themeProps.nameScript
+        ? { font: 'script', size: Math.round(nameSize * 1.55), weight: 400, leading: 1 }
+        : { font: 'heading', size: nameSize, weight: 600, leading: 1.1 }
     return (
         <a href={basePath || '/'} className="flex min-w-0 items-center gap-2.5" aria-label={`${t.name}, home`}>
             {t.logo
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <LogoMark base={size} capOnPhone />
                 : <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-full font-bold" style={{ width: size, height: size, background: 'var(--s-accent)', color: 'var(--s-accent-fg)', fontSize: size * 0.36, fontFamily: 'var(--s-heading)' }}>{monogram(t.name)}</span>}
-            {c.showName && <Txt role="name" as="span" enter={false} defaults={{ font: 'heading', size: nameSize, weight: 600, leading: 1.1 }} className={cx('truncate', hideNameOnPhone && 'hidden @3xl:block')}>{t.name}</Txt>}
+            {c.showName && <Txt role="name" as="span" enter={false} defaults={nameDefaults} className={cx('truncate', hideNameOnPhone && 'hidden @3xl:block')}>{t.name}</Txt>}
         </a>
     )
 }

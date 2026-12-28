@@ -98,7 +98,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
 
     // Fonts picked for single text roles (Properties → Text → Font) that aren't the site's own.
     const roleFonts = useMemo(() => {
-        const families = [...new Set(Object.values(style.text).map(t => t.font).filter((f): f is string => !!f && f !== 'heading' && f !== 'body'))]
+        const families = [...new Set(Object.values(style.text).map(t => (t.font === 'script' ? theme.scriptFamily : t.font)).filter((f): f is string => !!f && f !== 'heading' && f !== 'body'))]
             .filter(f => !theme.fonts.some(tf => tf.family === f))
         return families.length ? buildGoogleFontsUrl(families.map(family => ({ family, weights: siteFontWeights(family) ?? [400] }))) : null
     }, [style.text, theme.fonts])
@@ -120,6 +120,7 @@ export function SectionShell({ type, id, props, fullBleed, sticky, children }: {
                     style.visibility.hideDesktop && 'aa-hide-desktop',
                     animation.hover !== 'none' && `aa-hover-${animation.hover}`,
                     animation.ambient === 'kenburns' && 'aa-ambient-kenburns',
+                    (animation.ambient === 'float' || animation.ambient === 'shimmer') && `aa-ambient-${animation.ambient}`,
                     animation.ambient === 'gradient' && gradient && 'aa-ambient-gradient',
                     bg.pattern && bg.pattern !== 'none' && `aa-pattern-${bg.pattern}`,
                     style.spacing.frame && 'aa-frame',

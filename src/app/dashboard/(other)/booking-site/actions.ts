@@ -2,6 +2,7 @@
 
 import { createClient } from "@/app/utils/supabase/server"
 import { validateSlug } from "@/lib/businessSlug"
+import { heldByProspect } from "@/features/prospects/server/holds"
 import { registerPaymentMethodDomains } from "@/lib/stripe/paymentMethodDomains"
 
 export type UpdateUrlResult = { ok: true; urlName: string } | { ok: false; error: string }
@@ -58,6 +59,7 @@ export const isURLNameAvailable = async (urlName: string, ownBusinessId?: string
     const { data, error } = await current.limit(1)
     if (error) throw error
     if (data && data.length > 0) return false
+    if (await heldByProspect(slug)) return false
 
     let legacy = supabase.from('business_users').select("business_id").contains('legacy_url_names', [slug])
     if (ownBusinessId) legacy = legacy.neq('business_id', ownBusinessId)

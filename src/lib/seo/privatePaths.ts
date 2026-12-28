@@ -12,6 +12,8 @@ export const PRIVATE_PATH_PREFIXES = [
     '/appointment', '/p/',
     '/unsubscribe', '/unsubscribed',
     '/builder-preview',
+    // Prospect sites (made before the owner has an account) and their claim pages.
+    '/preview/', '/claim/',
 ] as const
 
 /** Business-site pages that are private or one-off. Their pages also set noindex metadata, which holds on any host. */

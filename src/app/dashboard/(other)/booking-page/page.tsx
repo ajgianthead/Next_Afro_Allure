@@ -6,6 +6,8 @@ import { BookingPageScreen } from '@/features/siteBuilder/components/BookingPage
 import { defaultSiteData, parseSiteData, type SiteData } from '@/features/siteBuilder/siteData'
 import { TEMPLATE_IDS, type TemplateId } from '@/features/siteBuilder/themes'
 import { fetchBusinessUser, fetchUser } from '../actions'
+import { effectivePlanType } from '@/lib/beta'
+import { stepStyleOf } from '@/features/automatedBooking/stepStyles'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,5 +37,6 @@ export default async function Page() {
         canMatchSite = true
     }
 
-    return <BookingPageScreen site={site} canMatchSite={canMatchSite} bookingTheme={row?.theme_data ?? null} bookLink={bookingUrl(businessUser.url_name, '/book')} />
+    return <BookingPageScreen site={site} canMatchSite={canMatchSite} bookingTheme={row?.theme_data ?? null} bookLink={bookingUrl(businessUser.url_name, '/book')}
+        stepStyle={stepStyleOf(businessUser.account_settings?.bookingStepStyle)} plan={effectivePlanType(businessUser.plan_type) === 'GROWTH' ? 'GROWTH' : 'STARTER'} />
 }

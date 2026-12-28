@@ -3,47 +3,16 @@
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { createBusinessUser } from '@/app/(auth)/actions'
 import { bookingUrl } from '@/lib/bookingUrl'
-import { EMPTY_ADDRESS } from '@/lib/businessAddress'
 import { proViolations } from '@/features/builder/gating'
 import { sanitizePage, type StoredPage } from '@/features/builder/page'
-import { ensureRow, ownBusiness, publishPage, type Editing } from '@/features/builder/server/draft'
+import { ownBusiness, publishPage } from '@/features/builder/server/draft'
 import { SECTION_LABELS, type SectionType } from '@/features/builder/types'
-import { draftPayload, type ServiceDraft } from '@/features/welcomeSetup/serviceDrafts'
-import { markDone, saveHours, saveLocation, saveServices, SETUP_FIELDS, type SetupContext, type Supabase } from '@/features/welcomeSetup/server/setupSteps'
-import { GUEST_STEPS, stepProblem, type GuestSetup } from '../guestSite'
+import type { Supabase } from '@/features/welcomeSetup/server/setupSteps'
+import { guestSetupProblem, parseGuestSetup } from '../guestSite'
+import { FREE_SITE_PENDING, saveGuestSite } from './saveGuestSite'
 
 type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
-
-/** Flags in business_users.tours_completed: made at /free-booking, and waiting to go live on the first dashboard visit. */
-const FREE_SITE = 'free_site'
-const FREE_SITE_PENDING = 'free_site_pending'
-
-/** The setup as sent from the browser, checked for shape before anything reads it. */
-function readSetup(raw: unknown): GuestSetup | null {
-    if (!isObject(raw) || typeof raw.businessName !== 'string' || !isObject(raw.address) || !isObject(raw.schedule) || !Array.isArray(raw.services)) return null
-    if (!Array.isArray(raw.schedule.week) || raw.services.some(d => !isObject(d) || !isObject(d.form))) return null
-    return {
-        businessName: raw.businessName,
-        address: { ...EMPTY_ADDRESS, ...raw.address, no_address: !!raw.address.no_address },
-        schedule: { id: '', name: String(raw.schedule.name ?? ''), week: raw.schedule.week, specificDates: {} },
-        services: raw.services as ServiceDraft[],
-    }
-}
-
-function setupProblem(setup: GuestSetup): string | null {
-    try {
-        for (const step of GUEST_STEPS) {
-            const problem = stepProblem(step, setup)
-            if (problem) return problem
-        }
-        return null
-    } catch {
-        return 'Some of your details could not be read. Please check them and try again.'
-    }
-}
 
 /** A Starter account can't publish Growth layouts or animations; say which sections to change before making the account. */
 function starterProblem(page: StoredPage): string | null {
@@ -72,9 +41,9 @@ export interface FreeSiteSignup {
  * finished, so onboarding picks up at booking policies.
  */
 export async function createFreeSiteAccountAction(input: FreeSiteSignup): Promise<Result<{ needsEmailConfirmation: boolean; complete: boolean }>> {
-    const setup = readSetup(input?.setup)
+    const setup = parseGuestSetup(input?.setup)
     if (!setup) return { ok: false, error: 'Some of your details could not be read. Please refresh and try again.' }
-    const problem = setupProblem(setup)
+    const problem = guestSetupProblem(setup)
     if (problem) return { ok: false, error: problem }
     const clean = sanitizePage(input.page)
     if (!clean.ok) return clean
@@ -93,39 +62,6 @@ export async function createFreeSiteAccountAction(input: FreeSiteSignup): Promis
         return false
     })
     return { ok: true, data: { needsEmailConfirmation: account.data.needsEmailConfirmation, complete } }
-}
-
-async function saveGuestSite(supabase: Supabase, businessId: string, setup: GuestSetup, page: StoredPage, timezone: string): Promise<boolean> {
-    const { data: business } = await supabase.from('business_users').select(SETUP_FIELDS).eq('business_id', businessId).single()
-    if (!business) return false
-    const ctx: SetupContext = { supabase, business, adminEmail: null }
-
-    const location = await saveLocation(ctx, setup.address, timezone)
-    if (!location.ok) return false
-
-    // Signup made one schedule; their hours go into it, so Starter's one-schedule limit holds.
-    const scheduleId = business.default_availability ?? crypto.randomUUID()
-    const hours = await saveHours(ctx, [{ ...setup.schedule, id: scheduleId, name: setup.schedule.name.trim() || 'Regular hours' }], [])
-    if (!hours.ok) return false
-
-    // No photos before signup: uploads need an account.
-    const services = setup.services.map(draftPayload).map(s => ({
-        ...s,
-        id: UUID.test(s.id) ? s.id : crypto.randomUUID(),
-        availability: scheduleId,
-        photo_url: null,
-        imagePath: null,
-    }))
-    const saved = await saveServices(ctx, services, [])
-    if (!saved.ok) return false
-
-    const rowError = await ensureRow(supabase as unknown as Editing['supabase'], businessId)
-    if (rowError) return false
-    const { error } = await supabase.from('web_editors').update({ builder_draft: page } as any).eq('business_id', businessId)
-    if (error) return false
-
-    await markDone(supabase, businessId, ['welcome_website', FREE_SITE, FREE_SITE_PENDING])
-    return true
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { Lock } from 'lucide-react'
 import type { SectionDefinition } from '../sections/types'
-import { BASIC_LAYOUT_MAX, layoutTier } from '../types'
+import { basicLayoutMax, layoutTier } from '../types'
 import { keepsLayout } from '../gating'
 import { useEditor, useLiveSection } from './EditorContext'
 import { Wireframe, wireframeSection } from './Wireframe'
@@ -13,7 +13,7 @@ export function LayoutTab({ id, def, layout, setLayout }: { id: string; def: Sec
     const starter = plan !== 'GROWTH'
     const live = useLiveSection(id)
     // The live layout stays open on Starter (silently).
-    const locked = (n: number) => starter && layoutTier(n) === 'pro' && !keepsLayout(live, def.type, n)
+    const locked = (n: number) => starter && layoutTier(n, def.type) === 'pro' && !keepsLayout(live, def.type, n)
     const wf = wireframeSection(def.wireframeId)
     const count = Math.max(def.layouts.length, 1)
     return (
@@ -21,12 +21,12 @@ export function LayoutTab({ id, def, layout, setLayout }: { id: string; def: Sec
             {locked(layout) && <ProNotice what="This layout" />}
             <p className="bld-help">
                 {starter
-                    ? `Layouts 1–${BASIC_LAYOUT_MAX} come with every plan. The rest are Growth layouts: try them here, and upgrade to publish them.`
+                    ? `Layouts 1–${basicLayoutMax(def.type)} come with every plan. The rest are Growth layouts: try them here, and upgrade to publish them.`
                     : 'Every layout keeps your text, photos and colors.'}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
                 {Array.from({ length: count }, (_, i) => i + 1).map(n => {
-                    const pro = layoutTier(n) === 'pro'
+                    const pro = layoutTier(n, def.type) === 'pro'
                     const meta = wf?.layouts[n - 1]
                     return (
                         <button key={n} type="button" className="bld-card" aria-pressed={n === layout} data-locked={locked(n) ? '' : undefined}

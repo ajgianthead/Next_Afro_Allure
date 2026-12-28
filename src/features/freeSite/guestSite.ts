@@ -88,6 +88,32 @@ export function guestSiteInfo(setup: GuestSetup): SiteInfo {
     }
 }
 
+const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** The setup as sent from the browser, checked for shape before anything reads it. */
+export function parseGuestSetup(raw: unknown): GuestSetup | null {
+    if (!isObject(raw) || typeof raw.businessName !== 'string' || !isObject(raw.address) || !isObject(raw.schedule) || !Array.isArray(raw.services)) return null
+    if (!Array.isArray(raw.schedule.week) || raw.services.some(d => !isObject(d) || !isObject(d.form))) return null
+    return {
+        businessName: raw.businessName,
+        address: { ...EMPTY_ADDRESS, ...raw.address, no_address: !!raw.address.no_address },
+        schedule: { id: '', name: String(raw.schedule.name ?? ''), week: raw.schedule.week, specificDates: {} },
+        services: raw.services as ServiceDraft[],
+    }
+}
+
+export function guestSetupProblem(setup: GuestSetup): string | null {
+    try {
+        for (const step of GUEST_STEPS) {
+            const problem = stepProblem(step, setup)
+            if (problem) return problem
+        }
+        return null
+    } catch {
+        return 'Some of your details could not be read. Please check them and try again.'
+    }
+}
+
 // ─── This browser's copy ──────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'aa-free-site:v1'

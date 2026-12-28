@@ -148,6 +148,37 @@ function countUp(el: HTMLElement, duration: number) {
 }
 
 /**
+ * Hover effects that follow the pointer (computers only): '3D tilt' turns
+ * cards toward it, 'magnetic' pulls buttons a few pixels toward it. Sets CSS
+ * variables the stylesheet turns into a transform.
+ */
+function pointerHover(root: HTMLElement, kind: 'tilt-3d' | 'magnetic'): () => void {
+    const win = winOf(root)
+    if (!win.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return () => {}
+    const selector = kind === 'magnetic' ? 'a[data-hover], button[data-hover]' : '[data-hover]'
+    const els = Array.from(root.querySelectorAll<HTMLElement>(selector))
+    const offs = els.map(el => {
+        const move = (e: PointerEvent) => {
+            const r = el.getBoundingClientRect()
+            const x = (e.clientX - r.left) / r.width - 0.5
+            const y = (e.clientY - r.top) / r.height - 0.5
+            if (kind === 'tilt-3d') {
+                el.style.setProperty('--aa-rx', `${(-y * 9).toFixed(2)}deg`)
+                el.style.setProperty('--aa-ry', `${(x * 11).toFixed(2)}deg`)
+            } else {
+                el.style.setProperty('--aa-mx', `${(x * 14).toFixed(1)}px`)
+                el.style.setProperty('--aa-my', `${(y * 10).toFixed(1)}px`)
+            }
+        }
+        const reset = () => ['--aa-rx', '--aa-ry', '--aa-mx', '--aa-my'].forEach(v => el.style.removeProperty(v))
+        el.addEventListener('pointermove', move)
+        el.addEventListener('pointerleave', reset)
+        return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', reset); reset() }
+    })
+    return () => offs.forEach(off => off())
+}
+
+/**
  * Starts the section's animation. Returns a cleanup function.
  * `immediate` plays the entrance now (the editor's Preview and live edits)
  * instead of on scroll; `force` plays even when the device asks for reduced
@@ -235,6 +266,20 @@ export function runSectionAnimation(root: HTMLElement, a: SectionAnimation, opts
             const inner = root.querySelector<HTMLElement>('[data-enter-root]') ?? root
             cleanups.push(scrollLinked(root, inner, [{ opacity: 1 }, { opacity: 0.25 }], 'leaving'))
         }
+        // Photos grow from 86% to full size as they come up the screen.
+        if (a.scroll === 'scale-in') {
+            for (const m of Array.from(root.querySelectorAll<HTMLElement>('[data-enter="media"]'))) {
+                cleanups.push(scrollLinked(m, m, [{ transform: 'scale(0.86)' }, { transform: 'scale(1)' }, { transform: 'scale(1)' }], 'through'))
+            }
+        }
+        // Items move at slightly different speeds (every other one faster), for depth.
+        if (a.scroll === 'drift') {
+            Array.from(root.querySelectorAll<HTMLElement>('[data-enter="item"]')).forEach((item, i) => {
+                const d = [18, -14, 26][i % 3]
+                cleanups.push(scrollLinked(root, item, [{ translate: `0 ${d}px` }, { translate: `0 ${-d}px` }], 'through'))
+            })
+        }
+        if (a.hover === 'tilt-3d' || a.hover === 'magnetic') cleanups.push(pointerHover(root, a.hover))
         if (a.countUp) {
             const nums = Array.from(root.querySelectorAll<HTMLElement>('[data-count]'))
             if (nums.length) {

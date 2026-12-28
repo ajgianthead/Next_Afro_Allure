@@ -35,6 +35,7 @@ function fontFamily(font: string | undefined): string | undefined {
     if (!font) return undefined
     if (font === 'heading') return 'var(--s-heading)'
     if (font === 'body') return 'var(--s-body)'
+    if (font === 'script') return 'var(--s-script)'
     return `"${font}", var(--s-body)`
 }
 

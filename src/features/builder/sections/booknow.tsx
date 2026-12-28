@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CalendarCheck, Phone } from 'lucide-react'
 import type { SiteMedia } from '@/features/siteBuilder/siteData'
 import { Stars } from '@/features/siteBuilder/templates/parts'
@@ -307,10 +307,95 @@ const StickyBar = ({ content: c }: LayoutProps<BookNowContent>) => {
     )
 }
 
+// ─── Growth layouts 21–24 ────────────────────────────────────────────────────
+
+/** A full-width photo with the call to action on frosted glass in the middle. */
+const GlassOnPhoto = ({ content: c }: LayoutProps<BookNowContent>) => (
+    <div className="relative isolate flex min-h-[70svh] items-center overflow-hidden">
+        <div className="absolute inset-0 -z-10" data-parallax="" data-kenburns="">
+            <Media media={c.media} label="a background photo or video" className="h-full w-full" rounded={false} />
+            <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,.35)' }} />
+        </div>
+        <div className={cx(PAD, 'mx-auto w-full max-w-3xl py-24')} style={OnPhoto}>
+            <div className="aa-glass rounded-[28px] p-8 @3xl:p-14" data-enter="item"><Stack c={c} center size={52} /></div>
+        </div>
+    </div>
+)
+
+/** An arch-topped photo beside the call to action and the next open times. */
+const ArchWindow = ({ content: c }: LayoutProps<BookNowContent>) => {
+    const t = useCta(c)
+    return (
+        <div className="grid items-center gap-12 @3xl:grid-cols-[0.9fr_1.1fr] @3xl:gap-20">
+            <Media media={c.media} label="a photo or video" className="mx-auto aspect-[3/4.2] w-full max-w-sm" style={{ borderRadius: '999px 999px var(--s-radius) var(--s-radius)' }} />
+            <div className="flex flex-col gap-6">
+                <Stack c={c} size={50} />
+                {t.openings.length > 0 && (
+                    <ul className="flex flex-col divide-y border-y" style={{ borderColor: 'var(--s-border)' }}>
+                        {t.openings.slice(0, 3).map((o, i) => (
+                            <li key={i} style={{ borderColor: 'var(--s-border)' }}>
+                                <a href={o.href || t.bookHref()} className="flex items-center justify-between py-3 text-[15px] transition-opacity hover:opacity-70">
+                                    <span>{o.label}</span><span aria-hidden className="text-[color:var(--s-accent-text)]">→</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </div>
+    )
+}
+
+/** A round photo inside a turning ring that reads "Book now", which is the button. */
+const BookRing = ({ content: c }: LayoutProps<BookNowContent>) => {
+    const t = useCta(c)
+    const id = useId().replace(/:/g, '')
+    const label = `${t.primary.label} • ${t.primary.label} • ${t.primary.label} • `
+    return (
+        <div className="flex flex-col items-center gap-10 text-center">
+            <div className="flex flex-col items-center gap-4"><Eyebrow c={c} center /><Heading c={c} size={52} /><Text c={c} className="mx-auto max-w-xl" /></div>
+            <a href={t.primary.href} className="group relative flex items-center justify-center" style={{ width: 260, height: 260 }} aria-label={t.primary.label} data-enter="item">
+                <svg aria-hidden viewBox="0 0 260 260" className="aa-spin absolute inset-0 transition-[animation-duration] group-hover:[animation-duration:6s]" style={{ color: 'var(--s-accent-text, var(--s-accent))' }}>
+                    <defs><path id={`book-ring-${id}`} d="M 130,130 m -112,0 a 112,112 0 1,1 224,0 a 112,112 0 1,1 -224,0" /></defs>
+                    <text style={{ fontSize: 17, letterSpacing: '0.28em', textTransform: 'uppercase', fill: 'currentColor', fontFamily: 'var(--s-body)', fontWeight: 700 }}>
+                        <textPath href={`#book-ring-${id}`} textLength={Math.floor(2 * Math.PI * 112) - 2} lengthAdjust="spacing">{label}</textPath>
+                    </text>
+                </svg>
+                <Media media={c.media} label="a round photo" className="h-[180px] w-[180px] !rounded-full transition-transform duration-500 group-hover:scale-105" />
+                <span aria-hidden className="absolute flex h-14 w-14 items-center justify-center rounded-full text-xl shadow-lg transition-transform duration-300 group-hover:scale-110" style={{ background: 'var(--s-accent)', color: 'var(--s-accent-fg)' }}>→</span>
+            </a>
+        </div>
+    )
+}
+
+/** The call to action with small cards floating around it: the next opening, the rating, a service. */
+const FloatingCards = ({ content: c }: LayoutProps<BookNowContent>) => {
+    const t = useCta(c)
+    const service = t.info.services[0]
+    const cards = [
+        t.openings[0] && { k: 'Next opening', v: t.openings[0].label, at: 'left-[2%] top-[8%]' },
+        t.info.rating && { k: `${t.info.rating.average.toFixed(1)} ★`, v: `${t.info.rating.count} reviews`, at: 'right-[4%] top-[14%]' },
+        service && { k: service.name, v: service.price, at: 'left-[8%] bottom-[6%]' },
+        t.openings[1] && { k: 'Also open', v: t.openings[1].label, at: 'right-[2%] bottom-[10%]' },
+    ].filter(Boolean) as { k: string; v: string; at: string }[]
+    return (
+        <div className="relative py-10 @4xl:py-24">
+            {cards.map((card, i) => (
+                <div key={i} className={cx('aa-glass-light aa-bob absolute hidden flex-col rounded-2xl px-4 py-3 shadow-lg @4xl:flex', card.at)} style={{ animationDelay: `${-i * 1.3}s` }} aria-hidden>
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--s-muted)' }}>{card.k}</span>
+                    <span className="text-[16px] font-semibold">{card.v}</span>
+                </div>
+            ))}
+            <Stack c={c} center size={56} className="relative mx-auto max-w-2xl" />
+        </div>
+    )
+}
+
 const LAYOUTS: React.ComponentType<LayoutProps<BookNowContent>>[] = [
     CenteredBand, Split, Card, MinimalLink, TwoButtons, GradientBand, BorderedBox, PhoneBook,
     PhotoBackground, PhotoBeside, NextOpenings, WeekStrip, ServicePicker, WaitlistForm, BigType, Marquee,
     Diagonal, QuoteCta, StatsCta, StickyBar,
+    GlassOnPhoto, ArchWindow, BookRing, FloatingCards,
 ]
 
 export const BookNowSection: SectionDefinition<BookNowContent> = {
@@ -341,7 +426,7 @@ export const BookNowSection: SectionDefinition<BookNowContent> = {
     ],
     defaultContent: DEFAULT,
     layouts: LAYOUTS,
-    fullBleed: l => [6, 9, 16, 17, 20].includes(l),
+    fullBleed: l => [6, 9, 16, 17, 20, 21].includes(l),
     defaultStyle: { tint: true },
 }
 
