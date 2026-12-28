@@ -10,7 +10,8 @@ import { Suspense, type ReactNode, useCallback, useEffect, useLayoutEffect, useM
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Puck, type Data } from '@puckeditor/core'
-import { ArrowLeft, Check, ExternalLink, Layers, LayoutTemplate, Loader2, Monitor, Palette, Pause, Play, Redo2, SlidersHorizontal, Smartphone, Tablet, Undo2 } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink, Layers, LayoutTemplate, Loader2, Monitor, Palette, Pause, Play, Redo2, Send, SlidersHorizontal, Smartphone, Tablet, Undo2 } from 'lucide-react'
+import { SharePreviewDialog } from './SharePreviewDialog'
 import { toast } from 'sonner'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import type { SiteData, SiteInfo } from '@/features/siteBuilder/siteData'
@@ -106,6 +107,8 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
     const [save, setSave] = useState<SaveState>({ kind: 'saved', at: null })
     const [published, setPublished] = useState<string | null>(publishedAt)
     const [live, setLive] = useState<StoredPage | null>(livePage)
+    const [sharing, setSharing] = useState(false)
+    const shareTarget = prospect ? { kind: 'prospect' as const, id: prospect } : adminFor ? { kind: 'business' as const, id: adminFor } : null
     const latest = useRef<Data>(initialData as Data)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
     // Every change bumps `version`; `savedVersion` is the newest one the server has.
@@ -148,6 +151,20 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
         try { return await run } finally { if (inflight.current === run) inflight.current = null }
     }, [schedule]) // eslint-disable-line react-hooks/exhaustive-deps
     const flushRef = useRef(flush)
+
+    /** Saves the page now, even untouched (a starter page counts as the site), for Share preview. */
+    const saveNow = useCallback(async (): Promise<boolean> => {
+        if (timer.current) { clearTimeout(timer.current); timer.current = null }
+        if (inflight.current) await inflight.current
+        const v = version.current
+        setSave({ kind: 'saving' })
+        const r = await saveDraft(latest.current).catch(() => ({ ok: false as const, error: '' }))
+        if (!r.ok) { setSave({ kind: 'error', message: r.error || 'Couldn’t save.' }); return false }
+        savedVersion.current = Math.max(savedVersion.current, v)
+        setSave(dirty() ? { kind: 'dirty' } : { kind: 'saved', at: new Date() })
+        if (!dirty()) clearBackup(businessId)
+        return true
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
     flushRef.current = flush
 
     const onChange = useCallback((data: Data) => {
@@ -252,15 +269,17 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
                     {!guest && <RestoreBackup businessId={businessId} initial={initialData as Data} />}
                     <Suspense fallback={<div className="flex h-[100dvh] items-center justify-center"><Loader2 className="animate-spin" style={{ color: 'var(--b-muted)' }} /></div>}>
                         <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor || prospect ? 'Save and go back' : undefined}
+                            onShare={shareTarget ? () => { void saveNow().then(ok => { if (ok) setSharing(true); else toast.error('Couldn’t save. Check your connection and try again.') }) } : undefined}
                             guest={!!guest} notice={guest?.notice} />
                     </Suspense>
                 </Puck>
+                {sharing && shareTarget && <SharePreviewDialog target={shareTarget} onClose={() => setSharing(false)} />}
             </div>
         </EditorProvider>
     )
 }
 
-function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush, publishLabel, guest, notice }: {
+function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, onFlush, publishLabel, guest, notice, onShare }: {
     save: SaveState
     published: string | null
     siteUrl: string
@@ -271,6 +290,8 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
     publishLabel?: string
     guest: boolean
     notice?: ReactNode
+    /** Admin building a site: save, then share a preview link. */
+    onShare?: () => void
 }) {
     const [adding, setAdding] = useState<number | null>(null)
     const [templates, setTemplates] = useState(false)
@@ -296,7 +317,7 @@ function EditorLayout({ save, published, siteUrl, backHref, onPublish, onRetry, 
         <div className="flex h-[100dvh] flex-col overflow-hidden">
             {!guest && <WebsiteBuilderTour />}
             {notice}
-            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} publishLabel={publishLabel} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush} guest={guest}
+            <TopBar save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={onPublish} publishLabel={publishLabel} onRetry={onRetry} onTemplates={() => setTemplates(true)} onFlush={onFlush} guest={guest} onShare={onShare}
                 onSiteLook={openSiteLook} live={live} onToggleLive={() => setLive(v => !v)} />
             <div className="relative flex min-h-0 flex-1">
                 <aside className="hidden w-[248px] flex-none flex-col lg:flex" style={{ background: '#fff', borderRight: '1px solid var(--b-line)' }}>
@@ -394,7 +415,7 @@ function PreviewFrame() {
     )
 }
 
-function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive, guest }: {
+function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, onRetry, onTemplates, onFlush, onSiteLook, live, onToggleLive, guest, onShare }: {
     save: SaveState
     published: string | null
     siteUrl: string
@@ -408,6 +429,7 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, o
     live: boolean
     onToggleLive: () => void
     guest: boolean
+    onShare?: () => void
 }) {
     const dispatch = usePuck(s => s.dispatch)
     const router = useRouter()
@@ -467,6 +489,9 @@ function TopBar({ save, published, siteUrl, backHref, onPublish, publishLabel, o
                 <button type="button" className="bld-icon-btn" aria-label="Redo" disabled={!history.hasFuture} onClick={() => history.forward()}><Redo2 size={17} /></button>
                 {published && (
                     <a href={siteUrl} target="_blank" rel="noreferrer" className="bld-btn hidden sm:inline-flex"><ExternalLink size={14} /> View site</a>
+                )}
+                {onShare && (
+                    <button type="button" className="bld-btn" onClick={onShare} disabled={busy} title="Save and get a preview link to send"><Send size={14} /><span className="hidden sm:inline">Share preview</span></button>
                 )}
                 <button type="button" data-tour="builder-publish" className="bld-btn" data-primary="" onClick={onPublish} disabled={busy}>
                     {busy ? <Loader2 size={14} className="animate-spin" /> : null}
