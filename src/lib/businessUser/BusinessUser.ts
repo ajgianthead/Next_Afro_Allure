@@ -14,6 +14,7 @@ import { Service } from "@lib/service/Service";
 import { BusinessPolicy } from "@lib/businessPolicy/BusinessPolicy";
 import { createStripeOnboardingLink } from "@lib/stripe/createStripeOnboardingLink";
 import { RESERVED_SUBDOMAINS, SLUG_MIN_LENGTH, slugify, validateSlug } from "@/lib/businessSlug";
+import { heldByProspect } from "@/features/prospects/server/holds";
 import { Client } from "@lib/clients/Client";
 import { Appointment } from "@/features/manualBooking/server/models/Appointment";
 import { Notification } from "@lib/notifications/Notification";
@@ -103,6 +104,7 @@ export class BusinessUser {
                 .limit(1)
             if (error) throw Error(error.message)
             if (taken && taken.length > 0) continue
+            if (await heldByProspect(candidate)) continue
             // Don't hand out a name another business used to have (old links redirect there).
             // Errors are ignored so signup still works before the slug migration runs.
             const { data: legacy } = await supabase
@@ -296,7 +298,7 @@ export class BusinessUser {
             const problem = validateSlug(input.urlName)
             if (problem) throw Error(problem)
             const { data: taken } = await db.from('business_users').select('business_id').eq('url_name', input.urlName).limit(1)
-            if (taken && taken.length > 0) throw Error('That booking link is taken.')
+            if ((taken && taken.length > 0) || await heldByProspect(input.urlName)) throw Error('That booking link is taken.')
             urlName = input.urlName
         } else {
             urlName = await this.uniqueUrlName(input.name, db)

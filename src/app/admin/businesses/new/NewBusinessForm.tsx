@@ -9,7 +9,7 @@ import { DEFAULT_EXPIRY_DAYS, type ExpiryDays } from '@/features/claimExpiry/exp
 import { ExpiryPicker } from '../ExpiryPicker'
 import { ADMIN, Card, buttonStyle, inputStyle } from '../../ui'
 
-const ZONES = [
+export const ZONES = [
     ['America/New_York', 'Eastern'],
     ['America/Chicago', 'Central'],
     ['America/Denver', 'Mountain'],

@@ -27,6 +27,7 @@ const nextConfig = {
             '/appointment/:path*', '/p/:path*',
             '/unsubscribe', '/unsubscribed',
             '/builder-preview/:path*',
+            '/preview/:path*', '/claim/:path*',
             '/marketplace',
         ]
         const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]

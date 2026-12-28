@@ -20,6 +20,7 @@ import type { StoredPage } from '../page'
 import { presetPage, templateToBuilder } from '../presets'
 import type { BuilderMetadata } from '../render/context'
 import { publishBuilderPageAction, saveBuilderDraftAction } from '../server/actions'
+import { saveProspectPageAction } from '@/features/prospects/server/actions'
 import { setAdminUploadTarget } from '@/features/siteBuilder/uploads'
 import { EditorProvider, usePuck } from './EditorContext'
 import { setLivePreview } from './preview'
@@ -67,7 +68,7 @@ export interface GuestEditing {
     notice?: ReactNode
 }
 
-export function BuilderEditor({ page, live: livePage = null, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor, guest }: {
+export function BuilderEditor({ page, live: livePage = null, site, metadata, info, businessId, plan, siteUrl, backHref = '/dashboard', publishedAt, adminFor, prospect, guest }: {
     /** The saved page, or null to start from the template site in `site` (or the Quickstart starter page). */
     page: unknown
     /** The published page, if any. */
@@ -87,14 +88,18 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
      * (sent to the owner to review, or published with their OK).
      */
     adminFor?: string
+    /** An admin building a prospect site (no account yet): edits save to the prospect. */
+    prospect?: string
     guest?: GuestEditing
 }) {
     const router = useRouter()
     useEffect(() => {
-        if (!adminFor) return
-        setAdminUploadTarget(adminFor)
+        const target = adminFor ?? prospect
+        if (!target) return
+        setAdminUploadTarget(target)
         return () => setAdminUploadTarget(null)
-    }, [adminFor])
+    }, [adminFor, prospect])
+    const saveDraft = (data: unknown) => (prospect ? saveProspectPageAction(prospect, data) : saveBuilderDraftAction(data, adminFor))
     const config = useMemo(() => buildConfig(), [])
     const [initialData] = useState<BuilderData>(() => (page as BuilderData | null) ?? (site ? templateToBuilder(site, info) : presetPage('quickstart', info)))
     const { openUpgrade } = useUpgrade()
@@ -124,7 +129,7 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
         setSave({ kind: 'saving' })
         const run = (async () => {
             try {
-                const r = guest ? (guest.onSave(data), { ok: true as const }) : await saveBuilderDraftAction(data, adminFor)
+                const r = guest ? (guest.onSave(data), { ok: true as const }) : await saveDraft(data)
                 if (!r.ok) {
                     setSave({ kind: 'error', message: r.error })
                     return false
@@ -162,6 +167,8 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
         const onUnload = (e: BeforeUnloadEvent) => {
             if (!dirty()) return
             if (guest) { guest.onSave(latest.current); return }
+            // Prospect sites have no beacon endpoint; the local backup keeps the edits.
+            if (prospect) { e.preventDefault(); return }
             const sent = navigator.sendBeacon?.(adminFor ? `/api/builder/draft?business=${encodeURIComponent(adminFor)}` : '/api/builder/draft', new Blob([JSON.stringify(latest.current)], { type: 'application/json' }))
             if (!sent) e.preventDefault()
         }
@@ -173,7 +180,7 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
             if (timer.current) clearTimeout(timer.current)
             if (dirty()) {
                 if (guest) guest.onSave(latest.current)
-                else void saveBuilderDraftAction(latest.current, adminFor).catch(() => {})
+                else void saveDraft(latest.current).catch(() => {})
             }
         }
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,14 +191,14 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
             guest.onPublish(latest.current)
             return
         }
-        if (adminFor) {
+        if (adminFor || prospect) {
             // Always saved, even untouched, so a starter page counts as their site; the admin
             // then sends it or publishes it from the business's admin page.
             if (timer.current) { clearTimeout(timer.current); timer.current = null }
             if (inflight.current) await inflight.current
             const v = version.current
             setSave({ kind: 'saving' })
-            const r = await saveBuilderDraftAction(latest.current, adminFor).catch(() => ({ ok: false as const, error: 'Couldn’t save. Check your connection and try again.' }))
+            const r = await saveDraft(latest.current).catch(() => ({ ok: false as const, error: 'Couldn’t save. Check your connection and try again.' }))
             if (!r.ok) {
                 setSave({ kind: 'error', message: r.error })
                 toast.error(r.error)
@@ -244,7 +251,7 @@ export function BuilderEditor({ page, live: livePage = null, site, metadata, inf
                         instead of swapping the whole editor for the dashboard's loading screen. */}
                     {!guest && <RestoreBackup businessId={businessId} initial={initialData as Data} />}
                     <Suspense fallback={<div className="flex h-[100dvh] items-center justify-center"><Loader2 className="animate-spin" style={{ color: 'var(--b-muted)' }} /></div>}>
-                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor ? 'Save and go back' : undefined}
+                        <EditorLayout save={save} published={published} siteUrl={siteUrl} backHref={backHref} onPublish={publish} onRetry={flush} onFlush={flush} publishLabel={adminFor || prospect ? 'Save and go back' : undefined}
                             guest={!!guest} notice={guest?.notice} />
                     </Suspense>
                 </Puck>
