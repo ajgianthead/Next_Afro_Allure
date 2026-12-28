@@ -3,18 +3,22 @@
 import { Lock } from 'lucide-react'
 import type { SectionDefinition } from '../sections/types'
 import { BASIC_LAYOUT_MAX, layoutTier } from '../types'
-import { useEditor } from './EditorContext'
+import { keepsLayout } from '../gating'
+import { useEditor, useLiveSection } from './EditorContext'
 import { Wireframe, wireframeSection } from './Wireframe'
 
 /** The section's 20 layouts as big cards. Starter can try a Growth layout here; publishing it needs Growth. */
-export function LayoutTab({ def, layout, setLayout }: { def: SectionDefinition; layout: number; setLayout: (n: number) => void }) {
+export function LayoutTab({ id, def, layout, setLayout }: { id: string; def: SectionDefinition; layout: number; setLayout: (n: number) => void }) {
     const { plan } = useEditor()
+    const starter = plan !== 'GROWTH'
+    const live = useLiveSection(id)
+    // The live layout stays open on Starter (silently).
+    const locked = (n: number) => starter && layoutTier(n) === 'pro' && !keepsLayout(live, def.type, n)
     const wf = wireframeSection(def.wireframeId)
     const count = Math.max(def.layouts.length, 1)
-    const starter = plan !== 'GROWTH'
     return (
         <div className="grid gap-3 p-3.5">
-            {starter && layoutTier(layout) === 'pro' && <ProNotice what="This layout" />}
+            {locked(layout) && <ProNotice what="This layout" />}
             <p className="bld-help">
                 {starter
                     ? `Layouts 1–${BASIC_LAYOUT_MAX} come with every plan. The rest are Growth layouts: try them here, and upgrade to publish them.`
@@ -25,11 +29,11 @@ export function LayoutTab({ def, layout, setLayout }: { def: SectionDefinition; 
                     const pro = layoutTier(n) === 'pro'
                     const meta = wf?.layouts[n - 1]
                     return (
-                        <button key={n} type="button" className="bld-card" aria-pressed={n === layout} data-locked={starter && pro ? '' : undefined}
+                        <button key={n} type="button" className="bld-card" aria-pressed={n === layout} data-locked={locked(n) ? '' : undefined}
                             title={meta?.desc} onClick={() => setLayout(n)}>
                             <Wireframe section={def.wireframeId} layout={n} />
                             <span className="bld-card-name">{n}. {meta?.name ?? `Layout ${n}`}</span>
-                            {pro && <span className="bld-tag" data-pro="">{starter && <Lock size={8} className="mr-0.5 inline" />}Growth</span>}
+                            {pro && <span className="bld-tag" data-pro="">{locked(n) && <Lock size={8} className="mr-0.5 inline" />}Growth</span>}
                         </button>
                     )
                 })}

@@ -23,6 +23,7 @@ export default async function AdminWebsitePage({ params }: { params: Promise<{ i
     return (
         <BuilderEditor
             page={loaded.page}
+            live={loaded.live}
             site={loaded.site}
             metadata={{ info: loaded.info, basePath: '', planType: plan, businessId: biz.business_id, ...extras }}
             info={loaded.info}

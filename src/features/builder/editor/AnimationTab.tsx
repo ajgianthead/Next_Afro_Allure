@@ -1,10 +1,11 @@
 'use client'
 
 import { Play } from 'lucide-react'
-import { AMBIENT_LABELS, animationIsPro, ambientTier, DURATIONS, ENTRANCE_LABELS, entranceTier, HOVER_LABELS, hoverTier, SCROLL_LABELS, scrollTier } from '../animation/presets'
+import { AMBIENT_LABELS, ambientTier, DURATIONS, ENTRANCE_LABELS, entranceTier, HOVER_LABELS, hoverTier, SCROLL_LABELS, scrollTier } from '../animation/presets'
 import { ENTRANCES, type AmbientEffect, type HoverEffect, type ScrollEffect, type SectionAnimation } from '../types'
 import { Segmented, Select, Slider, Toggle } from './controls'
-import { useEditor } from './EditorContext'
+import { keepsAnimationField, newProAnimation } from '../gating'
+import { useEditor, useLiveSection } from './EditorContext'
 import { ProNotice } from './LayoutTab'
 import { previewAnimation } from './preview'
 
@@ -15,19 +16,22 @@ const AMBIENTS = Object.keys(AMBIENT_LABELS) as AmbientEffect[]
 export function AnimationTab({ id, animation, setAnimation }: { id: string; animation: SectionAnimation; setAnimation: (a: Partial<SectionAnimation>) => void }) {
     const { plan } = useEditor()
     const starter = plan !== 'GROWTH'
-    const lock = (tier: 'basic' | 'pro') => starter && tier === 'pro'
+    const live = useLiveSection(id)
+    // Choices already live stay open on Starter (silently).
+    const lock = (tier: 'basic' | 'pro', field?: 'entrance' | 'scroll' | 'hover' | 'ambient', value?: string) =>
+        starter && tier === 'pro' && !(field && keepsAnimationField(live, field, value))
     const speed = (Object.entries(DURATIONS).find(([, ms]) => ms === animation.duration)?.[0] ?? 'custom') as keyof typeof DURATIONS | 'custom'
 
     return (
         <div className="grid gap-4 p-3.5">
-            {starter && animationIsPro(animation) && <ProNotice what="One of these animations" />}
+            {starter && newProAnimation(animation, live) && <ProNotice what="One of these animations" />}
             <button type="button" className="bld-btn" data-dark="" onClick={() => previewAnimation(id)}><Play size={14} /> Preview</button>
             <p className="bld-help -mt-2">Changes play in the preview as you make them. Use Play animations at the top to scroll through the page as visitors see it.</p>
 
             <section className="grid gap-3">
                 <h3 className="text-[11px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--b-faint)' }}>When it scrolls into view</h3>
                 <Select label="Entrance" value={animation.entrance} onChange={entrance => setAnimation({ entrance })}
-                    options={ENTRANCES.map(e => ({ value: e, label: ENTRANCE_LABELS[e], locked: lock(entranceTier(e)) }))} />
+                    options={ENTRANCES.map(e => ({ value: e, label: ENTRANCE_LABELS[e], locked: lock(entranceTier(e), 'entrance', e) }))} />
                 {animation.entrance !== 'none' && <>
                     <Segmented label="What moves" value={animation.target} onChange={target => setAnimation({ target })}
                         options={[{ value: 'section', label: 'Whole section' }, { value: 'heading', label: 'Heading' }, { value: 'text-then-items', label: 'Text, then items' }, { value: 'items', label: 'Items one by one' }]} />
@@ -57,12 +61,12 @@ export function AnimationTab({ id, animation, setAnimation }: { id: string; anim
             <section className="grid gap-3">
                 <h3 className="text-[11px] font-bold uppercase tracking-[.08em]" style={{ color: 'var(--b-faint)' }}>Extras</h3>
                 <Select label="On hover" value={animation.hover} onChange={hover => setAnimation({ hover })}
-                    options={HOVERS.map(h => ({ value: h, label: HOVER_LABELS[h], locked: lock(hoverTier(h)) }))} help="For cards, photos and buttons." />
+                    options={HOVERS.map(h => ({ value: h, label: HOVER_LABELS[h], locked: lock(hoverTier(h), 'hover', h) }))} help="For cards, photos and buttons." />
                 <Select label="While scrolling" value={animation.scroll} onChange={scroll => setAnimation({ scroll })}
-                    options={SCROLLS.map(s => ({ value: s, label: SCROLL_LABELS[s], locked: lock(scrollTier(s)) }))} />
+                    options={SCROLLS.map(s => ({ value: s, label: SCROLL_LABELS[s], locked: lock(scrollTier(s), 'scroll', s) }))} />
                 <Select label="Always moving" value={animation.ambient} onChange={ambient => setAnimation({ ambient })}
-                    options={AMBIENTS.map(a => ({ value: a, label: AMBIENT_LABELS[a], locked: lock(ambientTier(a)) }))} help="Gentle and slow. Turned off for visitors who prefer less motion." />
-                <Toggle label="Numbers count up" checked={animation.countUp} locked={starter} onChange={countUp => setAnimation({ countUp })} help="Stats, ratings and prices count up from zero." />
+                    options={AMBIENTS.map(a => ({ value: a, label: AMBIENT_LABELS[a], locked: lock(ambientTier(a), 'ambient', a) }))} help="Gentle and slow. Turned off for visitors who prefer less motion." />
+                <Toggle label="Numbers count up" checked={animation.countUp} locked={starter && !keepsAnimationField(live, 'countUp', true)} onChange={countUp => setAnimation({ countUp })} help="Stats, ratings and prices count up from zero." />
             </section>
         </div>
     )

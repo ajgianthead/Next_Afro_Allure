@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { Check, Eraser } from 'lucide-react'
 import { buildGoogleFontsUrl } from '@/lib/extractFonts'
 import { FONT_PAIRINGS, resolveTheme, templateMeta, TEMPLATES, type SchemeColors } from '@/features/siteBuilder/themes'
-import { LOGO_SIZE_DEFAULT, type LogoShape } from '../types'
+import { LOGO_SIZE_DEFAULT, type LogoShape, type SiteThemeProps } from '../types'
 import { LogoBackgroundDialog } from './LogoBackgroundDialog'
 import { ColorInput, MediaInput, Segmented, Slider, TextInput, Toggle } from './controls'
+import { motionViolations } from '../gating'
 import { useEditor } from './EditorContext'
 import { ProNotice } from './LayoutTab'
 import { useTheme } from './useSection'
@@ -52,7 +53,10 @@ export function ThemePanel() {
     const scheme = theme.scheme === 'custom' ? null : meta.schemes.find(s => s.id === theme.scheme) ?? meta.schemes[0]
     const custom: SchemeColors = theme.customColors ?? { bg: meta.schemes[0].bg, fg: meta.schemes[0].fg, accent: meta.schemes[0].accent }
     const font = theme.fontPairing || meta.defaultFont
-    const { plan } = useEditor()
+    const { plan, live } = useEditor()
+    const liveRoot = (live?.root.props ?? null) as Partial<SiteThemeProps> | null
+    // Motion already live from a Growth plan stays (silently): no tag, no notice.
+    const motionKept = plan !== 'GROWTH' && !!liveRoot?.motionKept
 
     return (
         <div className="grid gap-5 p-3.5">
@@ -123,7 +127,7 @@ export function ThemePanel() {
             </section>
 
             <section className="grid gap-3">
-                <h3 className="bld-label">Motion {plan !== 'GROWTH' && <span className="bld-tag" data-pro="">Growth</span>}</h3>
+                <h3 className="bld-label">Motion {plan !== 'GROWTH' && !motionKept && <span className="bld-tag" data-pro="">Growth</span>}</h3>
                 <p className="bld-help !mt-0">Shows on your published website (not in the editor). Off for visitors who turn down motion on their device.</p>
                 <Segmented label="Opening screen" value={theme.intro ?? 'none'} onChange={intro => setTheme({ intro })}
                     options={[{ value: 'none', label: 'None' }, { value: 'name', label: 'Name' }, { value: 'logo', label: 'Logo', title: theme.logo ? undefined : 'Shows your name until you add a logo' }]}
@@ -132,7 +136,7 @@ export function ThemePanel() {
                     help="Scrolling with a mouse or trackpad glides to a stop. Phones keep their own scrolling." />
                 <Toggle label="View cursor on photos" checked={!!theme.viewCursor} onChange={viewCursor => setTheme({ viewCursor })}
                     help="On computers, a small View circle follows the pointer over gallery and lookbook photos." />
-                {plan !== 'GROWTH' && (theme.intro && theme.intro !== 'none' || theme.smoothScroll || theme.viewCursor) && <ProNotice what="Motion" />}
+                {motionViolations(theme, liveRoot, plan).length > 0 && <ProNotice what="Motion" />}
             </section>
 
             <Toggle label="Book bar on phones" checked={theme.mobileBookBar !== false} onChange={mobileBookBar => setTheme({ mobileBookBar })}
