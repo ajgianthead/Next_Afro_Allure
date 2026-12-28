@@ -72,6 +72,13 @@ html[data-aa-live] [data-enter]:not([data-entered]) { opacity: 0; }
 .aa-accent { font-style: italic; font-synthesis: style; }
 .aa-root[data-accent="color"] .aa-accent { font-style: normal; color: var(--s-accent-text, var(--s-accent)); }
 .aa-root[data-accent="both"] .aa-accent { color: var(--s-accent-text, var(--s-accent)); }
+/* Script: the word in the site's script font, a little larger, never in capitals. */
+.aa-root[data-accent^="script"] .aa-accent {
+    font-family: var(--s-script); font-style: normal; font-weight: 400; font-synthesis: none;
+    font-size: 1.22em; line-height: 0.85; letter-spacing: 0; text-transform: none;
+    padding-inline: 0.04em; /* swashes run past the letter box */
+}
+.aa-root[data-accent="script-color"] .aa-accent { color: var(--s-accent-text, var(--s-accent)); }
 
 /* Hover: black and white until hovered. Touch screens (no hover) keep color. */
 @media (hover: hover) {

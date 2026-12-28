@@ -24,7 +24,10 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
     children: React.ReactNode
 }) {
     const theme = useMemo(() => {
-        const t = resolveTheme(themeProps.templateId, themeProps.scheme, themeProps.customColors, themeProps.fontPairing)
+        const t = resolveTheme(themeProps.templateId, themeProps.scheme, themeProps.customColors, themeProps.fontPairing, {
+            family: themeProps.scriptFont,
+            load: !!themeProps.nameScript || (themeProps.accentWords ?? '').startsWith('script'),
+        })
         return {
             ...t,
             radius: themeProps.radius ?? t.radius,
@@ -61,6 +64,7 @@ export function BuilderRoot({ themeProps, metadata, editing, children }: {
         '--s-surface': theme.surface,
         '--s-heading': theme.headingFont,
         '--s-body': theme.bodyFont,
+        '--s-script': theme.scriptFont,
         '--s-radius': `${theme.radius}px`,
         '--s-button-radius': `${theme.buttonRadius}px`,
     } as React.CSSProperties

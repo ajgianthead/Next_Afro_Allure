@@ -29,7 +29,29 @@ export interface FontPairing {
     body: { family: string; weights: number[]; fallback: string }
     /** Shown under "Luxury" in the font picker. */
     luxury?: boolean
+    /** Shown under "Script & luxe": comes with a script font for accent words and names. */
+    script?: string
 }
+
+/**
+ * Handwritten script fonts, for accent words (*word*), the business name and
+ * any text set to "Site script font". Too ornate for paragraphs: a few words
+ * at a large size. One weight each on Google Fonts.
+ */
+export const SCRIPT_FONTS: { family: string; name: string }[] = [
+    { family: 'Great Vibes', name: 'Great Vibes' },
+    { family: 'Pinyon Script', name: 'Pinyon' },
+    { family: 'Allura', name: 'Allura' },
+    { family: 'Parisienne', name: 'Parisienne' },
+    { family: 'Corinthia', name: 'Corinthia' },
+    { family: 'Italianno', name: 'Italianno' },
+    { family: 'Alex Brush', name: 'Alex Brush' },
+    { family: 'Mrs Saint Delafield', name: 'Saint Delafield' },
+    { family: 'Monsieur La Doulaise', name: 'La Doulaise' },
+]
+export const DEFAULT_SCRIPT = 'Great Vibes'
+const SCRIPT_FALLBACK = '"Snell Roundhand", "Brush Script MT", cursive'
+export const isScriptFont = (family: string | undefined) => !!family && SCRIPT_FONTS.some(f => f.family === family)
 
 export interface TemplateMeta {
     id: TemplateId
@@ -56,6 +78,19 @@ export const FONT_PAIRINGS: FontPairing[] = [
     { id: 'instrument-inter', name: 'Gallery', heading: { family: 'Instrument Serif', weights: [400], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true },
     { id: 'italiana-jost', name: 'Atelier', heading: { family: 'Italiana', weights: [400], fallback: '"Didot", ' + SERIF_FALLBACK }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true },
     { id: 'gloock-figtree', name: 'Riviera', heading: { family: 'Gloock', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Figtree', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true },
+    // Script & luxe: display serifs (or a script headline) with a script font for accent words.
+    { id: 'cinzel-montserrat', name: 'Regal', heading: { family: 'Cinzel', weights: [400, 600], fallback: '"Trajan Pro", ' + SERIF_FALLBACK }, body: { family: 'Montserrat', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true, script: 'Pinyon Script' },
+    { id: 'yeseva-jost', name: 'Diva', heading: { family: 'Yeseva One', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true, script: 'Great Vibes' },
+    { id: 'prata-figtree', name: 'Salon', heading: { family: 'Prata', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Figtree', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true, script: 'Parisienne' },
+    { id: 'marcellus-inter', name: 'Marble', heading: { family: 'Marcellus', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true, script: 'Allura' },
+    { id: 'bellefair-jost', name: 'Silk', heading: { family: 'Bellefair', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true, script: 'Corinthia' },
+    { id: 'abril-dmsans', name: 'Glam', heading: { family: 'Abril Fatface', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'DM Sans', weights: [400, 500, 700], fallback: SANS_FALLBACK }, luxury: true, script: 'Great Vibes' },
+    { id: 'forum-manrope', name: 'Heritage', heading: { family: 'Forum', weights: [400], fallback: SERIF_FALLBACK }, body: { family: 'Manrope', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true, script: 'Monsieur La Doulaise' },
+    { id: 'tenor-figtree', name: 'Minimal luxe', heading: { family: 'Tenor Sans', weights: [400], fallback: SANS_FALLBACK }, body: { family: 'Figtree', weights: [400, 500, 600], fallback: SANS_FALLBACK }, luxury: true, script: 'Mrs Saint Delafield' },
+    { id: 'playfair-italianno', name: 'Romance', heading: { family: 'Playfair Display', weights: [400, 700], fallback: SERIF_FALLBACK, italic: true }, body: { family: 'Lato', weights: [400, 700], fallback: SANS_FALLBACK }, luxury: true, script: 'Italianno' },
+    // Whole headlines in script: keep them short.
+    { id: 'greatvibes-jost', name: 'Signature', heading: { family: 'Great Vibes', weights: [400], fallback: SCRIPT_FALLBACK }, body: { family: 'Jost', weights: [400, 500], fallback: SANS_FALLBACK }, luxury: true, script: 'Great Vibes' },
+    { id: 'parisienne-cormorant', name: 'Love letter', heading: { family: 'Parisienne', weights: [400], fallback: SCRIPT_FALLBACK }, body: { family: 'Cormorant Garamond', weights: [400, 500, 700], fallback: SERIF_FALLBACK }, luxury: true, script: 'Parisienne' },
     { id: 'anton-inter', name: 'Bold', heading: { family: 'Anton', weights: [400], fallback: 'Impact, "Arial Narrow", sans-serif' }, body: { family: 'Inter', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
     { id: 'bebas-dmsans', name: 'Street', heading: { family: 'Bebas Neue', weights: [400], fallback: 'Impact, "Arial Narrow", sans-serif' }, body: { family: 'DM Sans', weights: [400, 500, 700], fallback: SANS_FALLBACK } },
     { id: 'manrope', name: 'Soft modern', heading: { family: 'Manrope', weights: [500, 700], fallback: SANS_FALLBACK }, body: { family: 'Manrope', weights: [400, 500, 600], fallback: SANS_FALLBACK } },
@@ -181,6 +216,9 @@ export interface SiteTheme {
     surface: string
     headingFont: string
     bodyFont: string
+    /** The script font (accent words, names), as a CSS font-family. */
+    scriptFont: string
+    scriptFamily: string
     fonts: { family: string; weights: number[]; italic?: boolean }[]
     radius: number
     buttonRadius: number
@@ -189,11 +227,21 @@ export interface SiteTheme {
     dark: boolean
 }
 
-export function resolveTheme(templateId: string, schemeId: string | undefined, custom: SchemeColors | null | undefined, fontId: string | undefined): SiteTheme {
+/**
+ * The site's colors and fonts. `script`: the script font picked in Site look
+ * (else the pairing's own); it's loaded with the site's fonts when `loadScript`
+ * is set or the pairing comes with one.
+ */
+export function resolveTheme(templateId: string, schemeId: string | undefined, custom: SchemeColors | null | undefined, fontId: string | undefined, script?: { family?: string; load?: boolean }): SiteTheme {
     const meta = templateMeta(templateId)
     const preset = meta.schemes.find(s => s.id === schemeId) ?? meta.schemes[0]
     const colors = schemeId === 'custom' && custom && isHexColor(custom.bg) && isHexColor(custom.fg) && isHexColor(custom.accent) ? custom : preset
     const font = fontPairing(fontId) ?? fontPairing(meta.defaultFont)!
+    const scriptFamily = isScriptFont(script?.family) ? script!.family! : font.script ?? DEFAULT_SCRIPT
+    const loadScript = (!!script?.load || !!font.script || isScriptFont(script?.family)) && scriptFamily !== font.heading.family && scriptFamily !== font.body.family
+    const baseFonts = font.heading.family === font.body.family
+        ? [{ family: font.heading.family, weights: [...new Set([...font.heading.weights, ...font.body.weights])].sort(), italic: font.heading.italic }]
+        : [{ family: font.heading.family, weights: font.heading.weights, italic: font.heading.italic }, { family: font.body.family, weights: font.body.weights }]
     return {
         bg: colors.bg,
         fg: colors.fg,
@@ -204,9 +252,9 @@ export function resolveTheme(templateId: string, schemeId: string | undefined, c
         surface: mix(colors.fg, colors.bg, 0.05),
         headingFont: `"${font.heading.family}", ${font.heading.fallback}`,
         bodyFont: `"${font.body.family}", ${font.body.fallback}`,
-        fonts: font.heading.family === font.body.family
-            ? [{ family: font.heading.family, weights: [...new Set([...font.heading.weights, ...font.body.weights])].sort(), italic: font.heading.italic }]
-            : [{ family: font.heading.family, weights: font.heading.weights, italic: font.heading.italic }, { family: font.body.family, weights: font.body.weights }],
+        scriptFont: `"${scriptFamily}", ${SCRIPT_FALLBACK}`,
+        scriptFamily,
+        fonts: loadScript ? [...baseFonts, { family: scriptFamily, weights: [400] }] : baseFonts,
         radius: meta.radius,
         buttonRadius: meta.buttonRadius,
         buttonCase: meta.buttonCase,
@@ -237,6 +285,7 @@ export function toBookingTheme(theme: SiteTheme): BookingTheme {
 
 /** Weights a site font is available in, or undefined for fonts the site builder doesn't offer. */
 export function siteFontWeights(family: string): number[] | undefined {
+    if (isScriptFont(family)) return [400]
     for (const pairing of FONT_PAIRINGS) {
         if (pairing.heading.family === family) return pairing.heading.weights
         if (pairing.body.family === family) return pairing.body.weights

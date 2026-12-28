@@ -188,6 +188,10 @@ export interface SiteThemeProps {
     mobileBookBar?: boolean
     /** How *starred* words in headlines stand out. Unset: italic. */
     accentWords?: AccentWords
+    /** Script font for accent words, the name and "Site script font" text. Unset: the font pairing's, else Great Vibes. */
+    scriptFont?: string
+    /** The business name in the menu bar in the script font. */
+    nameScript?: boolean
     /** Growth: gliding, weighted scrolling with a mouse or trackpad. */
     smoothScroll?: boolean
     /** Growth: a short opening screen with the name or logo before the page shows. */
@@ -198,7 +202,7 @@ export interface SiteThemeProps {
     motionKept?: boolean
 }
 
-export type AccentWords = 'italic' | 'color' | 'both'
+export type AccentWords = 'italic' | 'color' | 'both' | 'script' | 'script-color'
 
 export const DEFAULT_STYLE: SectionStyle = {
     useTheme: true,
