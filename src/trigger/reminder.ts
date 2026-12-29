@@ -11,6 +11,7 @@ import { clientPrepFor, serviceLabel } from "../features/services/pricing";
 import { clientConsentedToSms, sendSms } from "../lib/sms/send";
 import { formatWhen, payLink, smsTemplates } from "../lib/sms/templates";
 import { SITE_URL } from "../lib/siteUrl";
+import { businessEmail } from "../lib/email/brand";
 
 configure({
   secretKey: process.env.TRIGGER_API_KEY,
@@ -81,7 +82,7 @@ const sendClientEmail = async (data: AppointmentReminderData) => {
       from: 'appointment-reminder <noreply@reminder.afroallure.co>',
       to: data.clientData.email,
       subject: 'Appointment Reminder',
-      react: ReminderClient({
+      ...(await businessEmail(adminClient() as any, data.businessData.id, ReminderClient({
         appointmentData: {
           id: data.appointmentId,
           start: toZonedISO(data.start, data.timezone),
@@ -96,7 +97,7 @@ const sendClientEmail = async (data: AppointmentReminderData) => {
           name: data.businessData.name,
           businessAddress: data.businessData.address
         }, prep: data.prep
-      }),
+      }))),
     });
     if (error) {
       return error;
@@ -285,7 +286,7 @@ export const sendLink = async (props: PaymentLinkProps) => {
       from: 'pay-appointment <noreply@reminder.afroallure.co>',
       to: props.clientData.email,
       subject: 'Pay for Appointment',
-      react: PaymentLinkEmail({
+      ...(await businessEmail(adminClient() as any, props.businessData.id, PaymentLinkEmail({
         appointmentID: props.appointmentID,
         serviceName: props.serviceName,
         clientData: {
@@ -299,7 +300,7 @@ export const sendLink = async (props: PaymentLinkProps) => {
           name: props.businessData.name,
           email: props.businessData.email
         }
-      }),
+      }))),
     });
     // Then send SMS message via text
     if (error) {

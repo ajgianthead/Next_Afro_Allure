@@ -6,6 +6,7 @@ import type { Resend } from 'resend'
 import RebookReminderEmail from '../../../../emails/rebook-reminder'
 import { bookingUrl } from '../../../lib/bookingUrl'
 import { isRebookReminderDue, oldestVisitToCheck } from '../rebook'
+import { businessEmail } from '../../../lib/email/brand'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 const BATCH = 1000
@@ -94,13 +95,13 @@ export async function runRebookReminders(supabase: SupabaseClient<any, any, any>
             from: FROM,
             to: email,
             subject: `Time for your next ${service.name}?`,
-            react: RebookReminderEmail({
+            ...(await businessEmail(supabase as any, visit.business, RebookReminderEmail({
                 clientFirstName: client.firstName || 'there',
                 businessName: business.name,
                 serviceName: service.name,
                 sinceText: `${service.weeks} weeks`,
                 bookingUrl: bookingUrl(business.urlName, `/book?service=${encodeURIComponent(serviceId!)}`),
-            }),
+            }))),
         })
         if (sendError) {
             console.error('Rebook reminder failed:', sendError.message)

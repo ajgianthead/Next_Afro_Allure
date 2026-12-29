@@ -434,19 +434,19 @@ export class Appointment {
     }
     async sendConfirmAppointmentEmail(resend: Resend, supabase: SupabaseClient<Database, any>) {
         const { props } = await this.emailProps(supabase)
-        return Email.send(resend, ConfirmAppointmentTemplate(props), 'Confirm Appointment', this.clientMetadata.email)
+        return Email.send(resend, ConfirmAppointmentTemplate(props), 'Confirm Appointment', this.clientMetadata.email, props.businessData.id)
     }
     async sendClientConfirmationEmail(resend: Resend, supabase: SupabaseClient<Database, any>) {
         const { props } = await this.emailProps(supabase)
-        return Email.send(resend, AppointmentConfirmed(props), 'Appointment Confirmed', this.clientMetadata.email)
+        return Email.send(resend, AppointmentConfirmed(props), 'Appointment Confirmed', this.clientMetadata.email, props.businessData.id)
     }
     async sendClientRescheduleEmail(resend: Resend, supabase: SupabaseClient<Database, any>) {
         const { props } = await this.emailProps(supabase)
-        return Email.send(resend, AppointmentRescheduled(props), 'Appointment Rescheduled', this.clientMetadata.email)
+        return Email.send(resend, AppointmentRescheduled(props), 'Appointment Rescheduled', this.clientMetadata.email, props.businessData.id)
     }
     async sendClientCancellationEmail(resend: Resend, supabase: SupabaseClient<Database, any>) {
         const { props } = await this.emailProps(supabase)
-        return Email.send(resend, AppointmentCancelled(props), 'Appointment Cancelled', this.clientMetadata.email)
+        return Email.send(resend, AppointmentCancelled(props), 'Appointment Cancelled', this.clientMetadata.email, props.businessData.id)
     }
 }
 

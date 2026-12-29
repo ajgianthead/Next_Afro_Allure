@@ -20,6 +20,7 @@ import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
+import { businessEmail } from '@/lib/email/brand'
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -116,7 +117,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
                 from: 'appointment-confirmed <noreply@reminder.afroallure.co>',
                 to: appointment.client_metadata?.email,
                 subject: "Appointment Rescheduled",
-                react: AppointmentRescheduled({
+                ...(await businessEmail(createAdminClient() as any, appointment.business, AppointmentRescheduled({
                     socials: { instagram: "" },
                     clientData: {
                         firstName: appointment.client_metadata.firstName,
@@ -133,7 +134,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
                         end: toZonedISO(DateTime.fromJSDate(appointment.end).toISO()!, business.account_settings?.timezone),
                     },
                     serviceName: appointment.service_data.name,
-                }),
+                }))),
             })
             await resend.emails.send({
                 from: 'appointment-confirmed <noreply@reminder.afroallure.co>',

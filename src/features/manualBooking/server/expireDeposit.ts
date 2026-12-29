@@ -10,6 +10,7 @@ import type Stripe from 'stripe'
 import AppointmentCancelled from '../../../../emails/appointment-cancelled'
 import CancelledAppointment from '../../../../emails/cancelled-appointment'
 import { toZonedISO } from '../../../lib/timezone'
+import { businessEmail } from '../../../lib/email/brand'
 
 export const DEPOSIT_WINDOW_HOURS = 24
 
@@ -79,7 +80,7 @@ export async function expireUnpaidDeposit(
         appointmentData: { id: appt.id, start: toZonedISO(appt.start, tz), end: toZonedISO(appt.end, tz) },
     }
     const sends: Promise<unknown>[] = []
-    if (client.email) sends.push(resend.emails.send({ from: FROM, to: client.email, subject: 'Appointment Cancelled', react: AppointmentCancelled(props) }))
+    if (client.email) sends.push(resend.emails.send({ from: FROM, to: client.email, subject: 'Appointment Cancelled', ...(await businessEmail(supabase as any, appt.business, AppointmentCancelled(props))) }))
     if (business?.email) sends.push(resend.emails.send({ from: FROM, to: business.email, subject: 'Appointment Cancelled — deposit not paid', react: CancelledAppointment(props) }))
     const results = await Promise.allSettled(sends)
     for (const r of results) if (r.status === 'rejected') console.error('Deposit expiry email failed:', r.reason)

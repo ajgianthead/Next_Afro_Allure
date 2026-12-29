@@ -7,6 +7,7 @@ import { requireOwnBusinessId } from '@/lib/auth/requireBusinessOwner'
 import { effectivePlanType } from '@/lib/beta'
 import { bookingUrl } from '@/lib/bookingUrl'
 import ReferralInviteEmail from '../../../../emails/referral-invite'
+import { businessEmail } from '@/lib/email/brand'
 import {
     describeOffer, referralProgramFromRow, referralProgramProblems, referralProgramToRow, referralStats,
     type ReferralProgram, type ReferralRecord, type ReferralStats, type RewardRecord,
@@ -260,14 +261,14 @@ export async function emailReferralLinkAction(clientId: string): Promise<Result>
         from: FROM,
         to: email,
         subject: `${describeOffer(program)} at ${businessName}`,
-        react: ReferralInviteEmail({
+        ...(await businessEmail(db as any, businessId, ReferralInviteEmail({
             clientFirstName: client?.first_name || 'there',
             businessName,
             offer: describeOffer(program),
             shareUrl: link.shareUrl,
             rewardsUrl: link.rewardsUrl,
             newReward: null,
-        }),
+        }))),
     })
     if (error) return { ok: false, error: 'Could not send the email. Please try again.' }
     return { ok: true }

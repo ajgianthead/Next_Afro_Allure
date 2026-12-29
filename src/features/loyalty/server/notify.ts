@@ -5,6 +5,7 @@ import { bookingUrl } from '@/lib/bookingUrl'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
 import LoyaltyUpdateEmail from '../../../../emails/loyalty-update'
 import { describeRemaining, describeReward, programFromRow, progressFor } from '../loyalty'
+import { businessEmail } from '@/lib/email/brand'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 
@@ -74,7 +75,7 @@ export async function notifyLoyaltyForAppointment(appointmentId: string): Promis
             subject: newRewards.length
                 ? `You earned ${rewardText} at ${businessName}`
                 : `You're ${describeRemaining(program, progress)} from ${rewardText}`,
-            react: LoyaltyUpdateEmail({
+            ...(await businessEmail(supabase as any, visit.business_id, LoyaltyUpdateEmail({
                 clientFirstName: clientRes.data?.first_name || 'there',
                 businessName,
                 bookingUrl: bookingUrl(businessRes.data.url_name ?? '', '/book'),
@@ -85,7 +86,7 @@ export async function notifyLoyaltyForAppointment(appointmentId: string): Promis
                     ? { filled: progress.banked, total: program.visitsRequired }
                     : null,
                 rebookBonus: rows.some(r => r.kind === 'bonus'),
-            }),
+            }))),
         })
         if (error) console.error('Loyalty email failed:', error.message)
     } catch (err: any) {
