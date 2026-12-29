@@ -125,7 +125,7 @@ export default function ConfirmAppointmentTemplate({ serviceName, clientData, bu
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Questions? Email us at <Link href="mailto:support@afroallure.co" style={{ color: '#1A1818', textDecoration: 'underline' }}>support@afroallure.co</Link>
+                                    Questions? Reach out to {businessData.name} directly.
                                 </Text>
 
                             </Column>

@@ -1,3 +1,4 @@
+import { lastSignIns } from '@/features/admin/server/queries'
 import {
     getBusinessCounts,
     getAllBusinesses,
@@ -17,12 +18,12 @@ export const dynamic = 'force-dynamic'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const RED = '#FC6161'
-const GOLD = '#C9974A'
-const CREAM = '#FAF7F2'
-const MUTED = '#9A9088'
-const GREEN = '#4ADE80'
-const CARD = '#15130F'
-const BORDER = '#2C2822'
+const GOLD = '#A8803F'
+const CREAM = '#1A1818'
+const MUTED = '#6F6863'
+const GREEN = '#16A34A'
+const CARD = '#FFFFFF'
+const BORDER = '#E8E2D6'
 
 
 function money(n: number) {
@@ -39,14 +40,18 @@ function timeAgo(dateStr: string | null) {
     return `${days} days ago`
 }
 
-function StatTile({ label, value, color }: { label: string; value: string; color: string }) {
+/** A number in a card, as on the business Analytics page; `hero` is the dark lead card of a row. */
+function StatTile({ label, value, color, hero }: { label: string; value: string; color: string; hero?: boolean }) {
     return (
-        <div className="rounded-xl p-4 flex-1 min-w-[160px]" style={{ backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
-            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: MUTED }}>{label}</p>
-            <p style={{ fontFamily: SERIF, color, fontSize: 28 }}>{value}</p>
+        <div className="rounded-xl p-4 flex-1 min-w-[160px]" style={hero ? { backgroundColor: '#0F0E0E' } : { backgroundColor: CARD, border: `1px solid ${BORDER}` }}>
+            <p className="text-[11px] font-medium mb-2" style={{ color: hero ? 'rgba(255,255,255,0.6)' : MUTED }}>{label}</p>
+            <p style={{ fontFamily: SERIF, color: hero ? '#FFFFFF' : color, fontSize: 28, lineHeight: 1 }}>{value}</p>
         </div>
     )
 }
+
+/** Signed in within `days`. */
+const recent = (iso: string | undefined, days: number) => !!iso && Date.now() - new Date(iso).getTime() <= days * 86_400_000
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
     return <h2 style={{ fontFamily: SERIF, color: CREAM, fontSize: 28 }} className="mb-6">{children}</h2>
@@ -103,6 +108,7 @@ export default async function AdminPage() {
         getAllSupportTickets(),
         getActivityFeed(),
     ])
+    const signIns = await lastSignIns()
 
     // ── Revenue derived values ──────────────────────────────────────────────
     const arpu = counts.paying > 0 ? mrrData.mrr / counts.paying : 0
@@ -147,10 +153,15 @@ export default async function AdminPage() {
                     <section id="pulse">
                         <SectionHeading>Overview</SectionHeading>
                         <div className="flex flex-wrap gap-3 mb-8">
-                            <StatTile label="Active Paying Businesses" value={String(counts.paying)} color={RED} />
+                            <StatTile label="Active Paying Businesses" value={String(counts.paying)} color={RED} hero />
                             <StatTile label="MRR" value={money(mrrData.mrr)} color={GOLD} />
                             <StatTile label="Platform Fees This Month (gross, before Stripe processing)" value={money(fees.thisMonth)} color={GREEN} />
                             <StatTile label="Total Businesses" value={String(counts.total)} color={MUTED} />
+                        </div>
+                        <div className="flex flex-wrap gap-3 mb-8">
+                            <StatTile label="Signed in this week" value={String(businesses.filter((b: any) => recent(signIns.get(b.user_id), 7)).length)} color={GREEN} />
+                            <StatTile label="No sign-in for 30 days" value={String(businesses.filter((b: any) => signIns.get(b.user_id) && !recent(signIns.get(b.user_id), 30)).length)} color={GOLD} />
+                            <StatTile label="Never signed in" value={String(businesses.filter((b: any) => !signIns.get(b.user_id)).length)} color={RED} />
                         </div>
 
                         <h3 className="text-sm uppercase tracking-widest mb-3" style={{ color: MUTED }}>Activity Feed</h3>

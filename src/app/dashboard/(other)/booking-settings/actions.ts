@@ -7,6 +7,7 @@ import { registerPaymentMethodDomains } from "@/lib/stripe/paymentMethodDomains"
 import { effectivePlanType, type PlanType } from "@/lib/beta";
 import { NO_SHOW_FEE_OFF, parseNoShowFee } from "@/features/noShowFees/noShowFee";
 import { parseLateFee } from "@/features/lateFees/lateFee";
+import { parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 
 export const handleBookingSettings = async (
     bookingSettings: any,
@@ -77,6 +78,8 @@ export const handleBookingSettings = async (
             reschedule_day_limit: bookingSettings.rescheduleDayLimit,
             reschedule_limit: bookingSettings.rescheduleLimit,
             book_ahead_value: bookingSettings.bookAheadValue,
+            // Each save is a new policy row, so the window is written every time.
+            booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,
         })
         .select('id')
 

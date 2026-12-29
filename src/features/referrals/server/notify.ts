@@ -5,6 +5,7 @@ import { bookingUrl } from '@/lib/bookingUrl'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
 import ReferralInviteEmail from '../../../../emails/referral-invite'
 import { describeOffer, describeReferralReward, referralProgramFromRow } from '../referrals'
+import { businessEmail } from '@/lib/email/brand'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 
@@ -54,7 +55,7 @@ export async function notifyReferralForAppointment(appointmentId: string): Promi
             from: FROM,
             to: email,
             subject: `${friendName} booked with ${businessName}. You earned ${rewardText}!`,
-            react: ReferralInviteEmail({
+            ...(await businessEmail(db as any, referral.business_id, ReferralInviteEmail({
                 clientFirstName: clientRes.data?.first_name || 'there',
                 businessName,
                 offer: describeOffer(referralProgramFromRow(programRes.data)),
@@ -66,7 +67,7 @@ export async function notifyReferralForAppointment(appointmentId: string): Promi
                     friendName,
                     expiresOn: loyaltyRes.data.expires_at ? DateTime.fromISO(loyaltyRes.data.expires_at).setZone(tz).toFormat('LLLL d, yyyy') : null,
                 },
-            }),
+            }))),
         })
         if (error) console.error('Referral reward email failed:', error.message)
     } catch (err: any) {

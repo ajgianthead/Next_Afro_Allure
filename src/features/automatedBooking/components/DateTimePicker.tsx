@@ -10,6 +10,8 @@ import { Loader2 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useBooking } from "../hooks/useBookingData";
 import { WaitlistForm } from "./WaitlistForm";
+import { ReleaseBanner } from "./ReleaseBanner";
+import { parseBookingWindow, releaseSentence, windowState } from "../bookingWindow";
 
 
 export const DateTimePicker = () => {
@@ -101,19 +103,16 @@ export const DateTimePicker = () => {
         setSlotsLoading(false)
     }
 
+    // When clients can book (Booking settings): rolling, a month at a time, or through a date.
+    // Worked out in the business's time zone, so a client elsewhere sees the same dates.
+    const businessZone = data.business_timezone || userZone
+    const windowNow = windowState(parseBookingWindow((data.booking_policy as any).bookingWindow), data.booking_policy.bookAheadValue, DateTime.now().setZone(businessZone))
+
     const isDisabled = (day: Date): boolean => {
-        const bookAheadValue: string = data.booking_policy.bookAheadValue
         const luxon = DateTime.fromJSDate(day).setZone(userZone)
-        // Bookable from today through today + the business's booking window
-        // ("1 month" = a month from today). This used to start at the 1st of
-        // the month (past days were clickable) and end "1 month" at the end of
-        // the calendar month, leaving only a few days near month-end.
         const today = DateTime.now().setZone(userZone).startOf('day')
-        const [amount, unit] = (bookAheadValue ?? '1 month').split(' ')
-        const n = Number(amount) || 1
-        const plusData = unit?.startsWith('week') ? { weeks: n } : unit?.startsWith('day') ? { days: n } : { months: n }
-        const endDate = today.plus(plusData).endOf('day')
-        if (!(luxon >= today && luxon <= endDate)) return true
+        if (luxon < today) return true
+        if (!windowNow.lastDay || luxon.toISODate()! > windowNow.lastDay.toISODate()!) return true
         // Closed or fully booked: no start times on a day we have times for.
         const key = luxon.toISODate()!
         if (loadedRange && key >= loadedRange.from && key <= loadedRange.to) return !(slots[key]?.length)
@@ -139,6 +138,10 @@ export const DateTimePicker = () => {
                     <Loader2 size={28} className="animate-spin" style={{ color: 'var(--t-primary)' }} />
                 </div>
             ) : (
+                <>
+                {windowNow.nextRelease && (
+                    <ReleaseBanner sentence={releaseSentence(windowNow.nextRelease)} businessId={data.business_id} canNotify={data.plan_type === 'GROWTH'} />
+                )}
                 <div
                     className="grid md:grid-cols-2 grid-cols-1 overflow-hidden"
                     style={{
@@ -208,6 +211,7 @@ export const DateTimePicker = () => {
                         )}
                     </div>
                 </div>
+                </>
             )}
 
             {!isLoading && data.waitlist_enabled && (

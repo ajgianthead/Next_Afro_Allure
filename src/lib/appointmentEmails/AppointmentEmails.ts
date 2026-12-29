@@ -12,6 +12,11 @@ import RefundIssuedEmail from "../../../emails/refund-issued";
 import { getBusinessTimezone } from "@/lib/businessTimezone";
 import { toZonedISO } from "@/lib/timezone";
 import { getAppointmentEmailDetails } from "./emailDetails";
+import { createAdminClient } from "@/app/utils/supabase/admin";
+import { businessEmail } from "@/lib/email/brand";
+
+/** An email to the business's client, in the business's look (sender unchanged: AfroAllure no-reply). */
+const forClient = (businessId: string, element: JSX.Element) => businessEmail(createAdminClient() as any, businessId, element);
 
 const FROM_NOTIFICATION = 'notifications <noreply@reminder.afroallure.co>';
 const FROM_BOOKING_ALERT = 'Booking Alert <noreply@reminder.afroallure.co>';
@@ -88,7 +93,7 @@ async function buildEmailProps(data: AppointmentEmailData) {
 export class AppointmentEmails {
     static async sendConfirmed(data: AppointmentEmailData): Promise<void> {
         const props = await buildEmailProps(data);
-        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Confirmed', react: AppointmentConfirmed(props) });
+        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Confirmed', ...(await forClient(data.businessData.id, AppointmentConfirmed(props))) });
         if (data.notifyBusiness) {
             await trySend({ from: FROM_BOOKING_ALERT, to: data.businessData.email, subject: 'Booking Alert', react: NewAppointment(props) });
         }
@@ -96,7 +101,7 @@ export class AppointmentEmails {
 
     static async sendRescheduled(data: AppointmentEmailData): Promise<void> {
         const props = await buildEmailProps(data);
-        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Rescheduled', react: AppointmentRescheduled(props) });
+        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Rescheduled', ...(await forClient(data.businessData.id, AppointmentRescheduled(props))) });
         if (data.notifyBusiness) {
             await trySend({ from: FROM_BOOKING_ALERT, to: data.businessData.email, subject: 'Booking Alert', react: RescheduledAppointment(props) });
         }
@@ -104,7 +109,7 @@ export class AppointmentEmails {
 
     static async sendCancelled(data: AppointmentEmailData): Promise<void> {
         const props = await buildEmailProps(data);
-        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Cancelled', react: AppointmentCancelled(props) });
+        await trySend({ from: FROM_NOTIFICATION, to: data.clientMetadata.email, subject: 'Appointment Cancelled', ...(await forClient(data.businessData.id, AppointmentCancelled(props))) });
         if (data.notifyBusiness) {
             await trySend({ from: FROM_BOOKING_ALERT, to: data.businessData.email, subject: 'Booking Alert', react: CancelledAppointment(props) });
         }
@@ -116,7 +121,7 @@ export class AppointmentEmails {
             from: FROM_NOTIFICATION,
             to: data.clientMetadata.email,
             subject: 'Payment Received — Appointment Receipt',
-            react: EOAReceiptEmail(props),
+            ...(await forClient(data.businessData.id, EOAReceiptEmail(props))),
         });
     }
 
@@ -126,7 +131,7 @@ export class AppointmentEmails {
             from: FROM_NOTIFICATION,
             to: data.clientMetadata.email,
             subject: `Refund from ${data.businessData.name}`,
-            react: RefundIssuedEmail(props),
+            ...(await forClient(data.businessData.id, RefundIssuedEmail(props))),
         });
     }
 
@@ -135,17 +140,19 @@ export class AppointmentEmails {
             from: 'confirm-appointment <noreply@reminder.afroallure.co>',
             to: data.clientMetadata.email,
             subject: 'Confirm Appointment',
-            react: ConfirmAppointmentTemplate(await buildEmailProps(data)),
+            ...(await forClient(data.businessData.id, ConfirmAppointmentTemplate(await buildEmailProps(data)))),
         });
     }
 
     /** Legacy raw send — prefer the typed methods above for appointment emails. */
-    static async send(resendClient: Resend, template: JSX.Element, subject: string, email: string): Promise<string | undefined> {
+    static async send(resendClient: Resend, template: JSX.Element, subject: string, email: string, brandBusinessId?: string): Promise<string | undefined> {
+        // brandBusinessId: an email to that business's client, in its look.
+        const body = brandBusinessId ? await forClient(brandBusinessId, template) : { react: template };
         const { data, error } = await resendClient.emails.send({
             from: FROM_NOTIFICATION,
             to: email,
             subject,
-            react: template,
+            ...body,
         });
         if (error) throw new Error(error.message);
         return data?.id;

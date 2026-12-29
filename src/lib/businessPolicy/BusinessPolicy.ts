@@ -35,6 +35,8 @@ export interface BusinessPolicyType {
     importantInfo: string,
     readBeforeBooking: string,
     bookAheadValue: string
+    /** When clients can book (bookingWindow.ts); rolling when unset. */
+    bookingWindow?: unknown
 }
 
 export class BusinessPolicy {
@@ -59,7 +61,8 @@ export class BusinessPolicy {
         public cancelDayLimit: number,
         public importantInfo: string,
         public readBeforeBooking: string,
-        public bookAheadValue: string
+        public bookAheadValue: string,
+        public bookingWindow: unknown = null
 
     ) { }
 
@@ -107,7 +110,8 @@ export class BusinessPolicy {
             row.cancel_day_limit!,
             row.important_info!,
             row.read_before_booking!,
-            row.book_ahead_value
+            row.book_ahead_value,
+            (row as any).booking_window ?? null
         )
     }
     toClient() {
@@ -132,7 +136,8 @@ export class BusinessPolicy {
             cancelDayLimit: this.cancelDayLimit,
             importantInfo: this.importantInfo,
             readBeforeBooking: this.readBeforeBooking,
-            bookAheadValue: this.bookAheadValue
+            bookAheadValue: this.bookAheadValue,
+            bookingWindow: this.bookingWindow
         } as unknown as BusinessPolicyType
     }
     static async fetch(supabase: SupabaseClient<Database, any>, businessId: string) {

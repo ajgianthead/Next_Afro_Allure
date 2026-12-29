@@ -14,7 +14,7 @@ const YEAR = new Date().getFullYear()
 
 export function EmailFooter({ showUnsubscribe = false, unsubscribeToken }: EmailFooterProps) {
     return (
-        <Section style={{ backgroundColor: '#FAF7F2' }}>
+        <Section id="aa-email-footer" style={{ backgroundColor: '#FAF7F2' }}>
             <Hr style={{ borderColor: '#E8E2D6', margin: 0 }} />
             <Row>
                 <Column style={{ padding: '24px 40px', textAlign: 'center' }}>

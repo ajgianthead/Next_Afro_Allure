@@ -5,6 +5,7 @@ import { bookingUrl } from '@/lib/bookingUrl'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
 import WaitlistOpeningEmail from '../../../../emails/waitlist-opening'
 import { entryFromRow, matchesOpening, NOTIFY_PER_OPENING } from '../waitlist'
+import { businessEmail } from '@/lib/email/brand'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 
@@ -78,13 +79,13 @@ export async function notifyWaitlistOfOpening(appointmentId: string): Promise<nu
                 from: FROM,
                 to: entry.email,
                 subject: `A spot opened with ${businessName} — ${local.toFormat('ccc, LLL d')} at ${local.toFormat('h:mm a')}`,
-                react: WaitlistOpeningEmail({
+                ...(await businessEmail(supabase as any, appt.business, WaitlistOpeningEmail({
                     clientFirstName: entry.firstName || 'there',
                     businessName,
                     date: local.toFormat('cccc, LLLL d'),
                     time: local.toFormat('h:mm a'),
                     bookingUrl: link,
-                }),
+                }))),
             })
             if (error) { console.error('Waitlist email failed:', error.message); continue }
             sent++

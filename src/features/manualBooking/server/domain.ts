@@ -24,6 +24,7 @@ import { payLink, smsTemplates } from "@/lib/sms/templates"
 import { SITE_URL } from "@/lib/siteUrl"
 import { expireUnpaidDepositTask } from "trigger/expireDeposit"
 import { DEPOSIT_WINDOW_HOURS } from "./expireDeposit"
+import { businessEmail } from '@/lib/email/brand'
 
 // Small grace window so a time picked "right now" isn't rejected by clock skew.
 const PAST_GRACE_MINUTES = 2
@@ -244,7 +245,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
         from: 'payment <noreply@reminder.afroallure.co>',
         to: appointment.clientMetadata.email,
         subject: `Payment Due — ${appointment.serviceData.name}`,
-        react: PaymentLinkEmail({
+        ...(await businessEmail(supabase as any, appointment.businessId, PaymentLinkEmail({
             clientData: {
                 firstName: appointment.clientMetadata.firstName,
                 lastName: appointment.clientMetadata.lastName,
@@ -258,7 +259,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
             },
             serviceName: appointment.serviceData.name,
             appointmentID: appointment.id,
-        } as any),
+        } as any))),
     })
     if (error) throw new Error('Failed to send payment link. Please try again.')
 

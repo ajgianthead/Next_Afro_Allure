@@ -20,6 +20,9 @@ import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
+import { businessEmail } from '@/lib/email/brand'
+import { isWithinWindow, parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
+import { getBusinessTimezone } from '@/lib/businessTimezone'
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -88,6 +91,12 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         const open = await isSlotOpen(client, { businessId, availability, start: timeSlot.start, durationMinutes, excludeAppointmentId: appointmentID })
         if (!open) throw new Error(SLOT_TAKEN)
 
+        // The new date must be open for booking now (Booking settings → When clients can book).
+        const current = await client.query(`SELECT bp.booking_window, bp.book_ahead_value FROM business_users bu JOIN business_policies bp ON bp.id::text = bu.booking_policies::text WHERE bu.business_id = $1`, [businessId])
+        if (current.rows[0] && !isWithinWindow(timeSlot.start, parseBookingWindow(current.rows[0].booking_window), current.rows[0].book_ahead_value, DateTime.now().setZone(await getBusinessTimezone(businessId)))) {
+            throw new Error('That date isn’t open for booking yet. Please pick another time.')
+        }
+
         // Enforce reschedule_day_limit
         if (ogAppointment.policy_id) {
             const policyRes = await client.query(
@@ -116,7 +125,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
                 from: 'appointment-confirmed <noreply@reminder.afroallure.co>',
                 to: appointment.client_metadata?.email,
                 subject: "Appointment Rescheduled",
-                react: AppointmentRescheduled({
+                ...(await businessEmail(createAdminClient() as any, appointment.business, AppointmentRescheduled({
                     socials: { instagram: "" },
                     clientData: {
                         firstName: appointment.client_metadata.firstName,
@@ -133,7 +142,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
                         end: toZonedISO(DateTime.fromJSDate(appointment.end).toISO()!, business.account_settings?.timezone),
                     },
                     serviceName: appointment.service_data.name,
-                }),
+                }))),
             })
             await resend.emails.send({
                 from: 'appointment-confirmed <noreply@reminder.afroallure.co>',
@@ -287,6 +296,12 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
 
         const businessPolicy = await client.query(`SELECT * FROM business_policies bp WHERE bp.id = $1`, [policy.rows[0].booking_policies])
         const policyRow = businessPolicy.rows[0]
+
+        // When clients can book: the calendar hides closed dates, and this refuses them anyway.
+        const zone = await getBusinessTimezone(businessId)
+        if (!isWithinWindow(timeSlot.start!, parseBookingWindow(policyRow?.booking_window), policyRow?.book_ahead_value, DateTime.now().setZone(zone))) {
+            throw new Error('That date isn’t open for booking yet. Please pick another time.')
+        }
 
         // Totals in cents, from the shared pricing module. The deposit check
         // used to look for 'percentage' while settings save 'percent', so

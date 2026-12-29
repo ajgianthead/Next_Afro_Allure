@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ADMIN } from './ui'
+import { AfroAllureLogo } from '@/components/AfroAllureLogo'
 
 const NAV = [
     { href: '/admin', label: 'Overview' },
@@ -41,7 +42,10 @@ export function AdminShell({ envLabel, children }: { envLabel: string | null; ch
             </nav>
             <div className="flex">
                 <aside className="hidden lg:flex flex-col gap-1 sticky top-0 h-screen px-4 py-8 shrink-0" style={{ width: 210, borderRight: `1px solid ${ADMIN.border}` }}>
-                    <Link href="/admin" style={{ fontFamily: ADMIN.serif, color: ADMIN.red, fontSize: 13, letterSpacing: '0.1em' }} className="uppercase mb-3 px-3">AfroAllure Admin</Link>
+                    <Link href="/admin" className="mb-3 flex flex-col gap-1 px-3" aria-label="AfroAllure admin">
+                        <AfroAllureLogo width={140} />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: ADMIN.muted }}>Admin</span>
+                    </Link>
                     {badge && <div className="px-3 mb-4">{badge}</div>}
                     {NAV.map(n => (
                         <Link key={n.href} href={n.href} className="text-sm px-3 py-2 rounded-lg transition-colors"

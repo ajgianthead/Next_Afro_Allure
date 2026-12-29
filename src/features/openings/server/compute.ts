@@ -8,6 +8,9 @@ import { Availability } from '@/features/availability/server/models/Availability
 import { freeWindows } from '@/features/availability/slots'
 import { startTimesInWindows } from '../openings'
 
+/** The furthest ahead openings are worked out (the Month look reaches the end of next month). */
+export const MAX_OPENING_DAYS = 62
+
 export interface OpenTime {
     /** yyyy-mm-dd (business timezone) */
     date: string
@@ -27,7 +30,7 @@ export async function computeOpenings(
     days: number,
     perDay = 4,
 ): Promise<{ times: OpenTime[]; timezone: string } | null> {
-    const span = Math.min(Math.max(1, Math.round(days)), 14)
+    const span = Math.min(Math.max(1, Math.round(days)), MAX_OPENING_DAYS)
     const { data: service } = await supabase
         .from('services').select('id, length, availability').eq('id', serviceId).eq('business', businessId).maybeSingle()
     if (!service) return null

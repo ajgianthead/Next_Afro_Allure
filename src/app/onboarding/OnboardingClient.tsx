@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { completeOnboarding } from './actions'
+import { AfroAllureLogo } from '@/components/AfroAllureLogo'
 
 const RED   = '#FC6161'
 const WARM  = '#FAF7F2'
@@ -97,12 +98,7 @@ export default function OnboardingClient({ businessId, businessName }: Props) {
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             padding: '48px 24px',
         }}>
-            <div style={{
-                fontFamily: SERIF, fontSize: 20, color: INK, letterSpacing: '-.02em',
-                marginBottom: 56, fontWeight: 400,
-            }}>
-                AfroAllure
-            </div>
+            <div style={{ marginBottom: 56 }}><AfroAllureLogo width={160} priority /></div>
 
             <div style={{ width: '100%', maxWidth: 480 }}>
                 <StepIndicator current={step} total={3} />
