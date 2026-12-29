@@ -32,6 +32,8 @@ export type BookingData = {
     waitlist_enabled?: boolean;
     /** Clients can opt in to appointment texts. */
     sms_enabled?: boolean;
+    /** The business's plan (Growth extras on the booking page). */
+    plan_type?: string;
     availabilities: AvailabilityType[];
     booking_policy: BusinessPolicyType
     /** Busy times only (start/end) — never full appointment records. */
@@ -73,6 +75,7 @@ export function BookingWrapper({ children, businessData, availabilities, appoint
         business_timezone: businessData.timezone,
         waitlist_enabled: !!waitlistEnabled,
         sms_enabled: !!smsEnabled,
+        plan_type: businessData.planType,
         availabilities: availabilities,
         appointments: appointments,
         services: services,

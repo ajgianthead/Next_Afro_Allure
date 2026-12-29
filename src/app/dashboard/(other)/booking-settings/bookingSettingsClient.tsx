@@ -15,6 +15,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import { useRouter } from 'next/navigation'
 import { dollars, GROWTH_MONTHLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans'
+import { BookingWindowSettings } from '@/features/automatedBooking/components/BookingWindowSettings'
+import { bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
+import { DateTime } from 'luxon'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const BRAND = {
@@ -46,6 +49,8 @@ export interface BookingSettings {
     readBeforeBooking: string;
     refundPolicy: string;
     bookAheadValue: string
+    /** When clients can book (bookingWindow.ts). */
+    bookingWindow?: BookingWindow
 }
 
 interface PageProps {
@@ -90,7 +95,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         importantInfo: policyData.important_info!,
         readBeforeBooking: policyData.read_before_booking!,
         refundPolicy: "",
-        bookAheadValue: policyData.book_ahead_value
+        bookAheadValue: policyData.book_ahead_value,
+        bookingWindow: parseBookingWindow((policyData as any).booking_window),
     })
 
     enum PaymentValue {
@@ -459,9 +465,17 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             <Section label="Booking Site">
                 <div className="space-y-6">
                     <div>
-                        <FieldLabel>Booking ahead</FieldLabel>
-                        <FieldCaption>How far out clients can book from today</FieldCaption>
-                        <CssVarsProvider>
+                        <FieldLabel>When clients can book</FieldLabel>
+                        <FieldCaption>Keep a rolling window, or open your calendar a month at a time</FieldCaption>
+                        <div className="mt-2">
+                            <BookingWindowSettings
+                                value={bookingPolicy.bookingWindow ?? { mode: 'rolling' }}
+                                onChange={bookingWindow => setBookingPolicy({ ...bookingPolicy, bookingWindow })}
+                                bookAhead={`${bookingAdvanceValue} ${unitOfTime}`}
+                                timezone={(businessUser as any)?.account_settings?.timezone || 'America/New_York'}
+                                rollingField={
+                    <div>
+                                                <CssVarsProvider>
                             <FormControl error={bookingAdvanceError} className="mt-2">
                                 <JoyInput
                                     value={bookingAdvanceValue}
@@ -503,6 +517,10 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                             </FormControl>
                         </CssVarsProvider>
                     </div>
+                                }
+                            />
+                        </div>
+                    </div>
 
                     <div>
                         <FieldLabel>Read before booking</FieldLabel>
@@ -527,7 +545,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
 
             {/* Save */}
             <button
-                disabled={isLoading || bookingAdvanceError}
+                disabled={isLoading || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
                 onClick={async () => {
                     setIsLoading(true)
                     const clone = { ...bookingPolicy, bookAheadValue: `${bookingAdvanceValue} ${unitOfTime}` }
