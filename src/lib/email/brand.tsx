@@ -10,7 +10,7 @@
 import * as React from 'react'
 import { render } from '@react-email/render'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { EmailBrandProvider, type EmailBrand } from '../../../emails/components/brand'
+import { BrandFooter, BrandHeader, type EmailBrand } from '../../../emails/components/brand'
 import { DEFAULT_BOOKING_THEME, type BookingTheme } from '../../features/automatedBooking/types/theme'
 
 export type { EmailBrand }
@@ -98,10 +98,48 @@ function fontLink(b: EmailBrand): string {
  * `html`/`text`. With no brand, AfroAllure's look.
  */
 export async function brandedEmail(element: React.ReactElement, brand: EmailBrand | null): Promise<{ html: string; text: string }> {
-    const tree = <EmailBrandProvider value={brand}>{element}</EmailBrandProvider>
-    const [html, text] = await Promise.all([render(tree), render(tree, { plainText: true })])
+    const [html, text] = await Promise.all([render(element), render(element, { plainText: true })])
     if (!brand) return { html, text }
-    return { html: recolor(html, brand).replace('</head>', `${fontLink(brand)}</head>`), text }
+    const [header, footer] = await Promise.all([render(<BrandHeader brand={brand} />), render(<BrandFooter brand={brand} />)])
+    let out = swapTable(html, 'aa-email-header', tableById(header, 'aa-brand-header'))
+    out = swapTable(out, 'aa-email-footer', tableById(footer, 'aa-brand-footer'))
+    // React preloads AfroAllure's logo in the <head>; the business's email doesn't show it.
+    out = out.replace(/<link rel="preload" as="image" href="[^"]*logo_transparent_background\.png"\/>/g, '')
+    return { html: recolor(out, brand).replace('</head>', `${fontLink(brand)}</head>`), text: brandText(text, brand) }
+}
+
+/** The plain-text version: AfroAllure's footer lines become the business's. */
+function brandText(text: string, b: EmailBrand): string {
+    return text
+        .replace(/AfroAllure · Built for Black beauty/g, b.name)
+        .replace(/© \d{4} AfroAllure, LLC · Gainesville, FL 32608/g, 'Booking by AfroAllure')
+}
+
+/** Where the <table> carrying `id` starts and ends (tables nest, so tags are counted). Exported for tests. */
+export function tableRange(html: string, id: string): [number, number] | null {
+    const at = html.indexOf(`id="${id}"`)
+    if (at < 0) return null
+    const start = html.lastIndexOf('<table', at)
+    if (start < 0) return null
+    const tag = /<table[\s>]|<\/table>/g
+    tag.lastIndex = start
+    let depth = 0
+    for (let m = tag.exec(html); m; m = tag.exec(html)) {
+        depth += m[0] === '</table>' ? -1 : 1
+        if (depth === 0) return [start, m.index + '</table>'.length]
+    }
+    return null
+}
+
+const tableById = (html: string, id: string): string | null => {
+    const r = tableRange(html, id)
+    return r ? html.slice(r[0], r[1]) : null
+}
+
+function swapTable(html: string, id: string, replacement: string | null): string {
+    const r = tableRange(html, id)
+    if (!r || !replacement) return html
+    return html.slice(0, r[0]) + replacement + html.slice(r[1])
 }
 
 /** Loads the brand and renders: the usual call at a send site. */

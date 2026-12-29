@@ -16,7 +16,7 @@ type Result<T = {}> = ({ ok: true } & T) | { ok: false; error: string }
 export async function getOpenings(serviceId: string, days: number): Promise<Result<{ days: OpeningDay[]; timezone: string }>> {
     let businessId: string
     try { businessId = await requireOwnBusinessId() } catch { return { ok: false, error: 'Please sign in again.' } }
-    const span = Math.min(Math.max(1, Math.round(days)), 14)
+    const span = Math.min(Math.max(1, Math.round(days)), 62)
 
     try {
         const r = await computeOpenings(createAdminClient(), businessId, serviceId, span)
