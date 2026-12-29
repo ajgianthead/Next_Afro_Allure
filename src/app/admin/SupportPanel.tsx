@@ -6,9 +6,9 @@ import { replyToTicket, updateTicketPriority, updateTicketStatus } from './actio
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const RED = '#FC6161'
-const GOLD = '#C9974A'
-const CREAM = '#FAF7F2'
-const MUTED = '#9A9088'
+const GOLD = '#A8803F'
+const CREAM = '#1A1818'
+const MUTED = '#6F6863'
 
 export type SupportTicket = {
     id: string
@@ -29,8 +29,8 @@ const PRIORITY_FILTERS = ['All', 'Urgent', 'High', 'Normal', 'Low']
 const STATUS_KEY: Record<string, string> = { Open: 'open', 'In Progress': 'in_progress', Resolved: 'resolved', Closed: 'closed' }
 const PRIORITY_KEY: Record<string, string> = { Urgent: 'urgent', High: 'high', Normal: 'normal', Low: 'low' }
 
-const PRIORITY_COLOR: Record<string, string> = { urgent: RED, high: '#E8863C', normal: '#5B9BD5', low: MUTED }
-const STATUS_COLOR: Record<string, string> = { open: '#5B9BD5', in_progress: GOLD, resolved: '#4ADE80', closed: MUTED }
+const PRIORITY_COLOR: Record<string, string> = { urgent: RED, high: '#C2621F', normal: '#2F6FB2', low: MUTED }
+const STATUS_COLOR: Record<string, string> = { open: '#2F6FB2', in_progress: GOLD, resolved: '#16A34A', closed: MUTED }
 
 export default function SupportPanel({ supportTickets }: { supportTickets: SupportTicket[] }) {
     const router = useRouter()
@@ -79,7 +79,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                         key={s}
                         onClick={() => setStatusFilter(s)}
                         className="text-xs px-3 py-1.5 rounded-full"
-                        style={statusFilter === s ? { backgroundColor: RED, color: '#fff' } : { backgroundColor: '#1A1714', color: MUTED, border: '1px solid #2C2822' }}
+                        style={statusFilter === s ? { backgroundColor: RED, color: '#fff' } : { backgroundColor: '#F7F4EF', color: MUTED, border: '1px solid #E8E2D6' }}
                     >
                         {s}
                     </button>
@@ -91,17 +91,17 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                         key={p}
                         onClick={() => setPriorityFilter(p)}
                         className="text-xs px-3 py-1.5 rounded-full"
-                        style={priorityFilter === p ? { backgroundColor: GOLD, color: '#1A1714' } : { backgroundColor: '#1A1714', color: MUTED, border: '1px solid #2C2822' }}
+                        style={priorityFilter === p ? { backgroundColor: GOLD, color: '#F7F4EF' } : { backgroundColor: '#F7F4EF', color: MUTED, border: '1px solid #E8E2D6' }}
                     >
                         {p}
                     </button>
                 ))}
             </div>
 
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2C2822' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E8E2D6' }}>
                 <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
                     <thead>
-                        <tr style={{ backgroundColor: '#1A1714' }}>
+                        <tr style={{ backgroundColor: '#F7F4EF' }}>
                             {['Business', 'Subject', 'Priority', 'Date', 'Status'].map(h => (
                                 <th key={h} className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wider" style={{ color: MUTED }}>{h}</th>
                             ))}
@@ -112,7 +112,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                             const isOpen = expanded === t.id
                             return (
                                 <Fragment key={t.id}>
-                                    <tr onClick={() => setExpanded(isOpen ? null : t.id)} className="cursor-pointer hover:brightness-110" style={{ borderTop: '1px solid #2C2822' }}>
+                                    <tr onClick={() => setExpanded(isOpen ? null : t.id)} className="cursor-pointer hover:brightness-110" style={{ borderTop: '1px solid #E8E2D6' }}>
                                         <td className="px-3 py-2.5" style={{ color: CREAM }}>{t.business_name ?? 'Unknown'}</td>
                                         <td className="px-3 py-2.5" style={{ color: CREAM }}>{t.subject}</td>
                                         <td className="px-3 py-2.5">
@@ -128,7 +128,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                                         </td>
                                     </tr>
                                     {isOpen && (
-                                        <tr style={{ backgroundColor: '#15130F' }}>
+                                        <tr style={{ backgroundColor: '#FFFFFF' }}>
                                             <td colSpan={5} className="px-4 py-4">
                                                 <div className="flex flex-col gap-3 text-sm">
                                                     <p style={{ fontFamily: SERIF, color: CREAM, fontSize: 18 }}>{t.subject}</p>
@@ -136,7 +136,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                                                     <p style={{ color: CREAM, whiteSpace: 'pre-wrap' }}>{t.message}</p>
 
                                                     {t.founder_reply && (
-                                                        <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822' }}>
+                                                        <div className="rounded-lg px-3 py-2" style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6' }}>
                                                             <p className="text-xs uppercase tracking-wide mb-1" style={{ color: MUTED }}>Previous reply</p>
                                                             <p style={{ color: CREAM, whiteSpace: 'pre-wrap' }}>{t.founder_reply}</p>
                                                         </div>
@@ -149,7 +149,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                                                             onChange={e => handlePriorityChange(t.id, e.target.value)}
                                                             disabled={busy === t.id}
                                                             className="rounded-lg px-3 py-2 text-sm outline-none"
-                                                            style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822', color: CREAM }}
+                                                            style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6', color: CREAM }}
                                                         >
                                                             <option value="low">Low</option>
                                                             <option value="normal">Normal</option>
@@ -165,7 +165,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                                                         rows={4}
                                                         placeholder="Write a reply — this emails the business directly."
                                                         className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
-                                                        style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822', color: CREAM }}
+                                                        style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6', color: CREAM }}
                                                     />
                                                     <div className="flex items-center gap-2">
                                                         <button
@@ -182,7 +182,7 @@ export default function SupportPanel({ supportTickets }: { supportTickets: Suppo
                                                             onChange={e => handleStatusChange(t.id, e.target.value)}
                                                             disabled={busy === t.id}
                                                             className="rounded-lg px-3 py-2 text-sm outline-none ml-auto"
-                                                            style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822', color: CREAM }}
+                                                            style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6', color: CREAM }}
                                                         >
                                                             <option value="open">Open</option>
                                                             <option value="in_progress">In Progress</option>

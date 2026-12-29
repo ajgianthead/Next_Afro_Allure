@@ -33,7 +33,7 @@ export async function getAllBusinesses() {
     const supabase = createAdminClient()
     const { data } = await supabase
         .from('business_users')
-        .select('business_id, business_name, email, created_at, subscription_plan, subscription_status, marketing_opt_in, last_checkin_sent_at, total_booking_volume, is_onboarded')
+        .select('business_id, business_name, email, created_at, subscription_plan, subscription_status, marketing_opt_in, last_checkin_sent_at, total_booking_volume, is_onboarded, user_id')
         .order('created_at', { ascending: false })
     return (data ?? []).map(b => ({
         ...b,

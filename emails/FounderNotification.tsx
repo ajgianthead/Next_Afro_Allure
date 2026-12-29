@@ -1,4 +1,5 @@
-import { Html, Head, Body, Container, Heading, Text, Hr, Link } from '@react-email/components'
+import { EMAIL_LOGO_URL } from './components/EmailHeader'
+import { Img, Html, Head, Body, Container, Heading, Text, Hr, Link } from '@react-email/components'
 
 import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
@@ -30,9 +31,9 @@ export default function FounderNotification({ eventType, businessName, email, pl
             <Head />
             <Body style={{ backgroundColor: '#0F0E0E', fontFamily: 'Inter, sans-serif' }}>
                 <Container style={{ maxWidth: '520px', margin: '0 auto', padding: '32px 24px' }}>
-                    <Heading style={{ color: '#FC6161', fontSize: '13px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 8px' }}>
-                        AfroAllure
-                    </Heading>
+                    <div style={{ backgroundColor: '#FFFFFF', borderRadius: 10, padding: '10px 14px', display: 'inline-block', margin: '0 0 16px' }}>
+                        <Img src={EMAIL_LOGO_URL} alt="AfroAllure" width="120" height="38" />
+                    </div>
                     <Heading style={{ color: '#FAF7F2', fontSize: '24px', fontWeight: 700, margin: '0 0 24px' }}>
                         {EVENT_LABELS[eventType]}
                     </Heading>

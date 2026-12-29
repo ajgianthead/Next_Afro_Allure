@@ -9,6 +9,7 @@ import { createBusinessUser } from '../actions'
 import { FeeDisclosure } from '@/components/FeeDisclosure'
 import { ResendConfirmationButton } from '../ResendConfirmationButton'
 import { AgreementCheckbox } from '../AgreementCheckbox'
+import { AfroAllureLogo } from '@/components/AfroAllureLogo'
 
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
@@ -74,9 +75,7 @@ export default function Register() {
             <div className="w-full max-w-md">
                 {/* Logo */}
                 <div className="text-center mb-8">
-                    <p style={{ fontFamily: SERIF, fontSize: 26, color: '#0F0E0E', letterSpacing: '-0.01em' }}>
-                        AfroAllure
-                    </p>
+                    <a href="/" className="inline-block" aria-label="AfroAllure home"><AfroAllureLogo width={170} className="mx-auto" priority /></a>
                     <p className="mt-1 text-sm" style={{ color: '#6F6863' }}>
                         Register your business
                     </p>

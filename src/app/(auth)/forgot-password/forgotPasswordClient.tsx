@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Loader2, AlertCircle, Mail } from 'lucide-react'
 import { requestPasswordReset } from '../actions'
+import { AfroAllureLogo } from '@/components/AfroAllureLogo'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
@@ -38,9 +39,7 @@ export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean 
         >
             <div className="w-full max-w-md">
                 <div className="text-center mb-8">
-                    <p style={{ fontFamily: SERIF, fontSize: 26, color: '#0F0E0E', letterSpacing: '-0.01em' }}>
-                        AfroAllure
-                    </p>
+                    <a href="/" className="inline-block" aria-label="AfroAllure home"><AfroAllureLogo width={170} className="mx-auto" priority /></a>
                 </div>
 
                 <div

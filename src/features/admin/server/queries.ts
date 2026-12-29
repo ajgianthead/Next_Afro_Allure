@@ -21,6 +21,8 @@ export interface AdminBusinessRow {
     published_site: boolean | null
     claim_expires_at: string | null
     claim_expired_at: string | null
+    /** From the login (auth.users); null = never signed in. */
+    last_sign_in_at: string | null
 }
 
 const ROW_FIELDS = 'business_id, business_name, email, url_name, created_at, plan_type, subscription_status, complimentary_until, account_source, invited_at, claimed_at, completed_stripe_onboarding, published_site, claim_expires_at, claim_expired_at'
@@ -28,9 +30,23 @@ const ROW_FIELDS = 'business_id, business_name, email, url_name, created_at, pla
 export async function listBusinesses(): Promise<AdminBusinessRow[]> {
     const { data } = await createAdminClient()
         .from('business_users')
-        .select(ROW_FIELDS)
+        .select(`${ROW_FIELDS}, user_id`)
         .order('created_at', { ascending: false })
-    return (data ?? []) as any
+    const signIns = await lastSignIns()
+    return ((data ?? []) as any[]).map(({ user_id, ...b }) => ({ ...b, last_sign_in_at: signIns.get(user_id) ?? null }))
+}
+
+/** Every login's last sign-in, by user id (auth.users, read a page at a time). */
+export async function lastSignIns(): Promise<Map<string, string>> {
+    const out = new Map<string, string>()
+    const db = createAdminClient()
+    for (let page = 1; page <= 50; page++) {
+        const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 })
+        if (error) { console.error('admin: listing sign-ins failed:', error.message); break }
+        for (const u of data.users) if (u.last_sign_in_at) out.set(u.id, u.last_sign_in_at)
+        if (data.users.length < 1000) break
+    }
+    return out
 }
 
 export interface CreatorRow extends AdminBusinessRow {

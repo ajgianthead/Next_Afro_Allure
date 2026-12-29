@@ -6,9 +6,9 @@ import { updateFeedbackStatus } from './actions'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const RED = '#FC6161'
-const GOLD = '#C9974A'
-const CREAM = '#FAF7F2'
-const MUTED = '#9A9088'
+const GOLD = '#A8803F'
+const CREAM = '#1A1818'
+const MUTED = '#6F6863'
 
 export type Feedback = {
     id: string
@@ -31,16 +31,16 @@ const TYPE_KEY: Record<string, string> = { Bug: 'bug', 'Feature Request': 'featu
 
 const TYPE_COLOR: Record<string, string> = {
     bug: '#FC6161',
-    feature_request: '#5B9BD5',
-    general: '#9A9088',
-    complaint: '#E8863C',
-    praise: '#4ADE80',
+    feature_request: '#2F6FB2',
+    general: '#6F6863',
+    complaint: '#C2621F',
+    praise: '#16A34A',
 }
 
 const STATUS_COLOR: Record<string, string> = {
-    new: '#5B9BD5',
+    new: '#2F6FB2',
     in_review: GOLD,
-    resolved: '#4ADE80',
+    resolved: '#16A34A',
     dismissed: MUTED,
 }
 
@@ -78,7 +78,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                         key={s}
                         onClick={() => setStatusFilter(s)}
                         className="text-xs px-3 py-1.5 rounded-full"
-                        style={statusFilter === s ? { backgroundColor: RED, color: '#fff' } : { backgroundColor: '#1A1714', color: MUTED, border: '1px solid #2C2822' }}
+                        style={statusFilter === s ? { backgroundColor: RED, color: '#fff' } : { backgroundColor: '#F7F4EF', color: MUTED, border: '1px solid #E8E2D6' }}
                     >
                         {s}
                     </button>
@@ -90,17 +90,17 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                         key={t}
                         onClick={() => setTypeFilter(t)}
                         className="text-xs px-3 py-1.5 rounded-full"
-                        style={typeFilter === t ? { backgroundColor: GOLD, color: '#1A1714' } : { backgroundColor: '#1A1714', color: MUTED, border: '1px solid #2C2822' }}
+                        style={typeFilter === t ? { backgroundColor: GOLD, color: '#F7F4EF' } : { backgroundColor: '#F7F4EF', color: MUTED, border: '1px solid #E8E2D6' }}
                     >
                         {t}
                     </button>
                 ))}
             </div>
 
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #2C2822' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #E8E2D6' }}>
                 <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
                     <thead>
-                        <tr style={{ backgroundColor: '#1A1714' }}>
+                        <tr style={{ backgroundColor: '#F7F4EF' }}>
                             {['Business', 'Type', 'Message', 'Date', 'Status'].map(h => (
                                 <th key={h} className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wider" style={{ color: MUTED }}>{h}</th>
                             ))}
@@ -111,7 +111,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                             const isOpen = expanded === f.id
                             return (
                                 <Fragment key={f.id}>
-                                    <tr onClick={() => setExpanded(isOpen ? null : f.id)} className="cursor-pointer hover:brightness-110" style={{ borderTop: '1px solid #2C2822' }}>
+                                    <tr onClick={() => setExpanded(isOpen ? null : f.id)} className="cursor-pointer hover:brightness-110" style={{ borderTop: '1px solid #E8E2D6' }}>
                                         <td className="px-3 py-2.5" style={{ color: CREAM }}>{f.business_name ?? 'Unknown'}</td>
                                         <td className="px-3 py-2.5">
                                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: `${TYPE_COLOR[f.type]}22`, color: TYPE_COLOR[f.type] }}>
@@ -127,7 +127,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                                         </td>
                                     </tr>
                                     {isOpen && (
-                                        <tr style={{ backgroundColor: '#15130F' }}>
+                                        <tr style={{ backgroundColor: '#FFFFFF' }}>
                                             <td colSpan={5} className="px-4 py-4">
                                                 <div className="flex flex-col gap-3 text-sm">
                                                     <p style={{ fontFamily: SERIF, color: CREAM, fontSize: 18 }}>{f.business_name}</p>
@@ -140,7 +140,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                                                         onChange={e => setNotesDraft(prev => ({ ...prev, [f.id]: e.target.value }))}
                                                         rows={3}
                                                         className="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
-                                                        style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822', color: CREAM }}
+                                                        style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6', color: CREAM }}
                                                     />
 
                                                     <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                                                             defaultValue={f.status}
                                                             onChange={e => setStatusDraft(prev => ({ ...prev, [f.id]: e.target.value }))}
                                                             className="rounded-lg px-3 py-2 text-sm outline-none"
-                                                            style={{ backgroundColor: '#1A1714', border: '1px solid #2C2822', color: CREAM }}
+                                                            style={{ backgroundColor: '#F7F4EF', border: '1px solid #E8E2D6', color: CREAM }}
                                                         >
                                                             <option value="new">New</option>
                                                             <option value="in_review">In Review</option>
@@ -159,7 +159,7 @@ export default function FeedbackPanel({ feedback }: { feedback: Feedback[] }) {
                                                             onClick={() => handleSave(f.id)}
                                                             disabled={saving === f.id}
                                                             className="text-xs px-3 py-2 rounded-lg disabled:opacity-50"
-                                                            style={{ backgroundColor: '#2C2822', color: CREAM }}
+                                                            style={{ backgroundColor: '#E8E2D6', color: CREAM }}
                                                         >
                                                             {saving === f.id ? 'Saving…' : 'Save'}
                                                         </button>

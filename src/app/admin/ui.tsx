@@ -3,16 +3,16 @@ import Link from 'next/link'
 
 export const ADMIN = {
     serif: 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)',
-    bg: '#0F0E0E',
-    card: '#15130F',
-    field: '#1A1714',
-    border: '#2C2822',
-    cream: '#FAF7F2',
-    muted: '#9A9088',
+    bg: '#FAF7F2',
+    card: '#FFFFFF',
+    field: '#F7F4EF',
+    border: '#E8E2D6',
+    cream: '#1A1818',
+    muted: '#6F6863',
     red: '#FC6161',
-    gold: '#C9974A',
-    green: '#4ADE80',
-    blue: '#5B9BD5',
+    gold: '#A8803F',
+    green: '#16A34A',
+    blue: '#2F6FB2',
 } as const
 
 export function PageTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {

@@ -1,4 +1,5 @@
-import { Html, Head, Body, Container, Heading, Text, Hr } from '@react-email/components'
+import { Html, Head, Body, Container, Text, Hr, Img } from '@react-email/components'
+import { EMAIL_LOGO_URL } from './components/EmailHeader'
 
 export default function AtRiskCheckin({ businessName, ownerName }: { businessName: string, ownerName: string }) {
     return (
@@ -6,7 +7,7 @@ export default function AtRiskCheckin({ businessName, ownerName }: { businessNam
             <Head />
             <Body style={{ backgroundColor: '#ffffff', fontFamily: 'Inter, sans-serif' }}>
                 <Container style={{ maxWidth: '520px', margin: '0 auto', padding: '32px 24px' }}>
-                    <Heading style={{ color: '#FC6161', fontSize: '13px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 24px' }}>AfroAllure</Heading>
+                    <Img src={EMAIL_LOGO_URL} alt="AfroAllure" width="140" height="44" style={{ margin: '0 0 24px' }} />
                     <Text style={{ fontSize: '16px', color: '#1A1714', lineHeight: '1.7', margin: '0 0 16px' }}>
                         Hey {ownerName || businessName},
                     </Text>
