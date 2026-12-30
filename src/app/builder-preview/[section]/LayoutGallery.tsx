@@ -3,6 +3,7 @@
 import { SectionRender, newSectionProps, DEFAULT_THEME } from '@/features/builder/config'
 import { BuilderRoot } from '@/features/builder/render/BuilderRoot'
 import { SAMPLE_METADATA, SAMPLE_PHOTOS } from '@/features/builder/sample'
+import type { SiteInfo } from '@/features/siteBuilder/siteData'
 import { SECTIONS } from '@/features/builder/sections'
 import { WIREFRAME_SECTIONS } from '@/features/builder/wireframes'
 import type { TemplateId } from '@/features/siteBuilder/themes'
@@ -88,7 +89,7 @@ function sampleContent(type: string, base: Record<string, unknown>): Record<stri
     }
 }
 
-export function LayoutGallery({ section, template, scheme, only }: { section: string; template?: string; scheme?: string; only?: number }) {
+export function LayoutGallery({ section, template, scheme, only, info }: { section: string; template?: string; scheme?: string; only?: number; info?: SiteInfo | null }) {
     const def = SECTIONS.find(s => s.type.toLowerCase() === section.toLowerCase() || s.wireframeId === section)
     if (!def) return <p style={{ padding: 24 }}>No section “{section}”. Try: {SECTIONS.map(s => s.wireframeId).join(', ')}</p>
     const names = WIREFRAME_SECTIONS.find(w => w.id === def.wireframeId)?.layouts ?? []
@@ -97,7 +98,7 @@ export function LayoutGallery({ section, template, scheme, only }: { section: st
     const layouts = Array.from({ length: def.layouts.length }, (_, i) => i + 1).filter(n => !only || n === only)
 
     return (
-        <BuilderRoot themeProps={theme} metadata={SAMPLE_METADATA} editing={false}>
+        <BuilderRoot themeProps={theme} metadata={info ? { ...SAMPLE_METADATA, info } : SAMPLE_METADATA} editing={false}>
             {layouts.map(n => (
                 <div key={n} data-layout={n}>
                     <div style={{ padding: '10px 20px', font: '600 13px system-ui', background: '#1a1818', color: '#fff', position: 'relative', zIndex: 5 }}>

@@ -26,7 +26,9 @@ export const SAMPLE_INFO: SiteInfo = {
         { days: 'Sat', hours: '8 AM – 4 PM' },
         { days: 'Sun – Mon', hours: 'Closed' },
     ],
-    policies: { cancelDays: 2, rescheduleDays: 1, readBeforeBooking: 'Please arrive with hair washed and detangled. Bring a scarf for after. No extra guests, please.', deposit: '$25 deposit to book', lateFee: '$15 if you’re more than 15 minutes late', noShowFee: '$40 if you miss your appointment' },
+    policies: { cancelDays: 2, rescheduleDays: 1, readBeforeBooking: 'Please arrive with hair washed and detangled. Bring a scarf for after. No extra guests, please.', deposit: '$25 deposit to book', lateFee: '$15 if you’re more than 15 minutes late', noShowFee: '$40 if you miss your appointment',
+        cancellation: { text: 'Cancel at least 2 days before your appointment to get your deposit back. With less notice, your deposit is kept. If we cancel, you get everything back.', short: 'Free cancellation 2 days ahead' },
+        reschedule: { text: 'Reschedule up to 2 times, at least 2 days before. Your deposit moves with you.', short: 'Reschedule 2 days ahead' } },
     reviews: [
         { name: 'Bri', rating: 5, text: 'My knotless braids lasted eight weeks and looked fresh the whole time. Kay is so gentle!' },
         { name: 'Tasha', rating: 5, text: 'Best silk press I have ever had. My hair was bouncy for two weeks.' },

@@ -160,6 +160,10 @@ export interface SiteInfo {
         cancellation?: { text: string; short: string } | null
         reschedule?: { text: string; short: string } | null
         refundLines?: string[] | null
+        /** "50% of the service price…" when the policy charges late cancellations. */
+        lateCancel?: { text: string; amount: string } | null
+        /** The business's own words from its refund policy. */
+        refundNotes?: string | null
     }
     reviews: SiteReview[]
     rating: { average: number; count: number } | null
