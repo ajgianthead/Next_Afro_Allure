@@ -1,4 +1,5 @@
 import { createClient } from "@/app/utils/supabase/server"
+import { settleCancellation, type CancellationRecord } from '@/features/refunds/server/cancellation'
 import { Resend } from "resend"
 import { DateTime } from "luxon"
 import { Appointment } from "./models/Appointment"
@@ -437,7 +438,20 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
     }
 }
 
-export const cancelAppointment = async (appointmentId: string): Promise<{ id: string; status: string }> => {
+export interface BusinessCancelOptions {
+    /**
+     * 'full' (default): refund everything paid online. 'keep': keep it — needs
+     * a reason, recorded and shown to the client. 'handled': the refund panel
+     * already refunded, so cancelling moves no money.
+     */
+    refund?: 'full' | 'keep' | 'handled'
+    keepReason?: string | null
+}
+
+export const cancelAppointment = async (appointmentId: string, opts: BusinessCancelOptions = {}): Promise<{ id: string; status: string; cancellation: CancellationRecord | null }> => {
+    const refund = opts.refund ?? 'full'
+    const keepReason = opts.keepReason?.trim() ?? ''
+    if (refund === 'keep' && keepReason.length < 3) throw new Error('Add a reason for keeping the payment.')
     const supabase = await createClient()
     // business_users.business_id is its own uuid, not the auth user id, so the
     // old `appointment.businessId !== user.id` check rejected every cancel.
@@ -454,6 +468,7 @@ export const cancelAppointment = async (appointmentId: string): Promise<{ id: st
     const appointment = await Appointment.fetchById(supabase, appointmentId)
     if (Array.isArray(appointment)) throw new Error('Appointment not found')
     if (appointment.businessId !== ownBusiness.business_id) throw new Error('Unauthorized')
+    if (appointment.status === 'CANCELLED') throw new Error('This appointment is already cancelled.')
 
     const cancelled = await appointment.cancel(supabase)
     if (Array.isArray(cancelled)) throw new Error('Failed to cancel appointment')
@@ -469,5 +484,12 @@ export const cancelAppointment = async (appointmentId: string): Promise<{ id: st
     // Tell waitlisted clients the time is free (after the response is sent).
     after(() => notifyWaitlistOfOpening(cancelled.id))
 
-    return { id: cancelled.id, status: cancelled.status }
+    // The business cancelled: the client gets everything back unless the business keeps it (with a reason).
+    const cancellation = await settleCancellation(cancelled.id, {
+        by: 'business',
+        keepReason: refund === 'keep' ? keepReason : null,
+        handled: refund === 'handled',
+    }).catch(err => { console.error('cancelAppointment: settling failed:', err?.message); return null })
+
+    return { id: cancelled.id, status: cancelled.status, cancellation }
 }

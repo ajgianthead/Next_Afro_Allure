@@ -87,6 +87,9 @@ async function buildEmailProps(data: AppointmentEmailData) {
         // e.g. "Knotless braids — Small · Waist", plus the client's prep checklist.
         serviceName: details.serviceName,
         prep: details.prep,
+        policy: details.policy,
+        agreements: details.agreements,
+        agreementsAt: details.agreementsAt,
     };
 }
 
@@ -125,12 +128,26 @@ export class AppointmentEmails {
         });
     }
 
-    static async sendRefundIssued(data: AppointmentEmailData & { amountRefunded: number; pending: boolean; cancelled: boolean }): Promise<void> {
-        const props = { ...(await buildEmailProps(data)), amountRefunded: data.amountRefunded, pending: data.pending, cancelled: data.cancelled };
+    static async sendRefundIssued(data: AppointmentEmailData & {
+        amountRefunded: number; pending: boolean; cancelled: boolean
+        /** Refunded as credit toward a new booking instead of cash. */
+        credit?: { code: string; cents: number; expiresAt: string | null } | null
+        /** Late cancellation fee charged to the saved card. */
+        lateFeeCents?: number
+        /** What the policy said, in a sentence. */
+        explanation?: string | null
+    }): Promise<void> {
+        const props = {
+            ...(await buildEmailProps(data)), amountRefunded: data.amountRefunded, pending: data.pending, cancelled: data.cancelled,
+            credit: data.credit ?? null, lateFeeCents: data.lateFeeCents ?? 0, explanation: data.explanation ?? null,
+        };
+        const subject = data.credit ? `Your credit with ${data.businessData.name}`
+            : data.amountRefunded > 0 ? `Refund from ${data.businessData.name}`
+                : `Your cancellation with ${data.businessData.name}`;
         await trySend({
             from: FROM_NOTIFICATION,
             to: data.clientMetadata.email,
-            subject: `Refund from ${data.businessData.name}`,
+            subject,
             ...(await forClient(data.businessData.id, RefundIssuedEmail(props))),
         });
     }

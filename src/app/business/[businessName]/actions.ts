@@ -17,6 +17,7 @@ import { isBookableStart } from "@/features/availability/slots";
 import { AppointmentReminders } from "@/features/shared/appointments/AppointmentReminders";
 import { quoteFromDb } from "@/features/services/server/quote";
 import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing";
+import { consentForBooking } from '@/features/agreements/server/consent'
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
@@ -239,7 +240,9 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
     start?: string;
     end?: string;
     appointmentLength: number;
-}, _zone: string | undefined, styleSelection?: StyleSelection | null, acknowledged?: boolean, referralCode?: string | null, rewardCode?: string | null) => {
+}, _zone: string | undefined, styleSelection?: StyleSelection | null, acknowledged?: boolean, referralCode?: string | null, rewardCode?: string | null,
+    /** Keys of the agreements the client ticked (src/features/agreements). */
+    agreements?: string[]) => {
     // Price, duration, add-ons and the deposit come from the database. The
     // service object and amounts sent by the browser are not trusted.
     let priced: Awaited<ReturnType<typeof quoteFromDb>>
@@ -311,12 +314,25 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         const depositAmountCents = calculateDeposit(policyRow?.deposit, totalPriceCents)
         const rescheduleLimit = policyRow?.reschedule_limit ?? policyRow?.rescheduleLimit ?? 3
 
-        // The client must have paid exactly the deposit owed for this booking.
+        // What the client agreed to, rebuilt from this policy and saved with the booking.
+        const { rows: [biz] } = await client.query(`SELECT stripe_acc_id, business_name, completed_stripe_onboarding FROM business_users WHERE business_id = $1`, [businessId])
+        const consent = await consentForBooking(policyRow, {
+            businessName: biz?.business_name ?? '',
+            totalCents: totalPriceCents,
+            depositCents: depositAmountCents >= 50 ? depositAmountCents : null,
+            stripeReady: !!biz?.completed_stripe_onboarding,
+            accepted: agreements,
+        })
+
+        // The client must have paid exactly the deposit owed for this booking,
+        // with their card saved when the policy has fees to charge it for.
         if (paymentIntentID.length) {
-            const { rows: [biz] } = await client.query(`SELECT stripe_acc_id FROM business_users WHERE business_id = $1`, [businessId])
             const intent = await stripe.paymentIntents.retrieve(paymentIntentID, { stripeAccount: biz?.stripe_acc_id })
             if (intent.amount !== depositAmountCents) {
                 throw new Error('The deposit amount has changed. Please refresh the page and try again.')
+            }
+            if (consent.terms.cardSaved && intent.setup_future_usage !== 'off_session') {
+                throw new Error('Business booking settings have changed. Please refresh and try again.')
             }
         }
         const acknowledgedAt = acknowledged ? DateTime.now().toUTC().toISO() : null
@@ -326,6 +342,7 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         const extra: Record<string, unknown> = {}
         if (quote.selectedOptions) extra.selected_options = JSON.stringify(quote.selectedOptions)
         if (acknowledgedAt) extra.acknowledged_at = acknowledgedAt
+        extra.agreements = JSON.stringify(consent.record)
         const insertAppointment = (fields: Record<string, unknown>) => {
             const all = { ...fields, ...extra }
             const cols = Object.keys(all)

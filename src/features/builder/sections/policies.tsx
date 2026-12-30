@@ -40,8 +40,8 @@ function usePolicies(c: PoliciesContent) {
     const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
     const list: Policy[] = [
         ...(p.deposit ? [{ id: 'deposit', title: 'Deposit', text: `A ${p.deposit.replace(/ to book$/, '')} holds your spot and goes toward your total.`, icon: CreditCard, short: 'Deposit to book', amount: p.deposit.split(' ')[0] }] : []),
-        { id: 'cancel', title: 'Cancellations', text: p.cancelDays > 0 ? `Cancel at least ${days(p.cancelDays)} before your appointment.` : 'Cancel online any time before your appointment.', icon: CalendarX, short: p.cancelDays > 0 ? `Cancel ${days(p.cancelDays)} ahead` : 'Free cancellation' },
-        { id: 'reschedule', title: 'Rescheduling', text: p.rescheduleDays > 0 ? `Reschedule at least ${days(p.rescheduleDays)} before your appointment.` : 'Reschedule online any time before your appointment.', icon: CalendarClock, short: p.rescheduleDays > 0 ? `Reschedule ${days(p.rescheduleDays)} ahead` : 'Easy rescheduling' },
+        { id: 'cancel', title: 'Cancellations', ...(p.cancellation ? { text: p.cancellation.text, icon: CalendarX, short: p.cancellation.short } : { text: p.cancelDays > 0 ? `Cancel at least ${days(p.cancelDays)} before your appointment.` : 'Cancel online any time before your appointment.', icon: CalendarX, short: p.cancelDays > 0 ? `Cancel ${days(p.cancelDays)} ahead` : 'Free cancellation' }) },
+        { id: 'reschedule', title: 'Rescheduling', ...(p.reschedule ? { text: p.reschedule.text, icon: CalendarClock, short: p.reschedule.short } : { text: p.rescheduleDays > 0 ? `Reschedule at least ${days(p.rescheduleDays)} before your appointment.` : 'Reschedule online any time before your appointment.', icon: CalendarClock, short: p.rescheduleDays > 0 ? `Reschedule ${days(p.rescheduleDays)} ahead` : 'Easy rescheduling' }) },
         ...(p.lateFee ? [{ id: 'late', title: 'Running late', text: `There’s a fee of ${p.lateFee}.`, icon: AlarmClock, short: 'Late fee', amount: p.lateFee.split(' ')[0] }] : []),
         ...(p.noShowFee ? [{ id: 'noshow', title: 'No-shows', text: `There’s a fee of ${p.noShowFee}.`, icon: Ban, short: 'No-show fee', amount: p.noShowFee.split(' ')[0] }] : []),
         ...c.extra.filter(x => x.title).map((x, i) => ({ id: `extra-${i}`, title: x.title, text: x.text, icon: ShieldCheck, short: x.title })),
@@ -414,7 +414,7 @@ export const PoliciesSection: SectionDefinition<PoliciesContent> = {
     fields: [
         { kind: 'text', key: 'eyebrow', label: 'Small label', placeholder: 'Good to know', max: 40 },
         { kind: 'text', key: 'heading', label: 'Heading', placeholder: 'Policies', max: 100 },
-        { kind: 'textarea', key: 'intro', label: 'Intro (optional)', rows: 2, max: 300, help: 'Deposits, cancellations and fees come from Booking Settings and stay up to date.' },
+        { kind: 'textarea', key: 'intro', label: 'Intro (optional)', rows: 2, max: 300, help: 'Deposits, refunds, cancellations and fees come from Booking Settings and stay up to date.' },
         { kind: 'textarea', key: 'prep', label: 'Before your appointment', rows: 4, max: 800, help: 'One step per line. Empty uses your Read-before-booking note.' },
         { kind: 'textarea', key: 'dos', label: 'Please do (Do / Don’t)', rows: 3, max: 600, help: 'One per line.' },
         { kind: 'textarea', key: 'donts', label: 'Please don’t (Do / Don’t)', rows: 3, max: 600, help: 'One per line.' },

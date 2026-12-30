@@ -41,6 +41,8 @@ export interface BusinessType {
 export type PublicBusinessType = Pick<BusinessType, 'id' | 'name' | 'email' | 'urlName' | 'stripeAccountId' | 'planType'> & {
     /** The timezone the business's hours are written in. */
     timezone: string
+    /** Stripe is set up, so cards can be saved and charged. */
+    stripeReady?: boolean
 }
 
 interface AccountSettings {
@@ -132,6 +134,7 @@ export class BusinessUser {
             stripeAccountId: this.stripeAccountId,
             planType: this.planType,
             timezone: resolveTimezone((this.accountSettings as any)?.timezone),
+            stripeReady: !!this.completedStripeOnboarding && !!this.stripeAccountId,
         }
     }
 

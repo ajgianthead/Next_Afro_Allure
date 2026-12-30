@@ -16,6 +16,8 @@ import { BusinessPolicyType } from '@/lib/businessPolicy/BusinessPolicy';
 import { ServiceSelection } from './ServiceSelection';
 import { DateTimePicker } from './DateTimePicker';
 import { ClientInfo } from './ClientInfomation';
+import { useBookingTerms } from './BookingAgreements';
+import { policyLines } from '@/features/refunds/policy';
 import { DepositPayment } from './DepositPayment';
 import { useBooking } from '../hooks/useBookingData'
 import { BOOKING_SELECTION_KEY, BOOKING_SESSION_KEY, canResumeBookingSession, clearBookingProgress, quoteForBooking, selectedServiceText } from '../hooks/useBookingQuote'
@@ -198,6 +200,8 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
     const [agreedBusiness, setAgreedBusiness] = useState<boolean>(false)
     const [bookingLimitReached, setBookingLimitReached] = useState<boolean>(bookingLimitReachedInitial ?? false)
     const [submitting, setSubmitting] = useState<boolean>(false)
+    // Agreements ticked (and a card saved when the policy needs one).
+    const terms = useBookingTerms()
     const [error, setError] = useState<string>("")
     const [openErrorDialog, setOpenErrorDialog] = useState<boolean>(false)
     const [rbbOpen, setRbbOpen] = useState(false)
@@ -214,7 +218,7 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
         : ["Service", "Date & Time", "Contact"]
 
     useEffect(() => {
-        setRbbOpen(data.booking_policy?.readBeforeBooking?.length > 0)
+        setRbbOpen(data.booking_policy?.readBeforeBooking?.length > 0 || !!data.booking_policy?.refundPolicy)
     }, [data.booking_policy])
 
     useEffect(() => {
@@ -356,6 +360,8 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
             referral_code: storedReferralCode(businessName) || null,
             reward_code: data.rewardCode || null,
             turnstile_token: await getTurnstileToken(),
+            agreements: data.agreements,
+            setup_intent_id: data.setupIntentId || null,
         })
         if (res && 'blocked' in res) {
             setError(res.blocked)
@@ -498,6 +504,15 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                     {describeLateFee(parseLateFee(data.booking_policy?.late_fee))}
                                 </p>
                             )}
+                            {terms.refundPolicy && (
+                                <div className="mt-3" data-testid="rbb-refund-policy">
+                                    <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'var(--t-muted)' }}>Cancellations &amp; refunds</p>
+                                    <ul className="flex list-disc flex-col gap-1 pl-4 text-sm" style={{ color: 'var(--t-text)' }}>
+                                        {policyLines(terms.refundPolicy, data.booking_policy?.deposit?.enabled ? true : null).map((l, i) => <li key={i}>{l}</li>)}
+                                        {terms.refundPolicy.notes.trim() && <li>{terms.refundPolicy.notes.trim()}</li>}
+                                    </ul>
+                                </div>
+                            )}
                         </div>
                         <div className="p-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--t-border)' }}>
                             <BookingCheckbox
@@ -620,7 +635,7 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                         </button>
                                     ) : !data.booking_policy?.deposit?.enabled ? (
                                         <button
-                                            disabled={!(agreedAfroAllure && agreedBusiness) || submitting}
+                                            disabled={!terms.ready || submitting}
                                             onClick={async () => {
                                                 setSubmitting(true)
                                                 try {

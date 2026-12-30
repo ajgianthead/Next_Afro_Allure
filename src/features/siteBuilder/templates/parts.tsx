@@ -578,8 +578,8 @@ export function VisitSection({ eyebrow = 'Visit', title = 'Hours & policies', cl
 }) {
     const { info, site } = useSite()
     const links = contactLinks(site.content)
-    const { cancelDays, rescheduleDays, readBeforeBooking } = info.policies
-    const policyLines = [
+    const { cancelDays, rescheduleDays, readBeforeBooking, refundLines } = info.policies
+    const policyLines = refundLines?.length ? refundLines : [
         cancelDays > 0 && `Cancel at least ${cancelDays} day${cancelDays === 1 ? '' : 's'} before your appointment.`,
         rescheduleDays > 0 && `Reschedule at least ${rescheduleDays} day${rescheduleDays === 1 ? '' : 's'} before your appointment.`,
     ].filter(Boolean) as string[]

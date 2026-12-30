@@ -58,6 +58,13 @@ export type Database = {
           no_show_fee_charge_id: string | null
           no_show_fee_charged_at: string | null
           no_show_fee_error: string | null
+          agreements: Json | null
+          cancellation: Json | null
+          card_on_file: Json | null
+          late_cancel_fee_status: string | null
+          late_cancel_fee_cents: number | null
+          late_cancel_fee_charge_id: string | null
+          late_cancel_fee_error: string | null
           no_show_fee_status: string | null
           paid_amount: number
           paid_deposit: boolean
@@ -107,6 +114,13 @@ export type Database = {
           no_show_fee_charge_id?: string | null
           no_show_fee_charged_at?: string | null
           no_show_fee_error?: string | null
+          agreements?: Json | null
+          cancellation?: Json | null
+          card_on_file?: Json | null
+          late_cancel_fee_status?: string | null
+          late_cancel_fee_cents?: number | null
+          late_cancel_fee_charge_id?: string | null
+          late_cancel_fee_error?: string | null
           no_show_fee_status?: string | null
           paid_amount?: number
           paid_deposit?: boolean
@@ -156,6 +170,13 @@ export type Database = {
           no_show_fee_charge_id?: string | null
           no_show_fee_charged_at?: string | null
           no_show_fee_error?: string | null
+          agreements?: Json | null
+          cancellation?: Json | null
+          card_on_file?: Json | null
+          late_cancel_fee_status?: string | null
+          late_cancel_fee_cents?: number | null
+          late_cancel_fee_charge_id?: string | null
+          late_cancel_fee_error?: string | null
           no_show_fee_status?: string | null
           paid_amount?: number
           paid_deposit?: boolean
@@ -454,6 +475,9 @@ export type Database = {
           late_fee: Json
           no_show: Json
           no_show_fee: Json
+          agreements: Json | null
+          booking_window: Json | null
+          refund_policy: Json | null
           read_before_booking: string | null
           reschedule_day_limit: number | null
           reschedule_limit: number | null
@@ -470,6 +494,9 @@ export type Database = {
           late_fee: Json
           no_show: Json
           no_show_fee?: Json
+          agreements?: Json | null
+          booking_window?: Json | null
+          refund_policy?: Json | null
           read_before_booking?: string | null
           reschedule_day_limit?: number | null
           reschedule_limit?: number | null
@@ -486,6 +513,9 @@ export type Database = {
           late_fee?: Json
           no_show?: Json
           no_show_fee?: Json
+          agreements?: Json | null
+          booking_window?: Json | null
+          refund_policy?: Json | null
           read_before_booking?: string | null
           reschedule_day_limit?: number | null
           reschedule_limit?: number | null

@@ -26,6 +26,13 @@ type Props = {
 }
 export type BookingData = {
     business_id: string;
+    business_name: string;
+    /** Stripe is set up (cards can be saved for fees). */
+    stripe_ready: boolean;
+    /** Keys of the agreements the client ticked (src/features/agreements). */
+    agreements: string[];
+    /** A card saved without a deposit (Stripe SetupIntent id), when the policy has fees. */
+    setupIntentId: string;
     /** The timezone the business's hours are written in. */
     business_timezone: string;
     /** Clients can join the cancellation waitlist. */
@@ -72,6 +79,10 @@ export type BookingData = {
 export function BookingWrapper({ children, businessData, availabilities, appointments, services, policy, waitlistEnabled, smsEnabled }: Props) {
     let [data, setData] = useState<BookingData>({
         business_id: businessData.id,
+        business_name: businessData.name,
+        stripe_ready: !!businessData.stripeReady,
+        agreements: [],
+        setupIntentId: '',
         business_timezone: businessData.timezone,
         waitlist_enabled: !!waitlistEnabled,
         sms_enabled: !!smsEnabled,

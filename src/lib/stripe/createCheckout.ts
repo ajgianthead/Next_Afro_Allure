@@ -15,6 +15,7 @@ import { calculateDeposit, remainingBalance, type StyleSelection } from "@/featu
 import { canPayBalance } from "@/features/stripe/balance"
 import { balanceIntentAmount, TIP_METADATA_KEY } from "@/features/stripe/tips"
 import { cardOnFileFor, cardOnFileParams, cardOnFileUpdate } from "@/features/noShowFees/server/cardOnFile"
+import { bookingTerms } from "@/features/agreements/agreements"
 
 /**
  * Creates (or reuses) the PaymentIntent for a deposit or end-of-appointment
@@ -77,6 +78,7 @@ export const createCheckout = async (
                 totalCents: quote.totalCents,
                 email: clientEmail,
                 name: `${clientInfo.firstName ?? ''} ${clientInfo.lastName ?? ''}`,
+                saveCard: bookingTerms(activePolicy as any, { businessName: '', totalCents: quote.totalCents, depositCents: price }).cardSaved,
             })
 
             // Reuse this session's PaymentIntent (idempotency). If the client

@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { Database } from "../../lib/database.types";
 import ReminderBusiness from "../../emails/reminder-business";
+import { parseRefundPolicy, policyLines } from "../features/refunds/policy";
 import ReminderClient from "../../emails/reminder-client";
 import PaymentLinkEmail from "../../emails/payment-link";
 import { DateTime } from "luxon";
@@ -34,6 +35,8 @@ export type AppointmentReminderData = {
   timezone?: string;
   /** Client prep checklist (client reminders only). */
   prep?: { instructions: string; checklist: string[] } | null;
+  /** Cancellation & refund policy lines (client reminders only). */
+  policy?: string[] | null;
   clientData: {
     firstName: string;
     lastName: string;
@@ -96,7 +99,7 @@ const sendClientEmail = async (data: AppointmentReminderData) => {
           id: data.businessData.id,
           name: data.businessData.name,
           businessAddress: data.businessData.address
-        }, prep: data.prep
+        }, prep: data.prep, policy: data.policy
       }))),
     });
     if (error) {
@@ -152,10 +155,10 @@ export type PaymentLinkProps = {
 // Reminders are scheduled when an appointment is confirmed, but the business
 // can turn reminders off (or reschedule/cancel) afterwards. Re-check the live
 // state right before sending so a disabled reminder never goes out.
-const shouldSendReminder = async (props: ReminderProps): Promise<{ send: boolean; kind?: 'day' | 'hour'; timezone?: string; serviceName?: string; smsConsent?: boolean; prep?: { instructions: string; checklist: string[] } | null }> => {
+const shouldSendReminder = async (props: ReminderProps): Promise<{ send: boolean; kind?: 'day' | 'hour'; timezone?: string; serviceName?: string; smsConsent?: boolean; prep?: { instructions: string; checklist: string[] } | null; policy?: string[] | null }> => {
   const supabase = adminClient()
   const [{ data: appt }, { data: business }] = await Promise.all([
-    supabase.from('appointments').select('status, start, selected_options, service_data, client_metadata').eq('id', props.appointmentData.id).maybeSingle(),
+    supabase.from('appointments').select('status, start, selected_options, service_data, client_metadata, policy_id, paid_deposit, deposit_price').eq('id', props.appointmentData.id).maybeSingle(),
     supabase.from('business_users').select('account_settings').eq('business_id', props.businessData.id).maybeSingle(),
   ])
   if (!appt || appt.status !== 'CONFIRMED') return { send: false }
@@ -179,7 +182,16 @@ const shouldSendReminder = async (props: ReminderProps): Promise<{ send: boolean
     // "Knotless braids — Small · Waist", and what the client should bring / do.
     serviceName: serviceLabel(props.serviceName, appt.selected_options),
     prep: clientPrepFor(appt.service_data, appt.selected_options),
+    policy: await reminderPolicy(supabase, appt),
   }
+}
+
+/** The refund policy the client agreed to, as short lines (null without one). */
+const reminderPolicy = async (supabase: ReturnType<typeof adminClient>, appt: { policy_id: string | null; paid_deposit: boolean | null; deposit_price: number | null }) => {
+  if (!appt.policy_id) return null
+  const { data } = await supabase.from('business_policies').select('refund_policy').eq('id', appt.policy_id).maybeSingle()
+  const p = parseRefundPolicy(data?.refund_policy)
+  return p ? policyLines(p, appt.paid_deposit ? Number(appt.deposit_price ?? 0) || true : null) : null
 }
 
 // Texts go out alongside the email when the business has the SMS add-on;
@@ -209,7 +221,7 @@ const textReminder = async (props: ReminderProps, kind: 'day' | 'hour', serviceN
 }
 
 const configureReminder = async (props: ReminderProps) => {
-  const { send, kind, timezone, serviceName, prep, smsConsent } = await shouldSendReminder(props)
+  const { send, kind, timezone, serviceName, prep, smsConsent, policy } = await shouldSendReminder(props)
   if (!send) return
 
   await textReminder(props, kind ?? 'hour', serviceName ?? props.serviceName, timezone, !!smsConsent)
@@ -266,6 +278,7 @@ const configureReminder = async (props: ReminderProps) => {
         end: props.appointmentData.end,
         timezone,
         prep,
+        policy,
         clientData: {
           ...props.clientData
         },

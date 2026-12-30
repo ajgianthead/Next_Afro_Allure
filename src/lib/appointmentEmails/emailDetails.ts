@@ -1,5 +1,8 @@
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { clientPrepFor, serviceLabel } from '@/features/services/pricing'
+import { parseRefundPolicy, policyLines } from '@/features/refunds/policy'
+import { parseConsentRecord } from '@/features/agreements/agreements'
+import { DateTime } from 'luxon'
 
 /**
  * Style options and prep for an appointment's emails: the service name is
@@ -11,14 +14,24 @@ export async function getAppointmentEmailDetails(appointmentId: string, fallback
     try {
         const { data } = await createAdminClient()
             .from('appointments')
-            .select('selected_options, service_data')
+            .select('selected_options, service_data, policy_id, agreements, paid_deposit, deposit_price')
             .eq('id', appointmentId)
             .maybeSingle()
+        const { data: policyRow } = data?.policy_id
+            ? await createAdminClient().from('business_policies').select('refund_policy').eq('id', data.policy_id).maybeSingle()
+            : { data: null }
+        const refundPolicy = parseRefundPolicy(policyRow?.refund_policy)
+        const consent = parseConsentRecord(data?.agreements)
         return {
             serviceName: serviceLabel(fallbackServiceName, data?.selected_options),
             prep: clientPrepFor(data?.service_data, data?.selected_options),
+            policy: refundPolicy
+                ? [...policyLines(refundPolicy, data?.paid_deposit ? Number(data?.deposit_price ?? 0) || true : null), ...(refundPolicy.notes.trim() ? [refundPolicy.notes.trim()] : [])]
+                : null,
+            agreements: consent?.items ?? null,
+            agreementsAt: consent ? DateTime.fromISO(consent.accepted_at).toUTC().toFormat("LLL d, yyyy 'at' h:mm a 'UTC'") : null,
         }
     } catch {
-        return { serviceName: fallbackServiceName, prep: null }
+        return { serviceName: fallbackServiceName, prep: null, policy: null, agreements: null, agreementsAt: null }
     }
 }
