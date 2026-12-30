@@ -1,5 +1,6 @@
 'use client'
 
+import { CANCEL_REFUND_DEFAULT, CancelRefundChoice, cancelRefundReady, eventPaidOnlineCents, type CancelRefundValue } from '@/features/refunds/components/CancelRefundChoice'
 import React, { useState } from "react";
 import {
     Popover,
@@ -70,6 +71,7 @@ export default function EventCard({ event }: EventProps) {
 
     const [cancellingAppointment, setCancellingAppointment] = useState(false)
     const [openCancelAlert, setOpenCancelAlert] = useState(false)
+    const [cancelRefund, setCancelRefund] = useState<CancelRefundValue>(CANCEL_REFUND_DEFAULT)
     const [updatingStatus, setUpdatingStatus] = useState(false)
 
     const handleMarkAs = async (newStatus: 'COMPLETED' | 'NO_SHOW') => {
@@ -168,17 +170,20 @@ export default function EventCard({ event }: EventProps) {
                                                     This action cannot be undone. This will permanently cancel the appointment and notify the client.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
+                                            <CancelRefundChoice paidCents={eventPaidOnlineCents(event)} value={cancelRefund} onChange={setCancelRefund} />
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel onClick={() => setOpenCancelAlert(false)}>
                                                     Keep Appointment
                                                 </AlertDialogCancel>
                                                 <AlertDialogAction
-                                                    disabled={cancellingAppointment}
+                                                    disabled={cancellingAppointment || !cancelRefundReady(cancelRefund)}
                                                     onClick={async (e) => {
                                                         e.preventDefault()
                                                         setCancellingAppointment(true)
                                                         try {
-                                                            const res = await cancelAppointmentAction(event.id)
+                                                            const res = await cancelAppointmentAction(event.id, eventPaidOnlineCents(event) > 0
+                                                                ? { refund: cancelRefund.refund, keepReason: cancelRefund.refund === 'keep' ? cancelRefund.reason : null }
+                                                                : { refund: 'full' })
                                                             if (!res.ok) throw new Error(res.error)
                                                             setManualBookingData!(prev => ({
                                                                 ...prev,
@@ -187,7 +192,9 @@ export default function EventCard({ event }: EventProps) {
                                                                 )
                                                             }))
                                                             setOpenCancelAlert(false)
-                                                            toast.success('Appointment cancelled')
+                                                            const c = res.data.cancellation
+                                                            toast.success(c?.refunded_cents ? `Appointment cancelled and $${(c.refunded_cents / 100).toFixed(2)} refunded` : 'Appointment cancelled')
+                                                            if (c?.refund_error) toast.warning(`The refund didn't go through: ${c.refund_error}`)
                                                         } catch (err: any) {
                                                             toast.error(err?.message ?? 'Failed to cancel appointment')
                                                         } finally {

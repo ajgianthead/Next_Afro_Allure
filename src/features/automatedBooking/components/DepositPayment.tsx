@@ -10,7 +10,7 @@ import { useBooking } from "../hooks/useBookingData";
 import { createCheckout } from "@/lib/stripe/createCheckout";
 import { AppointmentType, CheckoutType } from "./../../shared/appointments/types";
 import { Loader2 } from "lucide-react";
-import { feeFromPaymentMetadata, noShowDisclosure } from "@/features/noShowFees/noShowFee";
+import { feeFromPaymentMetadata } from "@/features/noShowFees/noShowFee";
 
 
 export const DepositPayment = ({
@@ -69,11 +69,6 @@ export const DepositPayment = ({
 
     return (
         <Elements stripe={promise} options={data.options}>
-            {noShowFeeCents > 0 && (
-                <p className="text-xs mb-3 px-3 py-2" style={{ color: 'var(--t-muted)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-input-r)' }}>
-                    {noShowDisclosure(noShowFeeCents)}
-                </p>
-            )}
             <CheckoutForm
                 setRbbOpen={setRbbOpen}
                 setAgreedAfroAllure={setAgreedAfroAllure}

@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/app/utils/supabase/admin'
+import { parseRefundPolicy, policySiteSummary } from '@/features/refunds/policy'
 import { fallbackBio, feeSummaries, formatHours, parseSiteData, priceLabel, ratingSummary, type SiteData, type SiteInfo, type SiteReview } from '../siteData'
 import { parseLateFee } from '@/features/lateFees/lateFee'
 import { parseNoShowFee } from '@/features/noShowFees/noShowFee'
@@ -24,8 +25,8 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
             ? db.from('availabilities').select('availability_data').eq('id', business.default_availability).eq('business_id', businessId).maybeSingle()
             : db.from('availabilities').select('availability_data').eq('business_id', businessId).order('created_at', { ascending: true }).limit(1).maybeSingle(),
         business.booking_policies
-            ? db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee').eq('id', business.booking_policies).maybeSingle()
-            : db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee').eq('business', businessId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+            ? db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee, refund_policy').eq('id', business.booking_policies).maybeSingle()
+            : db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee, refund_policy').eq('business', businessId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         db.from('reviews').select('name, rating, details, created_at').eq('business_id', businessId).order('created_at', { ascending: false }).limit(30),
         db.from('marketplace_profile').select('business_bio').eq('business_id', businessId).maybeSingle(),
     ])
@@ -64,6 +65,7 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
             rescheduleDays: Number(policy?.reschedule_day_limit ?? 0) || 0,
             readBeforeBooking: (policy?.read_before_booking ?? '').trim(),
             ...feeSummaries({ deposit: policy?.deposit, lateFee: parseLateFee(policy?.late_fee), noShowFee: parseNoShowFee(policy?.no_show_fee) }),
+            ...refundSummary(policy?.refund_policy, !!(policy?.deposit as { enabled?: boolean } | null)?.enabled),
         },
         reviews: reviews.slice(0, 12),
         rating: ratingSummary(reviews),
@@ -77,4 +79,12 @@ export async function loadSiteData(businessId: string): Promise<{ siteData: Site
     const { data } = await db.from('web_editors').select('type, site_data').eq('business_id', businessId).maybeSingle()
     if (!data) return null
     return { siteData: parseSiteData(data.site_data), type: data.type }
+}
+
+/** The refund policy's lines for the website, when the business has one. */
+function refundSummary(raw: unknown, hasDeposit: boolean) {
+    const p = parseRefundPolicy(raw)
+    if (!p) return {}
+    const s = policySiteSummary(p, hasDeposit)
+    return { cancellation: s.cancel, reschedule: s.reschedule, refundLines: [...s.lines, ...(p.notes.trim() ? [p.notes.trim()] : [])] }
 }

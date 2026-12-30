@@ -18,6 +18,11 @@ import { dollars, GROWTH_MONTHLY_CENTS, TRIAL_DAYS } from '@/features/billing/pl
 import { BookingWindowSettings } from '@/features/automatedBooking/components/BookingWindowSettings'
 import { bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { DateTime } from 'luxon'
+import { RefundPolicySettings } from '@/features/refunds/components/RefundPolicySettings'
+import { parseRefundPolicy, refundPolicySaveProblem, type RefundPolicy } from '@/features/refunds/policy'
+import { AgreementSettingsEditor } from '@/features/agreements/components/AgreementSettingsEditor'
+import { parseAgreementSettings, type AgreementSettings } from '@/features/agreements/agreements'
+import { calculateDeposit } from '@/features/services/pricing'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const BRAND = {
@@ -47,7 +52,10 @@ export interface BookingSettings {
     cancelDayLimit: string;
     importantInfo: string;
     readBeforeBooking: string;
-    refundPolicy: string;
+    /** Refund & cancellation policy; null = refunds by hand. */
+    refundPolicy: RefundPolicy | null;
+    /** What clients agree to at booking. */
+    agreements: AgreementSettings;
     bookAheadValue: string
     /** When clients can book (bookingWindow.ts). */
     bookingWindow?: BookingWindow
@@ -66,6 +74,8 @@ interface PageProps {
         late_fee: any;
         no_show: any;
         no_show_fee?: any;
+        refund_policy?: any;
+        agreements?: any;
         read_before_booking: string | null;
         reschedule_day_limit: number | null;
         reschedule_limit: number | null;
@@ -94,7 +104,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         cancelDayLimit: policyData.cancel_day_limit!.toString(),
         importantInfo: policyData.important_info!,
         readBeforeBooking: policyData.read_before_booking!,
-        refundPolicy: "",
+        refundPolicy: parseRefundPolicy(policyData.refund_policy),
+        agreements: parseAgreementSettings(policyData.agreements),
         bookAheadValue: policyData.book_ahead_value,
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
     })
@@ -117,6 +128,13 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
     )
 
     const [isLoading, setIsLoading] = useState(false)
+    const [saveMessage, setSaveMessage] = useState<{ ok: boolean; text: string } | null>(null)
+    const growth = effectivePlanType(businessUser.plan_type) === 'GROWTH'
+    const [savedRefundPolicy, setSavedRefundPolicy] = useState(() => parseRefundPolicy(policyData.refund_policy))
+    const refundProblem = refundPolicySaveProblem(bookingPolicy.refundPolicy, savedRefundPolicy, growth)
+    const waiverProblem = bookingPolicy.agreements.waiver.enabled && !bookingPolicy.agreements.waiver.text.trim()
+    // A $100 service, to show clients' view of the policy with a deposit.
+    const sampleDepositCents = bookingPolicy.deposit.enabled ? calculateDeposit(bookingPolicy.deposit as any, 10000) : null
     const [open, setOpen] = useState(false)
     const [upgradeLoading, setUpgradeLoading] = useState(false)
     const [unitOfTime, setUnitOfTime] = useState(policyData.book_ahead_value.split(' ')[1])
@@ -268,26 +286,31 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </Section>
             </div>
 
-            {/* No-show fee (needs deposits: the card is saved when the deposit is paid) */}
+            {/* No-show fee: the card is saved with the deposit, or on its own on Growth */}
             {bookingPolicy.noShowFee && (
             <Section label="No-Show Fee">
                 <SettingRow
                     label="Charge a fee when a client doesn't show up"
-                    description="The card a client pays their deposit with is saved. If they no-show, you can charge this fee from the appointment — it's never charged automatically."
+                    description={bookingPolicy.deposit.enabled
+                        ? "The card a client pays their deposit with is saved. If they no-show, you can charge this fee from the appointment — it's never charged automatically."
+                        : "Clients save a card when they book (nothing is charged). If they no-show, you can charge this fee from the appointment — it's never charged automatically."}
                 >
                     <Checkbox
                         checked={bookingPolicy.noShowFee.enabled}
-                        disabled={!isOnboarded || !bookingPolicy.deposit.enabled}
+                        disabled={!isOnboarded || (!bookingPolicy.deposit.enabled && !growth && !bookingPolicy.noShowFee.enabled)}
                         onCheckedChange={(checked: boolean) => setBookingPolicy({
                             ...bookingPolicy,
                             noShowFee: { ...bookingPolicy.noShowFee!, enabled: checked, value: bookingPolicy.noShowFee!.value || (bookingPolicy.noShowFee!.type === 'percent' ? 50 : 25) },
                         })}
                     />
                 </SettingRow>
-                {!bookingPolicy.deposit.enabled && (
-                    <p className="text-xs mt-2" style={{ color: BRAND.warm }}>Turn on deposits to use a no-show fee.</p>
+                {!bookingPolicy.deposit.enabled && !growth && !bookingPolicy.noShowFee.enabled && (
+                    <p className="text-xs mt-2 flex flex-wrap items-center gap-1" style={{ color: BRAND.warm }}>
+                        Turn on deposits to use a no-show fee, or
+                        <button type="button" onClick={handleUpgrade} className="underline" style={{ color: BRAND.gold }}>save cards without a deposit on Growth</button>
+                    </p>
                 )}
-                {bookingPolicy.noShowFee.enabled && bookingPolicy.deposit.enabled && (
+                {bookingPolicy.noShowFee.enabled && (
                     <div className="mt-4 pl-4 border-l-2 space-y-3" style={{ borderColor: BRAND.sand }}>
                         <div className="flex gap-4">
                             {(['flat', 'percent'] as const).map(t => (
@@ -432,7 +455,33 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 </div>
             </Section>
 
-            {/* Appointments */}
+            {/* Refunds & cancellations */}
+            <div data-tour="settings-refunds">
+            <Section label="Refunds & Cancellations">
+                <p className="text-xs mb-4" style={{ color: BRAND.warm }}>
+                    Choose what clients get back when they cancel. Refunds happen automatically when a client cancels from their link, and clients see this policy on your booking page and website before they book.
+                </p>
+                <RefundPolicySettings
+                    value={bookingPolicy.refundPolicy}
+                    onChange={refundPolicy => setBookingPolicy({ ...bookingPolicy, refundPolicy })}
+                    growth={growth}
+                    saved={savedRefundPolicy}
+                    depositCents={sampleDepositCents}
+                    onUpgrade={handleUpgrade}
+                />
+            </Section>
+            </div>
+
+            {/* Client agreements */}
+            <Section label="Client Agreements">
+                <AgreementSettingsEditor
+                    value={bookingPolicy.agreements}
+                    onChange={agreements => setBookingPolicy({ ...bookingPolicy, agreements })}
+                />
+            </Section>
+
+            {/* Appointments (without a refund policy: the old limits) */}
+            {!bookingPolicy.refundPolicy && (
             <div data-tour="settings-reschedule">
             <Section label="Appointments">
                 <div className="space-y-4">
@@ -459,6 +508,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 </div>
             </Section>
             </div>
+            )}
 
             {/* Booking Site */}
             <div data-tour="settings-booking-window">
@@ -531,25 +581,28 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                         />
                     </div>
 
-                    <div>
-                        <FieldLabel>Refund &amp; Cancellation Policy</FieldLabel>
-                        <FieldCaption>Your policy for refunds and cancellations, if any</FieldCaption>
-                        <BrandTextarea
-                            value={bookingPolicy.refundPolicy}
-                            onChange={(e) => setBookingPolicy({ ...bookingPolicy, refundPolicy: e.target.value })}
-                        />
-                    </div>
                 </div>
             </Section>
             </div>
 
             {/* Save */}
             <button
-                disabled={isLoading || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
+                disabled={isLoading || !!refundProblem || waiverProblem || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
                 onClick={async () => {
                     setIsLoading(true)
+                    setSaveMessage(null)
                     const clone = { ...bookingPolicy, bookAheadValue: `${bookingAdvanceValue} ${unitOfTime}` }
-                    await handleBookingSettings(clone, businessUser.business_id, paymentConfigId!, paymentMethodConfig!, { ...paymentConfig })
+                    try {
+                        const res: any = await handleBookingSettings(clone, businessUser.business_id, paymentConfigId!, paymentMethodConfig!, { ...paymentConfig })
+                        if (res && !Array.isArray(res) && (res.error || res.message)) setSaveMessage({ ok: false, text: res.error ?? res.message })
+                        else if (res === false) setSaveMessage({ ok: false, text: 'Finish payments setup before turning on deposits.' })
+                        else {
+                            setSavedRefundPolicy(bookingPolicy.refundPolicy)
+                            setSaveMessage({ ok: true, text: 'Saved.' })
+                        }
+                    } catch {
+                        setSaveMessage({ ok: false, text: 'Something went wrong. Please try again.' })
+                    }
                     setIsLoading(false)
                 }}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-opacity disabled:opacity-50"
@@ -558,6 +611,9 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 {isLoading && <CssVarsProvider><CircularProgress size="sm" sx={{ '--CircularProgress-trackColor': 'rgba(255,255,255,0.3)', '--CircularProgress-progressColor': 'white' }} /></CssVarsProvider>}
                 {isLoading ? 'Saving…' : 'Save Changes'}
             </button>
+            {saveMessage && (
+                <p role="status" className="text-sm" style={{ color: saveMessage.ok ? '#16a34a' : '#C83737' }}>{saveMessage.text}</p>
+            )}
         </div>
     )
 }

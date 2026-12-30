@@ -37,6 +37,12 @@ export interface BusinessPolicyType {
     bookAheadValue: string
     /** When clients can book (bookingWindow.ts); rolling when unset. */
     bookingWindow?: unknown
+    /** Refund & cancellation policy (src/features/refunds/policy.ts); null = refunds by hand. */
+    refundPolicy?: unknown
+    /** What clients agree to at booking (src/features/agreements). */
+    agreements?: unknown
+    /** No-show fee charged to the saved card. */
+    noShowFee?: unknown
 }
 
 export class BusinessPolicy {
@@ -62,8 +68,10 @@ export class BusinessPolicy {
         public importantInfo: string,
         public readBeforeBooking: string,
         public bookAheadValue: string,
-        public bookingWindow: unknown = null
-
+        public bookingWindow: unknown = null,
+        public refundPolicy: unknown = null,
+        public agreements: unknown = null,
+        public noShowFee: unknown = null,
     ) { }
 
     static async createDefault(supabase: SupabaseClient<Database>, businessId: string) {
@@ -111,7 +119,10 @@ export class BusinessPolicy {
             row.important_info!,
             row.read_before_booking!,
             row.book_ahead_value,
-            (row as any).booking_window ?? null
+            (row as any).booking_window ?? null,
+            (row as any).refund_policy ?? null,
+            (row as any).agreements ?? null,
+            (row as any).no_show_fee ?? null,
         )
     }
     toClient() {
@@ -137,7 +148,10 @@ export class BusinessPolicy {
             importantInfo: this.importantInfo,
             readBeforeBooking: this.readBeforeBooking,
             bookAheadValue: this.bookAheadValue,
-            bookingWindow: this.bookingWindow
+            bookingWindow: this.bookingWindow,
+            refundPolicy: this.refundPolicy,
+            agreements: this.agreements,
+            noShowFee: this.noShowFee,
         } as unknown as BusinessPolicyType
     }
     static async fetch(supabase: SupabaseClient<Database, any>, businessId: string) {

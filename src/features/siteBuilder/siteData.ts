@@ -156,6 +156,10 @@ export interface SiteInfo {
         lateFee?: string | null
         /** "$40 if you miss your appointment"; null when off. */
         noShowFee?: string | null
+        /** From the business's refund policy (src/features/refunds/policy.ts); absent without one. */
+        cancellation?: { text: string; short: string } | null
+        reschedule?: { text: string; short: string } | null
+        refundLines?: string[] | null
     }
     reviews: SiteReview[]
     rating: { average: number; count: number } | null

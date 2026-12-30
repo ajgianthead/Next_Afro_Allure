@@ -7,11 +7,7 @@ import { CircleCheckBig, Loader2 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 import { DateTime } from 'luxon'
-import { getAppointmentByIdAction, cancelClientAppointmentAction, getPolicyByIdAction } from '@/features/shared/appointments/actions'
-
-function fmt(cents: number) {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
-}
+import { getAppointmentByIdAction, cancelClientAppointmentAction, getCancellationPreviewAction } from '@/features/shared/appointments/actions'
 
 const REASONS = [
     { value: 'scheduling-conflict', label: 'Scheduling Conflict' },
@@ -32,32 +28,25 @@ export default function CancelClient() {
     const [cancelError, setCancelError] = useState('')
     const [depositNote, setDepositNote] = useState<string | null>(null)
     const [blocked, setBlocked] = useState(false)
+    // What cancelling now means for the client's money, from the business's policy.
+    const [outcome, setOutcome] = useState<{ explanation: string; refundCents: number; keptCents: number; lateFeeCents: number } | null>(null)
+    const [doneNote, setDoneNote] = useState<string | null>(null)
 
     useEffect(() => {
         ;(async () => {
             const appt = await getAppointmentByIdAction(appointment_id as string)
             setAppointment(appt)
             setCancelled(appt.status === 'CANCELLED')
-
-            const depositPrice = appt.deposit_price ?? 0
-            if (appt.paid_deposit && depositPrice > 0 && appt.policy_id) {
-                const policy = await getPolicyByIdAction(appt.policy_id).catch(() => null)
-                const limit = policy?.cancel_day_limit ?? 0
-                const daysUntil = DateTime.fromISO(appt.start).diff(DateTime.now(), 'days').days
-                if (limit > 0) {
-                    if (daysUntil < limit) {
-                        setBlocked(true)
-                        setDepositNote(
-                            `Cancellations are not allowed within ${limit} day${limit !== 1 ? 's' : ''} of your appointment. Your deposit of ${fmt(depositPrice)} cannot be refunded.`
-                        )
-                    } else {
-                        setDepositNote(
-                            `Note: Cancelling within ${limit} day${limit !== 1 ? 's' : ''} of your appointment will forfeit your deposit of ${fmt(depositPrice)}.`
-                        )
-                    }
-                } else {
-                    setDepositNote(`Note: Your deposit of ${fmt(depositPrice)} is non-refundable.`)
-                }
+            if (appt.status === 'CANCELLED') return
+            const preview = await getCancellationPreviewAction(appointment_id as string).catch(() => null)
+            if (!preview) return
+            if (preview.blocked) {
+                setBlocked(true)
+                setDepositNote(preview.blocked)
+            } else if (preview.explanation) {
+                setOutcome({ explanation: preview.explanation, refundCents: preview.refundCents, keptCents: preview.keptCents, lateFeeCents: preview.lateFeeCents })
+            } else if (preview.note) {
+                setDepositNote(preview.note)
             }
         })()
     }, [])
@@ -85,6 +74,9 @@ export default function CancelClient() {
                     <CircleCheckBig size={24} style={{ color: '#16a34a' }} />
                     <h2 className="text-lg font-semibold" style={{ color: '#1A1818' }}>Appointment Cancelled</h2>
                 </div>
+                {doneNote && (
+                    <p className="text-sm text-center max-w-md" style={{ color: '#1A1818' }} data-testid="cancel-outcome">{doneNote}</p>
+                )}
                 <p className="text-sm text-center" style={{ color: '#6F6863' }}>
                     {appointment.business_users?.business_name
                         ? `Contact ${appointment.business_users.business_name} to book again.`
@@ -158,6 +150,21 @@ export default function CancelClient() {
                     )}
                 </div>
 
+                {outcome && (
+                    <div
+                        className="rounded-lg px-4 py-3 text-sm"
+                        data-testid="cancel-preview"
+                        style={{
+                            backgroundColor: outcome.refundCents > 0 && !outcome.lateFeeCents ? 'rgba(22,163,74,0.07)' : 'rgba(201,151,74,0.1)',
+                            border: `1px solid ${outcome.refundCents > 0 && !outcome.lateFeeCents ? '#16a34a' : '#C9974A'}`,
+                            color: '#1A1818',
+                        }}
+                    >
+                        <p className="text-[11px] font-semibold uppercase tracking-widest mb-1" style={{ color: '#6F6863' }}>If you cancel now</p>
+                        {outcome.explanation}
+                    </div>
+                )}
+
                 {cancelError && (
                     <p className="text-sm" style={{ color: '#FC6161' }}>{cancelError}</p>
                 )}
@@ -172,12 +179,23 @@ export default function CancelClient() {
                                 const clone = [...reasons]
                                 const otherIdx = clone.indexOf('other')
                                 if (otherIdx !== -1) clone.splice(otherIdx, 1, otherReason)
-                                await cancelClientAppointmentAction(
+                                const res = await cancelClientAppointmentAction(
                                     appointment_id as string,
                                     appointment.start,
                                     appointment.end,
                                     clone
                                 )
+                                if (!res.ok) {
+                                    // A second click (or tab) lost the race: it's cancelled either way.
+                                    if (/already been cancelled/.test(res.error)) setCancelled(true)
+                                    else setCancelError(res.error)
+                                    return
+                                }
+                                setDoneNote(res.creditCode
+                                    ? `${res.explanation ?? ''} Your code is ${res.creditCode}; it's also in your email.`.trim()
+                                    : res.refundError
+                                        ? 'Your refund is being finalized by the business. You’ll get an email when it’s sent.'
+                                        : res.explanation)
                                 setCancelled(true)
                             } catch (err: any) {
                                 setCancelError(err?.message ?? 'Failed to cancel. Please try again.')

@@ -1,5 +1,6 @@
 'use client'
 
+import { CANCEL_REFUND_DEFAULT, CancelRefundChoice, cancelRefundReady, eventPaidOnlineCents, type CancelRefundValue } from '@/features/refunds/components/CancelRefundChoice'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2, CheckCircle2, AlertCircle, QrCode } from 'lucide-react'
@@ -64,6 +65,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
     const { manualBookingData, setManualBookingData } = useManualBooking()
     const [loading, setLoading] = useState<LoadingState>('idle')
     const [cancelStep, setCancelStep] = useState(false)
+    const [cancelRefund, setCancelRefund] = useState<CancelRefundValue>(CANCEL_REFUND_DEFAULT)
     const [qrOpen, setQrOpen] = useState(false)
     // Paid while the QR was open: this window's details are out of date, so closing the QR closes it too.
     const [paidByQr, setPaidByQr] = useState(false)
@@ -203,11 +205,19 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
         setLoading('cancelling')
         setFeedback(null)
         try {
-            const res = await cancelAppointmentAction(event.id)
+            const paidOnline = eventPaidOnlineCents(event)
+            const res = await cancelAppointmentAction(event.id, paidOnline > 0
+                ? { refund: cancelRefund.refund, keepReason: cancelRefund.refund === 'keep' ? cancelRefund.reason : null }
+                : { refund: 'full' })
             if (!res.ok) throw new Error(res.error)
-            updateEventInContext({ status: 'CANCELLED' })
+            const c = res.data.cancellation
+            updateEventInContext({
+                status: 'CANCELLED',
+                ...(c?.refunded_cents ? { refundedAmount: (event.refundedAmount ?? 0) + c.refunded_cents, refundStatus: c.refunded_cents >= paidOnline ? 'FULL' : 'PARTIAL' } : {}),
+            })
             handleClose()
-            toast.success('Appointment cancelled')
+            toast.success(c?.refunded_cents ? `Appointment cancelled and ${fmt(c.refunded_cents)} refunded` : 'Appointment cancelled')
+            if (c?.refund_error) toast.warning(`The refund didn't go through: ${c.refund_error}`)
         } catch (err: any) {
             setFeedback({ type: 'error', message: err?.message ?? 'Failed to cancel appointment.' })
             setCancelStep(false)
@@ -246,6 +256,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
         setQrOpen(false)
         setPaidByQr(false)
         setCancelStep(false)
+        setCancelRefund(CANCEL_REFUND_DEFAULT)
         setFeedback(null)
         setLoading('idle')
         onClose()
@@ -611,6 +622,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                     <p className="text-sm" style={{ color: '#1A1818' }}>
                                         Cancel this appointment? The client will be notified by email.
                                     </p>
+                                    <CancelRefundChoice paidCents={eventPaidOnlineCents(event)} value={cancelRefund} onChange={setCancelRefund} />
                                     <div className="flex gap-2">
                                         <button
                                             disabled={busy}
@@ -621,7 +633,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                             Go Back
                                         </button>
                                         <button
-                                            disabled={busy}
+                                            disabled={busy || !cancelRefundReady(cancelRefund)}
                                             onClick={handleCancel}
                                             className="flex-1 flex items-center justify-center gap-1.5 rounded-full text-sm font-medium h-9 transition-opacity hover:opacity-80 disabled:opacity-50"
                                             style={{ backgroundColor: '#DC2626', color: '#FFFFFF' }}

@@ -8,6 +8,7 @@ import { useBooking } from "../hooks/useBookingData";
 import { useBookingQuote } from "../hooks/useBookingQuote";
 import { clientPrepFor } from "@/features/services/pricing";
 import { RewardCodeField } from "./RewardCodeField";
+import { BookingAgreements, CardOnFileField, useBookingTerms } from "./BookingAgreements";
 
 
 function BookingCheckbox({
@@ -47,6 +48,7 @@ export const ClientInfo = ({
     const { service, quote, prep } = useBookingQuote()
     // Prep from the stylist plus "bring your own hair" when that applies.
     const clientPrep = service ? clientPrepFor(service, quote?.selectedOptions ?? null) : null
+    const { needsCard } = useBookingTerms()
 
     return (
         <div className="flex flex-col items-center w-full">
@@ -171,27 +173,8 @@ export const ClientInfo = ({
 
                 {!data.booking_policy.deposit.enabled && (
                     <div className="flex flex-col gap-3 pt-3" style={{ borderTop: '1px solid var(--t-border)' }}>
-                        <BookingCheckbox id="afroallure-ci" checked={agreedAfroAllure} onChange={setAgreedAfroAllure}>
-                            I agree to AfroAllure&apos;s{' '}
-                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold hover:opacity-70" style={{ color: 'var(--t-primary)' }}>
-                                Terms & Conditions
-                            </a>{' '}and{' '}
-                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold hover:opacity-70" style={{ color: 'var(--t-primary)' }}>
-                                Privacy Policy
-                            </a>
-                        </BookingCheckbox>
-                        <BookingCheckbox id="business-ci" checked={agreedBusiness} onChange={setAgreedBusiness}>
-                            I agree to this business&apos;s policies as outlined in the{' '}
-                            <button
-                                type="button"
-                                className="font-semibold hover:opacity-70"
-                                style={{ color: 'var(--t-primary)' }}
-                                onClick={() => setRbbOpen(true)}
-                            >
-                                Read Before Booking
-                            </button>{' '}
-                            section, including refund & cancellation policies.
-                        </BookingCheckbox>
+                        <BookingAgreements onReadPolicies={setRbbOpen ? () => setRbbOpen(true) : undefined} />
+                        {needsCard && <CardOnFileField />}
                     </div>
                 )}
             </div>

@@ -11,6 +11,7 @@ import {
     IssueRefundInput,
     IssueRefundResult,
     REFUND_NOTE_MAX_LENGTH,
+    RefundScope,
     REFUND_REASONS,
     RefundChargeType,
     RefundRecord,
@@ -18,6 +19,8 @@ import {
     toRefundRecord,
 } from "../types";
 import { APP_REFUND_SOURCE, syncStripeRefund } from "./sync";
+import { policyForAppointment, type CancellationRecord } from "./cancellation";
+import { cancellationOutcome, policyLines } from "../policy";
 
 type AppointmentRow = Database['public']['Tables']['appointments']['Row']
 
@@ -45,12 +48,15 @@ async function loadOwnedAppointment(appointmentId: string) {
         .eq('id', appointmentId)
         .single()
     if (error || !appt) throw new Error('Appointment not found')
-    if (appt.business !== user.id) throw new Error('Unauthorized')
+    // business_users.business_id is its own uuid, not the auth user id
+    // (comparing it to user.id rejected every refund).
+    const businessId = await requireOwnBusinessId()
+    if (appt.business !== businessId) throw new Error('Unauthorized')
 
     const { data: business, error: bizError } = await supabase
         .from('business_users')
         .select('stripe_acc_id, business_name, email, account_settings')
-        .eq('business_id', user.id)
+        .eq('business_id', businessId)
         .single()
     if (bizError || !business?.stripe_acc_id) throw new Error('Your Stripe account isn\'t connected, so refunds aren\'t available.')
 
@@ -128,6 +134,42 @@ export async function getRefundSummary(appointmentId: string): Promise<RefundSum
         disputed: !!(deposit?.disputed || service?.disputed),
         canCancel: canCancel(appt),
         refunds: (rows ?? []).map(toRefundRecord),
+        policy: await policySummary(appt, depositRefundable + serviceRefundable),
+    }
+}
+
+/** The policy panel in the refund dialog: what the client agreed to and what it says to refund. */
+async function policySummary(appt: AppointmentRow, refundable: number): Promise<RefundSummary['policy']> {
+    const admin = createAdminClient()
+    const { refundPolicy } = await policyForAppointment(admin, appt)
+    const record = appt.cancellation as Partial<CancellationRecord> | null
+    if (!refundPolicy && (!record || record.manual)) return null
+    const lines = refundPolicy ? policyLines(refundPolicy, appt.paid_deposit ? Number(appt.deposit_price ?? 0) : null) : []
+    if (record && !record.manual && record.by) {
+        const owed = record.refund_error && record.payout !== 'credit' ? Math.max(0, Number(record.refund_cents ?? 0) - Number(record.refunded_cents ?? 0)) : 0
+        return {
+            lines,
+            suggestedCents: owed > 0 ? Math.min(owed, refundable) : null,
+            basis: owed > 0 ? `Owed under your policy, but the automatic refund didn't go through: ${record.refund_error}` : 'Settled when the appointment was cancelled.',
+            cancellation: `${record.by === 'client' ? 'The client' : 'You'} cancelled${record.notice_hours != null ? ` with ${Math.floor(Number(record.notice_hours))} hours' notice` : ''}. ${record.explanation ?? ''}${record.override_reason ? ` (Kept: ${record.override_reason})` : ''}`.trim(),
+        }
+    }
+    if (!refundPolicy) return null
+    const outcome = cancellationOutcome(refundPolicy, {
+        startISO: appt.start,
+        cancelledAtISO: new Date().toISOString(),
+        paidCents: refundable,
+        servicePriceCents: 0,
+        by: 'client',
+        agreedLateFeeCents: 0,
+    })
+    return {
+        lines,
+        suggestedCents: refundPolicy.payout === 'credit' ? null : Math.min(outcome.refundCents, refundable),
+        basis: refundPolicy.payout === 'credit'
+            ? 'Your policy gives credit instead of cash when the client cancels from their link.'
+            : `If the client cancelled now (${Math.floor(outcome.noticeHours)} hours ahead), your policy refunds ${outcome.percent}%${outcome.feeKeptCents ? ` minus a ${fmt(outcome.feeKeptCents)} fee` : ''}.`,
+        cancellation: null,
     }
 }
 
@@ -149,7 +191,7 @@ export async function listRefunds(appointmentId: string): Promise<RefundRecord[]
 }
 
 /** Splits the requested refund across the appointment's Stripe payments. */
-function allocate(input: IssueRefundInput, deposit: ChargeInfo | null, service: ChargeInfo | null): { charge: ChargeInfo; amount: number }[] {
+function allocate(input: { scope: RefundScope; amount?: number }, deposit: ChargeInfo | null, service: ChargeInfo | null): { charge: ChargeInfo; amount: number }[] {
     const depositRefundable = deposit?.refundable ?? 0
     const serviceRefundable = service?.refundable ?? 0
 
@@ -212,11 +254,32 @@ function validateInput(input: IssueRefundInput): string | null {
     return null
 }
 
-export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundResult> {
-    const invalid = validateInput(input)
-    if (invalid) return { ok: false, error: invalid }
+export interface RefundCoreInput {
+    appt: AppointmentRow
+    stripeAccountId: string
+    scope: RefundScope
+    /** Cents; CUSTOM only. */
+    amount?: number
+    reason: string
+    note: string
+    /** Stripe idempotency key prefix: the same prefix never refunds twice. */
+    idempotencyPrefix: string
+    /** The business user, or null for automatic refunds (the client cancelled). */
+    initiatedBy: string | null
+}
 
-    const { user, appt, business, stripeAccountId } = await loadOwnedAppointment(input.appointmentId)
+export type RefundCoreResult =
+    | { ok: true; refundedNow: number; depositRefunded: number; pending: boolean; failure: string | null }
+    | { ok: false; error: string }
+
+/**
+ * Refunds an appointment's Stripe payments: checks what's refundable and the
+ * business's Stripe balance, then refunds each payment and records it. No
+ * ownership check, emails or cancelling: callers do that (issueRefund for the
+ * business, settleCancellation when an appointment is cancelled).
+ */
+export async function refundCore(input: RefundCoreInput): Promise<RefundCoreResult> {
+    const { appt, stripeAccountId } = input
     const { deposit, service } = await loadCharges(appt, stripeAccountId)
     const totalRefundable = (deposit?.refundable ?? 0) + (service?.refundable ?? 0)
 
@@ -224,8 +287,8 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
         return {
             ok: false,
             error: deposit?.disputed || service?.disputed
-                ? 'This payment is under dispute and can\'t be refunded.'
-                : 'There\'s nothing left to refund on this appointment.',
+                ? "This payment is under dispute and can't be refunded."
+                : "There's nothing left to refund on this appointment.",
         }
     }
     if (input.scope === 'CUSTOM' && (input.amount ?? 0) > totalRefundable) {
@@ -235,7 +298,7 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
     const allocations = allocate(input, deposit, service)
     const total = allocations.reduce((sum, a) => sum + a.amount, 0)
     if (total <= 0) {
-        return { ok: false, error: input.scope === 'DEPOSIT' ? 'There\'s no deposit left to refund.' : 'There\'s nothing left to refund on this appointment.' }
+        return { ok: false, error: input.scope === 'DEPOSIT' ? "There's no deposit left to refund." : "There's nothing left to refund on this appointment." }
     }
 
     // Connected accounts are created with losses.payments = "application",
@@ -250,7 +313,6 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
         }
     }
 
-    const note = input.note?.trim() || ''
     const issued: { amount: number; type: RefundChargeType; pending: boolean }[] = []
     let failure: string | null = null
 
@@ -270,16 +332,16 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
                     appointment_id: appt.id,
                     business_id: appt.business,
                     charge_type: charge.type,
-                    initiated_by: user.id,
+                    initiated_by: input.initiatedBy ?? '',
                     reason: input.reason,
-                    note,
+                    note: input.note,
                 },
             }, {
                 stripeAccount: stripeAccountId,
-                idempotencyKey: `refund-${input.requestId}-${charge.type}`,
+                idempotencyKey: `${input.idempotencyPrefix}-${charge.type}`,
             })
         } catch (error: any) {
-            console.error(`issueRefund: ${charge.type} refund failed for appointment ${appt.id}:`, error.message)
+            console.error(`refundCore: ${charge.type} refund failed for appointment ${appt.id}:`, error.message)
             failure = stripeErrorMessage(error)
             break
         }
@@ -289,7 +351,7 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
         try {
             await syncStripeRefund(refund, { appointmentId: appt.id, businessId: appt.business, chargeType: charge.type })
         } catch (error: any) {
-            console.error(`issueRefund: refund ${refund.id} issued but not recorded yet:`, error.message)
+            console.error(`refundCore: refund ${refund.id} issued but not recorded yet:`, error.message)
         }
 
         if (refund.status === 'failed' || refund.status === 'canceled') {
@@ -302,9 +364,33 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
     if (issued.length === 0) {
         return { ok: false, error: failure ?? 'The refund could not be processed.' }
     }
+    return {
+        ok: true,
+        refundedNow: issued.reduce((sum, r) => sum + r.amount, 0),
+        depositRefunded: issued.filter(r => r.type === 'DEPOSIT').reduce((sum, r) => sum + r.amount, 0),
+        pending: issued.some(r => r.pending),
+        failure,
+    }
+}
 
-    const refundedNow = issued.reduce((sum, r) => sum + r.amount, 0)
-    const depositRefunded = issued.filter(r => r.type === 'DEPOSIT').reduce((sum, r) => sum + r.amount, 0)
+export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundResult> {
+    const invalid = validateInput(input)
+    if (invalid) return { ok: false, error: invalid }
+
+    const { user, appt, business, stripeAccountId } = await loadOwnedAppointment(input.appointmentId)
+    const result = await refundCore({
+        appt,
+        stripeAccountId,
+        scope: input.scope,
+        amount: input.amount,
+        reason: input.reason,
+        note: input.note?.trim() || '',
+        idempotencyPrefix: `refund-${input.requestId}`,
+        initiatedBy: user.id,
+    })
+    if (!result.ok) return result
+    const { refundedNow, depositRefunded, pending, failure } = result
+
     const willCancel = input.cancelAppointment && canCancel(appt)
     const admin = createAdminClient()
 
@@ -323,7 +409,8 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
     let cancelWarning: string | undefined
     if (willCancel) {
         try {
-            await cancelAppointment(appt.id)
+            // The refund above is the money side; cancelling doesn't refund again.
+            await cancelAppointment(appt.id, { refund: 'handled' })
             cancelled = true
         } catch (error: any) {
             cancelWarning = `The refund went through, but the appointment couldn't be cancelled: ${error.message}`
@@ -333,7 +420,6 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
     const client = appt.client_metadata as any
     const serviceName = (appt.service_data as any)?.name ?? 'appointment'
     const clientName = `${client?.firstName ?? ''} ${client?.lastName ?? ''}`.trim()
-    const pending = issued.some(r => r.pending)
 
     try {
         await admin.from('notifications').insert({

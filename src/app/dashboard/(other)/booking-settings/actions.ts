@@ -8,6 +8,8 @@ import { effectivePlanType, type PlanType } from "@/lib/beta";
 import { NO_SHOW_FEE_OFF, parseNoShowFee } from "@/features/noShowFees/noShowFee";
 import { parseLateFee } from "@/features/lateFees/lateFee";
 import { parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
+import { parseRefundPolicy, refundPolicySaveProblem } from '@/features/refunds/policy'
+import { parseAgreementSettings } from '@/features/agreements/agreements'
 
 export const handleBookingSettings = async (
     bookingSettings: any,
@@ -61,6 +63,26 @@ export const handleBookingSettings = async (
     const walletOn = [paymentConfig.apple_pay, paymentConfig.google_pay].some(m => m?.display_preference.preference === 'on')
     if (walletOn && bizData?.completed_stripe_onboarding) await registerPaymentMethodDomains(bizData.stripe_acc_id, bizData.url_name)
 
+    // Refund policy and agreements. Growth options are checked here too; a
+    // policy already saved with them keeps working unchanged on Starter.
+    const growth = effectivePlanType(bizData?.plan_type as PlanType | null) === 'GROWTH'
+    const { data: current } = await supabase
+        .from('business_users').select('booking_policies').eq('business_id', businessId).maybeSingle()
+    const { data: currentPolicy } = current?.booking_policies
+        ? await supabase.from('business_policies').select('refund_policy, no_show_fee, deposit').eq('id', current.booking_policies).maybeSingle()
+        : { data: null }
+    const refundPolicy = parseRefundPolicy(bookingSettings.refundPolicy)
+    const refundProblem = refundPolicySaveProblem(refundPolicy, parseRefundPolicy(currentPolicy?.refund_policy), growth)
+    if (refundProblem) return { error: refundProblem }
+    const agreements = parseAgreementSettings(bookingSettings.agreements)
+    if (bookingSettings.agreements?.waiver?.enabled && !agreements.waiver.enabled) return { error: 'Add your waiver text, or turn the waiver off.' }
+
+    // A no-show fee needs a saved card: with the deposit, or on its own on Growth
+    // (kept on Starter if it was already on without a deposit).
+    const noShowFee = parseNoShowFee(bookingSettings.noShowFee)
+    const keptNoShow = JSON.stringify(noShowFee) === JSON.stringify(parseNoShowFee(currentPolicy?.no_show_fee))
+    const noShowAllowed = bookingSettings.deposit?.enabled || growth || keptNoShow
+
     const { data: policyData, error: policyError } = await supabase
         .from('business_policies')
         .insert({
@@ -70,13 +92,17 @@ export const handleBookingSettings = async (
             no_show: bookingSettings.noShowPolicy,
             // Only once the column exists (the settings page sends it then).
             ...(bookingSettings.noShowFee !== undefined
-                ? { no_show_fee: { ...(bookingSettings.deposit?.enabled ? parseNoShowFee(bookingSettings.noShowFee) : NO_SHOW_FEE_OFF) } }
+                ? { no_show_fee: { ...(noShowAllowed ? noShowFee : NO_SHOW_FEE_OFF) } }
                 : {}),
-            cancel_day_limit: bookingSettings.cancelDayLimit,
+            // With a refund policy, cancelling is never blocked (the policy decides
+            // the money) and its reschedule rules fill the reschedule limits.
+            cancel_day_limit: refundPolicy ? 0 : bookingSettings.cancelDayLimit,
             important_info: bookingSettings.importantInfo,
             read_before_booking: bookingSettings.readBeforeBooking,
-            reschedule_day_limit: bookingSettings.rescheduleDayLimit,
-            reschedule_limit: bookingSettings.rescheduleLimit,
+            reschedule_day_limit: refundPolicy ? Math.ceil(refundPolicy.reschedules.minHours / 24) : bookingSettings.rescheduleDayLimit,
+            reschedule_limit: refundPolicy ? refundPolicy.reschedules.max : bookingSettings.rescheduleLimit,
+            refund_policy: refundPolicy as any,
+            agreements: agreements as any,
             book_ahead_value: bookingSettings.bookAheadValue,
             // Each save is a new policy row, so the window is written every time.
             booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,

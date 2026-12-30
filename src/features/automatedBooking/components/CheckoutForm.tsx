@@ -9,42 +9,16 @@ import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { DateTime } from "luxon";
 import React, { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { bookAppointment } from "../../../app/business/[businessName]/actions";
-import { Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useBooking } from "../hooks/useBookingData";
 import { useParams, useRouter } from "next/navigation";
 import { clearStoredReferral, storedReferralCode } from '@/features/referrals/clientStorage'
 import { getReferralOfferAction, type ReferralOffer } from '@/features/referrals/server/offer'
+import { BookingAgreements, useBookingTerms } from './BookingAgreements'
 
 /** $170 / $12.50 from cents. */
 const money = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`
 
-
-function BookingCheckbox({
-    id, checked, onChange, children,
-}: {
-    id: string; checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode
-}) {
-    return (
-        <label htmlFor={id} className="flex items-start gap-3 cursor-pointer select-none">
-            <button
-                id={id}
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                onClick={() => onChange(!checked)}
-                className="shrink-0 flex items-center justify-center rounded-md transition-colors mt-0.5"
-                style={{
-                    width: 18, height: 18,
-                    border: checked ? 'none' : '1.5px solid var(--t-primary)',
-                    backgroundColor: checked ? 'var(--t-primary)' : 'transparent',
-                }}
-            >
-                {checked && <Check size={11} color="var(--t-primary-text)" strokeWidth={3} />}
-            </button>
-            <span className="text-xs leading-relaxed" style={{ color: 'var(--t-muted)' }}>{children}</span>
-        </label>
-    )
-}
 
 export const CheckoutForm = ({
     service, paymentIntentID, setError, setOpenErrorDialog,
@@ -61,6 +35,7 @@ export const CheckoutForm = ({
     const { businessName } = useParams<{ businessName: string }>();
     const [submitting, setSubmitting] = useState(false)
     const { quote } = useBookingQuote()
+    const terms = useBookingTerms()
     const [selectedAddons, setSelectedAddons] = useState<any[]>([])
     const [addonSum, setAddonSum] = useState<number>(0)
 
@@ -99,6 +74,7 @@ export const CheckoutForm = ({
                 data.acknowledged,
                 storedReferralCode(businessName) || null,
                 data.rewardCode || null,
+                data.agreements,
             )
             clearBookingProgress()
             clearStoredReferral(businessName)
@@ -229,32 +205,12 @@ export const CheckoutForm = ({
                     <PaymentElement className="w-full" />
 
                     <div className="flex flex-col gap-3 pt-2" style={{ borderTop: '1px solid var(--t-border)' }}>
-                        <BookingCheckbox id="afroallure-cf" checked={agreedAfroAllure} onChange={setAgreedAfroAllure}>
-                            I agree to AfroAllure&apos;s{' '}
-                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold hover:opacity-70" style={{ color: 'var(--t-primary)' }}>
-                                Terms & Conditions
-                            </a>{' '}and{' '}
-                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold hover:opacity-70" style={{ color: 'var(--t-primary)' }}>
-                                Privacy Policy
-                            </a>
-                        </BookingCheckbox>
-                        <BookingCheckbox id="business-cf" checked={agreedBusiness} onChange={setAgreedBusiness}>
-                            I agree to this business&apos;s policies as outlined in the{' '}
-                            <button
-                                type="button"
-                                className="font-semibold hover:opacity-70"
-                                style={{ color: 'var(--t-primary)' }}
-                                onClick={() => setRbbOpen(true)}
-                            >
-                                Read Before Booking
-                            </button>{' '}
-                            section, including refund & cancellation policies.
-                        </BookingCheckbox>
+                        <BookingAgreements onReadPolicies={setRbbOpen ? () => setRbbOpen(true) : undefined} />
                     </div>
 
                     <button
                         type="submit"
-                        disabled={!(agreedAfroAllure && agreedBusiness) || submitting}
+                        disabled={!terms.ready || submitting}
                         className="flex items-center justify-center gap-2 w-full text-sm font-medium py-2.5 transition-opacity hover:opacity-90 disabled:opacity-40 mt-2"
                         style={{
                             backgroundColor: 'var(--t-primary)',

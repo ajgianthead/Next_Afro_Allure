@@ -48,6 +48,16 @@ export interface RefundSummary {
     /** Whether the "also cancel this appointment" option applies. */
     canCancel: boolean
     refunds: RefundRecord[]
+    /** The refund policy the client agreed to, and what it says now (null: refunds by hand). */
+    policy: {
+        lines: string[]
+        /** What the policy says to refund (cents), or null when it's already settled. */
+        suggestedCents: number | null
+        /** Why: "If the client cancelled now…", "Owed under your policy…" */
+        basis: string
+        /** What happened when the appointment was cancelled. */
+        cancellation: string | null
+    } | null
 }
 
 export interface IssueRefundInput {

@@ -5,6 +5,7 @@ import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 import { PrepBlock, type PrepDetails } from './components/PrepBlock'
+import { PolicyBlock } from './components/PolicyBlock'
 
 import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
@@ -29,9 +30,11 @@ export interface EmailTemplate {
     }
     /** Prep instructions / checklist for the client. */
     prep?: PrepDetails | null
+    /** Cancellation & refund policy lines. */
+    policy?: string[] | null
 }
 
-export default function ReminderClient({ serviceName, clientData, businessData, appointmentData, prep }: EmailTemplate) {
+export default function ReminderClient({ serviceName, clientData, businessData, appointmentData, prep, policy }: EmailTemplate) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
     const rescheduleUrl = `${BASE_URL}/appointment/${appointmentData.id}/business/${businessData.id}/reschedule`
@@ -82,6 +85,7 @@ export default function ReminderClient({ serviceName, clientData, businessData, 
                                 />
 
                                 <PrepBlock prep={prep} />
+                                <PolicyBlock policy={policy} />
 
                                 <Row style={{ marginTop: 8 }}>
                                     <Column style={{ textAlign: 'center' }}>

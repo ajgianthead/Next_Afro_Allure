@@ -8,8 +8,8 @@ export interface CardOnFile {
 }
 
 /**
- * When the business has a no-show fee, the deposit payment saves the client's
- * card: returns the Stripe customer (on the connected account) to attach and
+ * When the business has a no-show fee (or a late cancellation fee, `saveCard`),
+ * the deposit payment saves the client's card: returns the Stripe customer (on the connected account) to attach and
  * the fee to record on the payment. Null when there's no fee.
  */
 export async function cardOnFileFor(opts: {
@@ -18,18 +18,26 @@ export async function cardOnFileFor(opts: {
     totalCents: number
     email: string | null | undefined
     name?: string
+    /** Save the card even without a no-show fee (a late cancellation fee needs it). */
+    saveCard?: boolean
 }): Promise<CardOnFile | null> {
     const feeCents = noShowFeeCents(parseNoShowFee(opts.noShowFee), opts.totalCents)
     const email = opts.email?.trim()
-    if (!feeCents || !email) return null
+    if ((!feeCents && !opts.saveCard) || !email) return null
 
+    return { customer: await findOrCreateCustomer(opts.stripeAccount, email, opts.name), feeCents }
+}
+
+/** The client's Stripe customer on the business's account (by email), created if new. */
+export async function findOrCreateCustomer(stripeAccount: string, email: string, name?: string): Promise<string> {
+    const opts = { stripeAccount, name }
     const existing = await stripe.customers.list({ email, limit: 1 }, { stripeAccount: opts.stripeAccount })
     const customer = existing.data[0]
         ?? await stripe.customers.create(
             { email, name: opts.name?.trim() || undefined, metadata: { source: 'afroallure' } },
             { stripeAccount: opts.stripeAccount }
         )
-    return { customer: customer.id, feeCents }
+    return customer.id
 }
 
 /** PaymentIntent params that save the card and record the agreed fee. */

@@ -160,6 +160,41 @@ export function RefundPanel({ appointmentId, onBack, onRefunded }: Props) {
                     </p>
                 )}
 
+                {summary?.policy && (
+                    <div className="flex flex-col gap-2 rounded-xl px-3.5 py-3" style={{ backgroundColor: '#FAF7F2', border: '1px solid #E8E2D6' }} data-testid="refund-policy-summary">
+                        <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#6F6863' }}>Your policy</p>
+                        {summary.policy.cancellation && <p className="text-sm" style={{ color: '#1A1818' }}>{summary.policy.cancellation}</p>}
+                        <p className="text-xs" style={{ color: '#6F6863' }}>{summary.policy.basis}</p>
+                        {summary.policy.suggestedCents === 0 && <p className="text-xs font-medium" style={{ color: '#1A1818' }}>Policy says: no refund.</p>}
+                        {!!summary.policy.suggestedCents && summary.totalRefundable > 0 && (
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => {
+                                    const cents = summary.policy!.suggestedCents!
+                                    setScope('CUSTOM')
+                                    setCustomAmount((cents / 100).toFixed(2))
+                                    setNote(n => n || 'Per my cancellation policy')
+                                    setConfirming(false)
+                                    setError(null)
+                                }}
+                                className="self-start rounded-full px-3.5 h-8 text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
+                                style={{ backgroundColor: '#1A1818', color: '#FFFFFF' }}
+                            >
+                                Refund {fmt(summary.policy.suggestedCents)} per policy
+                            </button>
+                        )}
+                        {summary.policy.lines.length > 0 && (
+                            <details className="text-xs" style={{ color: '#6F6863' }}>
+                                <summary className="cursor-pointer">What the client agreed to</summary>
+                                <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4">
+                                    {summary.policy.lines.map((l, i) => <li key={i}>{l}</li>)}
+                                </ul>
+                            </details>
+                        )}
+                    </div>
+                )}
+
                 {summary && summary.totalRefundable > 0 && (
                     <>
                         {/* What to refund */}

@@ -19,6 +19,9 @@ import { after } from "next/server"
 import { notifyWaitlistOfOpening } from "@/features/waitlist/server/notify"
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
+import { consentForBooking } from '@/features/agreements/server/consent'
+import { previewClientCancellation, settleCancellation, type CancellationRecord } from '@/features/refunds/server/cancellation'
+import { verifiedCardSetup } from '@/features/noShowFees/server/cardSetupCheck'
 
 export const getAppointmentByIdAction = async (id: string) => {
     const supabase = createAdminClient()
@@ -40,43 +43,24 @@ export const cancelClientAppointmentAction = async (
 ) => {
     const supabase = createAdminClient()
 
-    // Enforce cancel_day_limit before proceeding
-    const { data: apptCheck } = await supabase
-        .from('appointments')
-        .select('status, policy_id, start')
-        .eq('id', id)
-        .single()
+    // A refund policy settles the money (refund, credit, late fee) instead of
+    // blocking; without one, the old cancel-by limit still blocks.
+    const preview = await previewClientCancellation(id)
+    if (preview.blocked) return { ok: false as const, error: preview.blocked }
 
-    if (!apptCheck) throw new Error('Appointment not found.')
-    if (apptCheck.status === 'CANCELLED') {
-        throw new Error('This appointment has already been cancelled.')
-    }
-
-    if (apptCheck?.policy_id) {
-        const { data: policy } = await supabase
-            .from('business_policies')
-            .select('cancel_day_limit')
-            .eq('id', apptCheck.policy_id)
-            .single()
-        const limit = policy?.cancel_day_limit ?? 0
-        if (limit > 0) {
-            // The stored time, not the one the browser sent (that could be faked to dodge the limit).
-            const daysUntil = DateTime.fromISO(apptCheck.start).diff(DateTime.now(), 'days').days
-            if (daysUntil < limit) {
-                throw new Error(
-                    `Cancellations are not allowed within ${limit} day${limit !== 1 ? 's' : ''} of the appointment.`
-                )
-            }
-        }
-    }
-
-    const { data, error } = await supabase
+    // Only an appointment that isn't already cancelled (a double click settles once).
+    const { data: rows, error } = await supabase
         .from('appointments')
         .update({ status: 'CANCELLED', cancellation_reason: reasons })
         .eq('id', id)
+        .neq('status', 'CANCELLED')
         .select('*, business_users(*)')
-        .single()
     if (error) throw new Error(error.message)
+    const data = rows?.[0]
+    if (!data) return { ok: false as const, error: 'This appointment has already been cancelled.' }
+
+    const cancellation = await settleCancellation(id, { by: 'client' })
+        .catch(err => { console.error('cancelClientAppointmentAction: settling failed:', err?.message); return null })
 
     const settings = data.business_users.account_settings as any
     const client_metadata = data.client_metadata as any
@@ -128,7 +112,39 @@ export const cancelClientAppointmentAction = async (
         servicePrice: service_data?.price,
     }).catch(console.error)
 
-    return data
+    // Only what the cancel page shows (this is a public link).
+    return {
+        ok: true as const,
+        explanation: cancellation && !cancellation.manual ? cancelledSummary(cancellation) : null,
+        creditCode: cancellation?.credit_code ?? null,
+        refundError: !!cancellation?.refund_error,
+    }
+}
+
+/** What happened to the client's money, after the fact. */
+function cancelledSummary(c: CancellationRecord): string {
+    const usd = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`
+    const parts: string[] = []
+    if (c.credit_code) parts.push(`You have ${usd(c.refund_cents)} in credit toward a new booking.`)
+    else if (c.refunded_cents) parts.push(`${usd(c.refunded_cents)} is on its way back to your card; it usually arrives in 5–10 business days.`)
+    const kept = c.paid_cents - (c.credit_code ? c.refund_cents : c.refunded_cents)
+    if (kept > 0 && !c.refund_error) parts.push(`${usd(kept)} of your payment was kept under the cancellation policy.`)
+    if (c.late_fee_status === 'succeeded') parts.push(`A ${usd(c.late_fee_cents)} late cancellation fee was charged to your saved card.`)
+    return parts.join(' ') || 'Nothing was charged or refunded.'
+}
+
+/** What cancelling now would mean for the client's money (the cancel page shows it first). */
+export const getCancellationPreviewAction = async (id: string) => {
+    const preview = await previewClientCancellation(id)
+    return {
+        blocked: preview.blocked,
+        note: preview.legacyNote,
+        explanation: preview.outcome?.explanation ?? null,
+        refundCents: preview.outcome?.refundCents ?? 0,
+        keptCents: preview.outcome?.keptCents ?? 0,
+        lateFeeCents: preview.outcome?.lateFeeCents ?? 0,
+        payout: preview.outcome?.payout ?? 'cash',
+    }
 }
 
 export const createAppointmentAction = async (body: {
@@ -155,6 +171,10 @@ export const createAppointmentAction = async (body: {
     reward_code?: string | null
     /** Cloudflare Turnstile token from the booking form. */
     turnstile_token?: string | null
+    /** Keys of the agreements the client ticked (src/features/agreements). */
+    agreements?: string[]
+    /** The card the client saved for fees (Stripe SetupIntent), when the policy needs one. */
+    setup_intent_id?: string | null
 }) => {
     // Public and unauthenticated: stop scripts filling a calendar or sending
     // confirmation emails to strangers. Returned (not thrown) so the person
@@ -197,7 +217,7 @@ export const createAppointmentAction = async (body: {
 
     const { data: business } = await supabase
         .from('business_users')
-        .select('business_id, booking_policies, completed_stripe_onboarding')
+        .select('business_id, booking_policies, completed_stripe_onboarding, business_name, stripe_acc_id')
         .eq('business_id', body.business)
         .single()
     if (!business) throw new Error('Business not found.')
@@ -224,11 +244,34 @@ export const createAppointmentAction = async (body: {
 
     const { data: policy } = await supabase
         .from('business_policies')
-        .select('id, deposit, reschedule_limit')
+        .select('id, deposit, reschedule_limit, refund_policy, agreements, no_show_fee')
         .eq('id', business.booking_policies)
         .maybeSingle()
     if ((policy?.deposit as any)?.enabled && business.completed_stripe_onboarding) {
         throw new Error('This business requires a deposit to book.')
+    }
+
+    // What the client agreed to, rebuilt from the policy; and the card they
+    // saved when the policy has a no-show or late cancellation fee.
+    // Returned (not thrown) so the client sees the message in production.
+    let consent: Awaited<ReturnType<typeof consentForBooking>>
+    let cardOnFile: Record<string, unknown> | null
+    try {
+        consent = await consentForBooking(policy, {
+            businessName: business.business_name ?? '',
+            totalCents: quote.totalCents,
+            depositCents: null,
+            stripeReady: !!business.completed_stripe_onboarding && !!business.stripe_acc_id,
+            accepted: body.agreements,
+        })
+        cardOnFile = consent.terms.cardSaved
+            ? {
+                ...(await verifiedCardSetup(business.stripe_acc_id!, business.business_id, body.setup_intent_id)),
+                no_show_fee_cents: consent.terms.noShowFeeCents,
+            }
+            : null
+    } catch (err: any) {
+        return { blocked: String(err?.message ?? 'Please check the agreements and try again.') }
     }
 
     // Same rules as the booking page: inside the business's hours (in its
@@ -261,6 +304,8 @@ export const createAppointmentAction = async (body: {
             // not the style-options migration has run yet.
             ...(quote.selectedOptions ? { selected_options: quote.selectedOptions as any } : {}),
             ...(body.acknowledged ? { acknowledged_at: DateTime.now().toUTC().toISO() } : {}),
+            agreements: consent.record as any,
+            ...(cardOnFile ? { card_on_file: cardOnFile as any } : {}),
             amount_due: quote.totalCents,
         }])
         .select('*, business_users(*)')

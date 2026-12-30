@@ -29,6 +29,11 @@ export interface EmailTemplate {
     }
     /** Prep instructions / checklist for the client (client-facing emails only). */
     prep?: PrepDetails | null
+    /** The business's cancellation & refund policy lines (client emails). */
+    policy?: string[] | null
+    /** What the client agreed to at booking (confirmation email). */
+    agreements?: { text: string; accepted: boolean; required: boolean }[] | null
+    agreementsAt?: string | null
 }
 
 export default function NewAppointment({ socials, serviceName, clientData, businessData, appointmentData }: EmailTemplate) {

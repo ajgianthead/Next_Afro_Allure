@@ -1,7 +1,7 @@
 'use server'
 
 import { CreateAppointmentPayload } from "../types"
-import { cancelAppointment, confirmAppointment, createNewManualAppointment, getPaymentQr, rescheduleAppointment, sendConfirmationLink, sendPaymentLink } from "./domain"
+import { type BusinessCancelOptions, cancelAppointment, confirmAppointment, createNewManualAppointment, getPaymentQr, rescheduleAppointment, sendConfirmationLink, sendPaymentLink } from "./domain"
 
 // Server actions return { ok, data | error } instead of throwing: in
 // production Next.js replaces thrown error messages with a generic one, so
@@ -26,8 +26,8 @@ export const rescheduleAppointmentAction = async (data: { appointmentId: string;
 export const confirmAppointmentAction = async (appointmentId: string, depositChargeId: string) =>
     run(() => confirmAppointment(appointmentId, depositChargeId), 'Failed to confirm appointment.')
 
-export const cancelAppointmentAction = async (appointmentId: string) =>
-    run(() => cancelAppointment(appointmentId), 'Failed to cancel appointment.')
+export const cancelAppointmentAction = async (appointmentId: string, opts?: BusinessCancelOptions) =>
+    run(() => cancelAppointment(appointmentId, opts), 'Failed to cancel appointment.')
 
 export const sendConfirmationLinkAction = async (appointmentId: string) =>
     run(() => sendConfirmationLink(appointmentId), 'Failed to send link.')
