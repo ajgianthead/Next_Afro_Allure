@@ -39,7 +39,7 @@ function useFaq(c: FaqContent): QA[] {
     return [
         { q: 'How do I book?', a: 'Pick a service and a time on the booking page. You’ll get a confirmation email with everything you need.', topic: 'Booking' },
         ...(p.deposit ? [{ q: 'Do I need a deposit?', a: `Yes: a ${p.deposit.replace(/ to book$/, '')} holds your spot and goes toward your total.`, topic: 'Payments' }] : []),
-        { q: 'Can I cancel or reschedule?', a: p.cancellation ? `${p.cancellation.text} ${p.reschedule?.text ?? ''} Use the link in your confirmation email.`.replace(/\s+/g, ' ').trim() : p.cancelDays > 0 ? `Yes, up to ${p.cancelDays} day${p.cancelDays === 1 ? '' : 's'} before your appointment, from the link in your confirmation email.` : 'Yes, any time before your appointment, from the link in your confirmation email.', topic: 'Booking' },
+        { q: 'Can I cancel or reschedule?', a: p.cancellation ? `${p.cancellation.text} ${p.lateCancel?.text ?? ''} ${p.reschedule?.text ?? ''} Use the link in your confirmation email.`.replace(/\s+/g, ' ').trim() : p.cancelDays > 0 ? `Yes, up to ${p.cancelDays} day${p.cancelDays === 1 ? '' : 's'} before your appointment, from the link in your confirmation email.` : 'Yes, any time before your appointment, from the link in your confirmation email.', topic: 'Booking' },
         ...(p.readBeforeBooking ? [{ q: 'How should I prepare?', a: p.readBeforeBooking, topic: 'Your visit' }] : []),
         ...(info.place ? [{ q: 'Where are you located?', a: info.travels ? 'I come to you. Add your address when you book.' : `${info.place}. The exact address is in your confirmation email.`, topic: 'Your visit' }] : []),
     ]

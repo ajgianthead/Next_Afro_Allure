@@ -206,20 +206,36 @@ export function policyLines(p: RefundPolicy, deposit: number | true | null): str
 export function policySiteSummary(p: RefundPolicy, hasDeposit: boolean): {
     cancel: { text: string; short: string }
     reschedule: { text: string; short: string }
+    /** Its own item (and fee card) when the policy charges one. */
+    lateCancel: { text: string; amount: string } | null
+    /** The business's own words, shown as "Good to know". */
+    notes: string | null
     lines: string[]
 } {
     const first = p.tiers[0]
     const last = p.tiers[p.tiers.length - 1]
     const thing = hasDeposit ? 'your deposit' : 'your payment'
-    const back = p.payout === 'credit' ? 'as credit toward your next booking' : 'back'
+    const credit = p.payout === 'credit'
+    const back = credit ? `as credit toward your next booking (good for ${p.creditDays} days)` : 'back'
     const cancel = !first
         ? { text: `${hasDeposit ? 'Deposits are' : 'Payments are'} non-refundable if you cancel.`, short: 'Non-refundable' }
         : p.tiers.length === 1
-            ? { text: `Cancel at least ${hoursText(first.hours)} before your appointment to get ${first.percent === 100 ? thing : `${first.percent}% of ${thing}`} ${back}.`, short: `Free cancellation ${hoursText(first.hours)} ahead` }
-            : { text: `Cancel at least ${hoursText(first.hours)} ahead for ${first.percent}% ${back}; ${p.tiers.slice(1).map(t => `${t.percent}% at least ${hoursText(t.hours)} ahead`).join('; ')}. Less than ${hoursText(last.hours)}: nothing back.`, short: `Refunds up to ${hoursText(first.hours)} ahead` }
-    if (p.lateCancelPercent && last) cancel.text += ` Late cancellations are charged ${p.lateCancelPercent}% of the service.`
+            ? {
+                text: `Cancel at least ${hoursText(first.hours)} before your appointment to get ${first.percent === 100 ? thing : `${first.percent}% of ${thing}`} ${back}. With less notice, ${thing} is kept.`,
+                short: credit ? `Credit if you cancel ${hoursText(first.hours)} ahead` : first.percent === 100 ? `Free cancellation ${hoursText(first.hours)} ahead` : `${first.percent}% back ${hoursText(first.hours)} ahead`,
+            }
+            : {
+                text: `Cancel at least ${hoursText(first.hours)} ahead for ${first.percent}% ${back}; ${p.tiers.slice(1).map(t => `${t.percent}% at least ${hoursText(t.hours)} ahead`).join('; ')}. With less than ${hoursText(last.hours)}' notice, nothing comes back.`,
+                short: `${credit ? 'Credit' : 'Refunds'} up to ${hoursText(first.hours)} ahead`,
+            }
+    if (first && p.keepFee.kind === 'flat' && p.keepFee.value) cancel.text += ` A ${usd(p.keepFee.value)} processing fee is kept from refunds.`
+    if (first && p.keepFee.kind === 'percent' && p.keepFee.value) cancel.text += ` A ${p.keepFee.value}% processing fee is kept from refunds.`
+    cancel.text += ' If we cancel, you get everything back.'
+    const lateCancel = p.lateCancelPercent && last
+        ? { text: `Cancelling less than ${hoursText(last.hours)} before your appointment: ${p.lateCancelPercent}% of the service price is charged to the card you save when booking.`, amount: `${p.lateCancelPercent}%` }
+        : null
     const reschedule = p.reschedules.max
         ? { text: `Reschedule up to ${p.reschedules.max} time${p.reschedules.max === 1 ? '' : 's'}${p.reschedules.minHours ? `, at least ${hoursText(p.reschedules.minHours)} before` : ''}.${hasDeposit ? ' Your deposit moves with you.' : ''}`, short: `Reschedule ${p.reschedules.minHours ? `${hoursText(p.reschedules.minHours)} ahead` : 'online'}` }
         : { text: 'Contact us to change your appointment.', short: 'Changes by request' }
-    return { cancel, reschedule, lines: policyLines(p, hasDeposit ? true : null) }
+    return { cancel, reschedule, lateCancel, notes: p.notes.trim() || null, lines: policyLines(p, hasDeposit ? true : null) }
 }

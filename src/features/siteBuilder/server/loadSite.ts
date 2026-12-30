@@ -86,5 +86,5 @@ function refundSummary(raw: unknown, hasDeposit: boolean) {
     const p = parseRefundPolicy(raw)
     if (!p) return {}
     const s = policySiteSummary(p, hasDeposit)
-    return { cancellation: s.cancel, reschedule: s.reschedule, refundLines: [...s.lines, ...(p.notes.trim() ? [p.notes.trim()] : [])] }
+    return { cancellation: s.cancel, reschedule: s.reschedule, lateCancel: s.lateCancel, refundNotes: s.notes, refundLines: [...s.lines, ...(s.notes ? [s.notes] : [])] }
 }

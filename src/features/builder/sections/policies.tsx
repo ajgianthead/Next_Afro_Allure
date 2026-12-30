@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AlarmClock, Ban, CalendarClock, CalendarX, Check, ChevronDown, ClipboardList, CreditCard, ShieldCheck, X } from 'lucide-react'
+import { AlarmClock, Ban, CalendarClock, CalendarX, Check, ChevronDown, ClipboardList, CreditCard, Info, ShieldCheck, X } from 'lucide-react'
 import { useBuilder } from '../render/context'
 import { cx, Item, Txt } from '../render/primitives'
 import { EditorNote, Header } from './shared'
@@ -43,7 +43,9 @@ function usePolicies(c: PoliciesContent) {
         { id: 'cancel', title: 'Cancellations', ...(p.cancellation ? { text: p.cancellation.text, icon: CalendarX, short: p.cancellation.short } : { text: p.cancelDays > 0 ? `Cancel at least ${days(p.cancelDays)} before your appointment.` : 'Cancel online any time before your appointment.', icon: CalendarX, short: p.cancelDays > 0 ? `Cancel ${days(p.cancelDays)} ahead` : 'Free cancellation' }) },
         { id: 'reschedule', title: 'Rescheduling', ...(p.reschedule ? { text: p.reschedule.text, icon: CalendarClock, short: p.reschedule.short } : { text: p.rescheduleDays > 0 ? `Reschedule at least ${days(p.rescheduleDays)} before your appointment.` : 'Reschedule online any time before your appointment.', icon: CalendarClock, short: p.rescheduleDays > 0 ? `Reschedule ${days(p.rescheduleDays)} ahead` : 'Easy rescheduling' }) },
         ...(p.lateFee ? [{ id: 'late', title: 'Running late', text: `There’s a fee of ${p.lateFee}.`, icon: AlarmClock, short: 'Late fee', amount: p.lateFee.split(' ')[0] }] : []),
+        ...(p.lateCancel ? [{ id: 'latecancel', title: 'Late cancellations', text: p.lateCancel.text, icon: CalendarX, short: 'Late cancellation fee', amount: p.lateCancel.amount }] : []),
         ...(p.noShowFee ? [{ id: 'noshow', title: 'No-shows', text: `There’s a fee of ${p.noShowFee}.`, icon: Ban, short: 'No-show fee', amount: p.noShowFee.split(' ')[0] }] : []),
+        ...(p.refundNotes ? [{ id: 'refund-notes', title: 'Good to know', text: p.refundNotes, icon: Info, short: 'Good to know' }] : []),
         ...c.extra.filter(x => x.title).map((x, i) => ({ id: `extra-${i}`, title: x.title, text: x.text, icon: ShieldCheck, short: x.title })),
     ]
     const prep = c.prep ? lines(c.prep) : sentences(p.readBeforeBooking)
@@ -168,11 +170,12 @@ const Steps = ({ content: c }: LayoutProps<PoliciesContent>) => {
         { title: 'Book online', text: 'Pick your service and a time that works.' },
         ...(deposit ? [{ title: 'Pay the deposit', text: deposit.text }] : []),
         { title: 'Arrive prepped', text: t.prep[0] ?? 'Come a few minutes early.' },
+        ...(t.info.policies.cancellation ? [{ title: 'Plans change?', text: t.info.policies.cancellation.text }] : []),
     ]
     return (
         <div className="flex flex-col gap-10">
             <Head c={c} center />
-            <ol className={cx('grid gap-6', steps.length === 3 ? '@3xl:grid-cols-3' : '@3xl:grid-cols-2')}>
+            <ol className={cx('grid gap-6', steps.length === 4 ? '@3xl:grid-cols-2 @5xl:grid-cols-4' : steps.length === 3 ? '@3xl:grid-cols-3' : '@3xl:grid-cols-2')}>
                 {steps.map((s, i) => (
                     <Item as="li" key={i} className="flex flex-col items-center gap-3 text-center">
                         <span className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold" style={{ background: 'var(--s-accent)', color: 'var(--s-accent-fg)' }}>{i + 1}</span>
@@ -227,7 +230,7 @@ const Timeline = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
     const before = [...t.list.filter(p => ['deposit', 'cancel', 'reschedule'].includes(p.id)).map(p => p.text), ...t.prep]
     const during = t.list.filter(p => p.id === 'late').map(p => p.text)
-    const after = t.list.filter(p => p.id === 'noshow' || p.id.startsWith('extra')).map(p => p.text)
+    const after = t.list.filter(p => ['latecancel', 'noshow', 'refund-notes'].includes(p.id) || p.id.startsWith('extra')).map(p => p.text)
     const stages = [{ title: 'Before', items: before }, { title: 'On the day', items: during.length ? during : ['Arrive a few minutes early.'] }, ...(after.length ? [{ title: 'Good to know', items: after }] : [])]
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
@@ -249,7 +252,7 @@ const Tabs = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
     const tabs = [
         ...(t.list.some(p => p.id === 'deposit') ? [{ title: 'Deposits', items: t.list.filter(p => p.id === 'deposit') }] : []),
-        { title: 'Cancellations', items: t.list.filter(p => ['cancel', 'reschedule', 'late', 'noshow'].includes(p.id)) },
+        { title: 'Cancellations', items: t.list.filter(p => ['cancel', 'reschedule', 'latecancel', 'late', 'noshow', 'refund-notes'].includes(p.id)) },
         { title: 'Prep', items: t.prep.map((x, i) => ({ id: `p${i}`, title: '', text: x, icon: Check, short: '' })) },
         ...(t.list.some(p => p.id.startsWith('extra')) ? [{ title: 'More', items: t.list.filter(p => p.id.startsWith('extra')) }] : []),
     ].filter(x => x.items.length)
