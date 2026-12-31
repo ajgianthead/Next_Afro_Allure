@@ -65,6 +65,7 @@ export type Database = {
           late_cancel_fee_cents: number | null
           late_cancel_fee_charge_id: string | null
           late_cancel_fee_error: string | null
+          rest_minutes: number | null
           no_show_fee_status: string | null
           paid_amount: number
           paid_deposit: boolean
@@ -121,6 +122,7 @@ export type Database = {
           late_cancel_fee_cents?: number | null
           late_cancel_fee_charge_id?: string | null
           late_cancel_fee_error?: string | null
+          rest_minutes?: number | null
           no_show_fee_status?: string | null
           paid_amount?: number
           paid_deposit?: boolean
@@ -177,6 +179,7 @@ export type Database = {
           late_cancel_fee_cents?: number | null
           late_cancel_fee_charge_id?: string | null
           late_cancel_fee_error?: string | null
+          rest_minutes?: number | null
           no_show_fee_status?: string | null
           paid_amount?: number
           paid_deposit?: boolean
@@ -478,6 +481,7 @@ export type Database = {
           agreements: Json | null
           booking_window: Json | null
           refund_policy: Json | null
+          scheduling: Json | null
           read_before_booking: string | null
           reschedule_day_limit: number | null
           reschedule_limit: number | null
@@ -497,6 +501,7 @@ export type Database = {
           agreements?: Json | null
           booking_window?: Json | null
           refund_policy?: Json | null
+          scheduling?: Json | null
           read_before_booking?: string | null
           reschedule_day_limit?: number | null
           reschedule_limit?: number | null
@@ -516,6 +521,7 @@ export type Database = {
           agreements?: Json | null
           booking_window?: Json | null
           refund_policy?: Json | null
+          scheduling?: Json | null
           read_before_booking?: string | null
           reschedule_day_limit?: number | null
           reschedule_limit?: number | null
@@ -1557,6 +1563,7 @@ export type Database = {
           prep: Json | null
           price: number
           rebook_weeks: number | null
+          rest_minutes: number | null
           style_options: Json | null
           updated_at: string | null
         }
@@ -1575,6 +1582,7 @@ export type Database = {
           prep?: Json | null
           price: number
           rebook_weeks?: number | null
+          rest_minutes?: number | null
           style_options?: Json | null
           updated_at?: string | null
         }
@@ -1593,6 +1601,7 @@ export type Database = {
           prep?: Json | null
           price?: number
           rebook_weeks?: number | null
+          rest_minutes?: number | null
           style_options?: Json | null
           updated_at?: string | null
         }

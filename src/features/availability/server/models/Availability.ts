@@ -82,7 +82,9 @@ export class Availability {
                 end: Time
             }[]
         }[],
-        public specificDates: any
+        public specificDates: any,
+        /** Breaks for single dates (replacing that weekday's breaks). */
+        public specificBreaks: any = {}
     ) { }
 
 
@@ -94,7 +96,8 @@ export class Availability {
                     item.business_id!,
                     (item.availability_data as unknown as typeof Availability.prototype).name,
                     (item.availability_data as unknown as typeof Availability.prototype).week,
-                    (item.availability_data as unknown as typeof Availability.prototype).specificDates
+                    (item.availability_data as unknown as typeof Availability.prototype).specificDates,
+                    (item.availability_data as unknown as typeof Availability.prototype).specificBreaks ?? {}
                 )
             })
         } else {
@@ -103,7 +106,8 @@ export class Availability {
                 row.business_id!,
                 (row.availability_data as unknown as typeof Availability.prototype).name,
                 (row.availability_data as unknown as typeof Availability.prototype).week,
-                (row.availability_data as unknown as typeof Availability.prototype).specificDates
+                (row.availability_data as unknown as typeof Availability.prototype).specificDates,
+                (row.availability_data as unknown as typeof Availability.prototype).specificBreaks ?? {}
             )
         }
     }
@@ -152,7 +156,8 @@ export class Availability {
             businessId: this.businessId,
             name: this.name,
             week: this.week,
-            specificDates: this.specificDates
+            specificDates: this.specificDates,
+            specificBreaks: this.specificBreaks
         }
     }
 

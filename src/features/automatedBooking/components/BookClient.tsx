@@ -603,8 +603,8 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                 )}
                                 <div key={activeStep} className={`mb-6 ${STEP_ENTER_CLASS[stepStyle]}`}>{renderActiveStep()}</div>
 
-                                {/* Nav buttons */}
-                                <div className="flex items-center justify-between">
+                                {/* Nav buttons: Back on the left, Next/Book flush with the right edge of the step above. */}
+                                <div className={`flex items-center justify-between gap-3 ${steps[activeStep] === 'Contact' ? 'w-full md:w-2/3 md:mx-auto' : ''}`}>
                                     <button
                                         disabled={activeStep === 0}
                                         onClick={() => setActiveStep(activeStep - 1)}
@@ -664,8 +664,10 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                             Book Appointment
                                         </button>
                                     ) : null}
-                                    {!data.booking_policy?.deposit?.enabled && turnstile}
                                 </div>
+                                {/* The bot check sits under the buttons: as a third item in the row it
+                                    pushed Next/Book away from the right edge. */}
+                                {!data.booking_policy?.deposit?.enabled && <div className={`flex justify-end mt-3 ${steps[activeStep] === 'Contact' ? 'w-full md:w-2/3 md:mx-auto' : ''}`}>{turnstile}</div>}
                             </>
                         )}
                     </div>

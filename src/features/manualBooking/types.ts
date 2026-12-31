@@ -103,6 +103,8 @@ export interface AppointmentEvent {
     hasOnlinePayment: boolean
     /** Size / length / hair chosen when booking (snapshot), if the service had options. */
     selectedOptions?: unknown
+    /** Rest after this appointment (minutes); null = the business default. */
+    restMinutes?: number | null
 }
 
 export interface AppointmentTableData {

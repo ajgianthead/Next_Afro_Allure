@@ -10,6 +10,7 @@ import { parseLateFee } from "@/features/lateFees/lateFee";
 import { parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { parseRefundPolicy, refundPolicySaveProblem } from '@/features/refunds/policy'
 import { parseAgreementSettings } from '@/features/agreements/agreements'
+import { parseScheduling, schedulingProblem } from '@/features/availability/scheduling'
 
 export const handleBookingSettings = async (
     bookingSettings: any,
@@ -69,11 +70,15 @@ export const handleBookingSettings = async (
     const { data: current } = await supabase
         .from('business_users').select('booking_policies').eq('business_id', businessId).maybeSingle()
     const { data: currentPolicy } = current?.booking_policies
-        ? await supabase.from('business_policies').select('refund_policy, no_show_fee, deposit').eq('id', current.booking_policies).maybeSingle()
+        ? await supabase.from('business_policies').select('refund_policy, no_show_fee, deposit, scheduling').eq('id', current.booking_policies).maybeSingle()
         : { data: null }
     const refundPolicy = parseRefundPolicy(bookingSettings.refundPolicy)
     const refundProblem = refundPolicySaveProblem(refundPolicy, parseRefundPolicy(currentPolicy?.refund_policy), growth)
     if (refundProblem) return { error: refundProblem }
+    // Scheduling: Growth options already saved stay on Starter while unchanged.
+    const scheduling = parseScheduling(bookingSettings.scheduling)
+    const schedulingIssue = schedulingProblem(scheduling, currentPolicy?.scheduling ? parseScheduling(currentPolicy.scheduling) : null, growth)
+    if (schedulingIssue) return { error: schedulingIssue }
     const agreements = parseAgreementSettings(bookingSettings.agreements)
     if (bookingSettings.agreements?.waiver?.enabled && !agreements.waiver.enabled) return { error: 'Add your waiver text, or turn the waiver off.' }
 
@@ -103,6 +108,7 @@ export const handleBookingSettings = async (
             reschedule_limit: refundPolicy ? refundPolicy.reschedules.max : bookingSettings.rescheduleLimit,
             refund_policy: refundPolicy as any,
             agreements: agreements as any,
+            scheduling: scheduling as any,
             book_ahead_value: bookingSettings.bookAheadValue,
             // Each save is a new policy row, so the window is written every time.
             booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,

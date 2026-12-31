@@ -1,9 +1,9 @@
 'use client'
 
-import { LayoutList, Clock, CalendarDays, Calendar, Users, LucideIcon } from 'lucide-react'
+import { LayoutList, Clock, CalendarDays, Calendar, Users, GanttChartSquare, LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type AppointmentView = 'list' | 'day' | 'week' | 'calendar' | 'clients'
+export type AppointmentView = 'list' | 'day' | 'timeline' | 'week' | 'calendar' | 'clients'
 
 interface Props {
     active: AppointmentView
@@ -13,6 +13,7 @@ interface Props {
 const VIEWS: { id: AppointmentView; label: string; Icon: LucideIcon }[] = [
     { id: 'list',     label: 'List',     Icon: LayoutList },
     { id: 'day',      label: 'Day',      Icon: Clock },
+    { id: 'timeline', label: 'Timeline', Icon: GanttChartSquare },
     { id: 'week',     label: 'Week',     Icon: CalendarDays },
     { id: 'calendar', label: 'Calendar', Icon: Calendar },
     { id: 'clients',  label: 'Clients',  Icon: Users },

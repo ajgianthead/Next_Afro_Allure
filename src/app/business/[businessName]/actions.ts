@@ -13,7 +13,7 @@ import { NotificationType } from "@/lib/notifications/Notification";
 import { formatBusinessAddress } from "@/lib/appointmentEmails/AppointmentEmails";
 import { scheduleAndStoreReminders } from "@/features/shared/appointments/confirmation";
 import { resolveTimezone, toZonedISO } from "@/lib/timezone";
-import { isBookableStart } from "@/features/availability/slots";
+import { loadSlotSetup, restForService, slotIsOpen } from "@/features/availability/server/slotData";
 import { AppointmentReminders } from "@/features/shared/appointments/AppointmentReminders";
 import { quoteFromDb } from "@/features/services/server/quote";
 import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing";
@@ -36,28 +36,11 @@ export const fetchBusinessPolicies = async (policyId: string) => {
 
 const SLOT_TAKEN = 'This time slot is no longer available. Please select another time.'
 
-// Whether `start` is one of the times the booking/reschedule page offers for
-// this schedule — same rules, read in the business's own timezone (never the
-// browser's). Only appointments near that time are loaded.
-async function isSlotOpen(client: PoolClient, opts: {
-    businessId: string
-    availability: any
-    start: string
-    durationMinutes: number
-    /** The appointment being moved, so it doesn't block itself. */
-    excludeAppointmentId?: string
-}): Promise<boolean> {
-    const start = DateTime.fromISO(opts.start, { setZone: true })
-    if (!start.isValid) return false
-    const { rows: [biz] } = await client.query(`SELECT account_settings FROM business_users WHERE business_id = $1`, [opts.businessId])
-    const tz = resolveTimezone(biz?.account_settings?.timezone)
-    const { rows: busy } = await client.query(
-        `SELECT start, "end" FROM appointments
-         WHERE business = $1 AND status != 'CANCELLED' AND "end" > $2 AND start < $3
-           AND ($4::text IS NULL OR id::text <> $4)`,
-        [opts.businessId, start.minus({ days: 2 }).toISO(), start.plus({ minutes: opts.durationMinutes, days: 2 }).toISO(), opts.excludeAppointmentId ?? null]
-    )
-    return isBookableStart({ schedule: opts.availability, busy, tz, durationMinutes: opts.durationMinutes, start: opts.start })
+// Whether `start` is one of the times the booking/reschedule page offers:
+// the same hours, breaks, rest times and scheduling rules, in the business's
+// timezone. Runs inside the booking transaction.
+async function isSlotOpen(client: PoolClient, opts: Parameters<typeof slotIsOpen>[1]): Promise<boolean> {
+    return slotIsOpen(client, opts)
 }
 
 /** A race lost to another booking hits the no_overlapping_bookings rule; tell the client plainly. */
@@ -89,7 +72,10 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         const availabilityId = ogAppointment.service_data?.availability ?? availability_id
         const availability = (await client.query(`SELECT availability_data FROM availabilities av WHERE av.id = $1 AND av.business_id = $2`, [availabilityId, businessId])).rows[0]?.availability_data
         if (!availability) throw new Error('No availability configuration found for this service')
-        const open = await isSlotOpen(client, { businessId, availability, start: timeSlot.start, durationMinutes, excludeAppointmentId: appointmentID })
+        const open = await isSlotOpen(client, {
+            businessId, availability, start: timeSlot.start, durationMinutes, excludeAppointmentId: appointmentID,
+            serviceId: ogAppointment.service_data?.id, restMinutes: ogAppointment.rest_minutes ?? undefined,
+        })
         if (!open) throw new Error(SLOT_TAKEN)
 
         // The new date must be open for booking now (Booking settings → When clients can book).
@@ -290,7 +276,7 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         if (!availabilityRow) throw new Error('No availability configuration found for this service')
         const availability = availabilityRow.availability_data
 
-        const open = await isSlotOpen(client, { businessId, availability, start: timeSlot.start!, durationMinutes: quote.durationMinutes })
+        const open = await isSlotOpen(client, { businessId, availability, start: timeSlot.start!, durationMinutes: quote.durationMinutes, serviceId: dbService.id })
         if (!open) throw new Error(SLOT_TAKEN)
 
         // Verify policy hasn't changed
@@ -343,6 +329,8 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         if (quote.selectedOptions) extra.selected_options = JSON.stringify(quote.selectedOptions)
         if (acknowledgedAt) extra.acknowledged_at = acknowledgedAt
         extra.agreements = JSON.stringify(consent.record)
+        // Rest after this appointment, fixed now (the service's own, or the business default).
+        extra.rest_minutes = restForService(await loadSlotSetup(client, businessId), dbService.id)
         const insertAppointment = (fields: Record<string, unknown>) => {
             const all = { ...fields, ...extra }
             const cols = Object.keys(all)

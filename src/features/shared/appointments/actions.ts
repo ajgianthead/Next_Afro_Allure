@@ -11,6 +11,8 @@ import { scheduleAndStoreReminders, sendConfirmationTexts } from "@/features/sha
 import { DateTime } from "luxon"
 import { getBusyIntervals } from "./busyIntervals"
 import { isSlotOpen } from "@/features/availability/server/slotCheck"
+import { loadSlotSetup, restForService } from "@/features/availability/server/slotData"
+import pool from "@/app/utils/dbPool"
 import { guardPublicAction } from "@/lib/abuse/guard"
 import { quoteFromDb } from "@/features/services/server/quote"
 import { parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing"
@@ -276,10 +278,11 @@ export const createAppointmentAction = async (body: {
 
     // Same rules as the booking page: inside the business's hours (in its
     // timezone) and clear of every appointment that isn't cancelled.
-    const open = await isSlotOpen(supabase, {
+    const open = await isSlotOpen({
         businessId: business.business_id,
         availabilityId: service.availability,
         start: body.start,
+        serviceId: service.id,
         durationMinutes: quote.durationMinutes,
     })
     if (!open) throw new Error('That time was just booked. Please pick another.')
@@ -307,6 +310,8 @@ export const createAppointmentAction = async (body: {
             agreements: consent.record as any,
             ...(cardOnFile ? { card_on_file: cardOnFile as any } : {}),
             amount_due: quote.totalCents,
+            // Rest after this appointment, fixed now (the service's own, or the business default).
+            rest_minutes: restForService(await loadSlotSetup(pool, business.business_id), service.id),
         }])
         .select('*, business_users(*)')
         .single()
@@ -449,6 +454,23 @@ export const getBusinessByIdAction = async (businessId: string) => {
 export const getBusyIntervalsAction = async (businessId: string) => {
     const supabase = createAdminClient()
     return getBusyIntervals(supabase, businessId)
+}
+
+/**
+ * The reschedule page's slot data: the business's scheduling rules and
+ * services, busy times without this appointment, and this appointment's rest.
+ * Public (the emailed link): start/end times only, nothing about other clients.
+ */
+export const getRescheduleSlotDataAction = async (businessId: string, appointmentId: string) => {
+    const setup = await loadSlotSetup(pool, businessId)
+    const { rows: [appt] } = await pool.query(`SELECT rest_minutes, service_data FROM appointments WHERE id = $1 AND business = $2`, [appointmentId, businessId])
+    if (!appt) throw new Error('Appointment not found.')
+    return {
+        scheduling: setup.scheduling,
+        services: setup.services,
+        busy: await getBusyIntervals(null, businessId, { excludeAppointmentId: appointmentId }),
+        restAfter: appt.rest_minutes ?? restForService(setup, appt.service_data?.id),
+    }
 }
 
 export const getPolicyByIdAction = async (policyId: string) => {

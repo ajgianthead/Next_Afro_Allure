@@ -1,11 +1,14 @@
 export type TimePoint = { hour: number; minute: number }
 export type TimeRange = { start: TimePoint | null; end: TimePoint | null }
-export type WeekDay = { isChecked: boolean; timeRanges: TimeRange[] }
+/** `breaks`: times inside the day's hours that can't be booked (lunch, school run). */
+export type WeekDay = { isChecked: boolean; timeRanges: TimeRange[]; breaks?: TimeRange[] }
 export type AvailabilityData = {
     id: string
     name: string
     week: WeekDay[]
     specificDates: Record<string, TimeRange[]>
+    /** Breaks for one date; replaces that weekday's breaks (an empty list = no breaks that day). */
+    specificBreaks?: Record<string, TimeRange[]>
 }
 
 export function toTimeString(t: TimePoint | null | undefined): string {

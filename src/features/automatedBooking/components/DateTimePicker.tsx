@@ -6,6 +6,7 @@ import { ServiceType } from "@/lib/service/Service";
 import { DateTime } from "luxon";
 import React, { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { startTimesByDay } from "@/features/availability/slots";
+import { parseScheduling, restFor, slotRules } from "@/features/availability/scheduling";
 import { Loader2 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useBooking } from "../hooks/useBookingData";
@@ -39,6 +40,9 @@ export const DateTimePicker = () => {
     // its timezone), grouped by the client's calendar day.
     const getData = async (startDate: string, endDate: string) => {
         const availability = data.services.find((s) => s.id === data.selectedService)?.availability
+        // The business's scheduling rules: smart start times, breaks, rest, limits.
+        const scheduling = parseScheduling((data.booking_policy as any)?.scheduling)
+        const service = data.services.find((s) => s.id === data.selectedService)
         const result = startTimesByDay({
             schedule: data.availabilities?.find((el: any) => el.id === availability) as any,
             busy: data.appointments ?? [],
@@ -47,6 +51,7 @@ export const DateTimePicker = () => {
             tz: data.business_timezone,
             displayZone: userZone,
             durationMinutes: getServiceLength(),
+            rules: slotRules(scheduling, { services: data.services as any, restAfterMinutes: restFor(scheduling, service as any) }),
         })
         setSlots(result)
         setLoadedRange({
@@ -56,6 +61,9 @@ export const DateTimePicker = () => {
         return result
     }
 
+    /** The last day a month's calendar grid shows (up to six weeks, into the next month). */
+    const gridEnd = (m: Date) => DateTime.fromJSDate(m).setZone(userZone).startOf('month').plus({ days: 41 }).endOf('day')
+
     const buildSlotsForDay = (starts: string[]): DateTime[] =>
         starts.map(iso => DateTime.fromISO(iso).setZone(userZone))
 
@@ -63,8 +71,8 @@ export const DateTimePicker = () => {
         const initialize = async () => {
             if (data.availabilities && Object.keys(data.availabilities).length) {
                 const startDate = DateTime.now().setZone(userZone).startOf("day").toISO()!
-                // Through the end of the month on show (a date picked earlier may be next month).
-                const endDate = DateTime.fromJSDate(month).setZone(userZone).endOf("month").toISO()!
+                // Through the last day the month on show displays (its grid runs into next month).
+                const endDate = gridEnd(month).toISO()!
                 const result = await getData(startDate, endDate)
                 if (data.selectedDateTime.start) {
                     const key = DateTime.fromISO(data.selectedDateTime.start).setZone(userZone).toISODate()!
@@ -82,9 +90,11 @@ export const DateTimePicker = () => {
     // could never get past this month.
     const handleMonthChange = async (month: Date) => {
         setMonth(month)
-        const first = DateTime.fromJSDate(month).setZone(userZone).startOf('month')
+        // The grid starts in the previous month and runs into the next one:
+        // load every day it shows, so next month's first days can be picked here.
+        const first = DateTime.fromJSDate(month).setZone(userZone).startOf('month').minus({ days: 7 })
         const today = DateTime.now().setZone(userZone).startOf('day')
-        await getData((first < today ? today : first).toISO()!, first.endOf('month').toISO()!)
+        await getData((first < today ? today : first).toISO()!, gridEnd(month).toISO()!)
     }
 
     const handleDateSelect = async (day: Date | undefined) => {

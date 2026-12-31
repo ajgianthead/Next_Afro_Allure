@@ -23,6 +23,8 @@ import { parseRefundPolicy, refundPolicySaveProblem, type RefundPolicy } from '@
 import { AgreementSettingsEditor } from '@/features/agreements/components/AgreementSettingsEditor'
 import { parseAgreementSettings, type AgreementSettings } from '@/features/agreements/agreements'
 import { calculateDeposit } from '@/features/services/pricing'
+import { SchedulingSettings, type PreviewAvailability } from '@/features/availability/components/SchedulingSettings'
+import { parseScheduling, schedulingProblem, type BookableService, type SchedulingSettings as Scheduling } from '@/features/availability/scheduling'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const BRAND = {
@@ -56,6 +58,8 @@ export interface BookingSettings {
     refundPolicy: RefundPolicy | null;
     /** What clients agree to at booking. */
     agreements: AgreementSettings;
+    /** Start times, day rules, limits and rest (src/features/availability/scheduling.ts). */
+    scheduling: Scheduling;
     bookAheadValue: string
     /** When clients can book (bookingWindow.ts). */
     bookingWindow?: BookingWindow
@@ -76,6 +80,7 @@ interface PageProps {
         no_show_fee?: any;
         refund_policy?: any;
         agreements?: any;
+        scheduling?: any;
         read_before_booking: string | null;
         reschedule_day_limit: number | null;
         reschedule_limit: number | null;
@@ -83,6 +88,8 @@ interface PageProps {
     },
     paymentConfigId?: string,
     paymentConfig?: any
+    /** Services and availabilities, for the Scheduling options and preview. */
+    schedulingData?: { services: (BookableService & { availability?: string | null })[]; availabilities: PreviewAvailability[] }
 }
 
 export interface PaymentConfig {
@@ -93,7 +100,7 @@ export interface PaymentConfig {
     cashapp: { display_preference: { preference: Stripe.PaymentMethodConfiguration.Cashapp.DisplayPreference.Preference } }
 }
 
-export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, paymentConfigId }: PageProps) {
+export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, paymentConfigId, schedulingData }: PageProps) {
     const [bookingPolicy, setBookingPolicy] = useState<BookingSettings>({
         deposit: policyData.deposit,
         lateFee: parseLateFee(policyData.late_fee),
@@ -106,6 +113,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         readBeforeBooking: policyData.read_before_booking!,
         refundPolicy: parseRefundPolicy(policyData.refund_policy),
         agreements: parseAgreementSettings(policyData.agreements),
+        scheduling: parseScheduling(policyData.scheduling),
         bookAheadValue: policyData.book_ahead_value,
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
     })
@@ -132,6 +140,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
     const growth = effectivePlanType(businessUser.plan_type) === 'GROWTH'
     const [savedRefundPolicy, setSavedRefundPolicy] = useState(() => parseRefundPolicy(policyData.refund_policy))
     const refundProblem = refundPolicySaveProblem(bookingPolicy.refundPolicy, savedRefundPolicy, growth)
+    const [savedScheduling, setSavedScheduling] = useState<Scheduling | null>(() => (policyData.scheduling ? parseScheduling(policyData.scheduling) : null))
+    const schedulingIssue = schedulingProblem(bookingPolicy.scheduling, savedScheduling, growth)
     const waiverProblem = bookingPolicy.agreements.waiver.enabled && !bookingPolicy.agreements.waiver.text.trim()
     // A $100 service, to show clients' view of the policy with a deposit.
     const sampleDepositCents = bookingPolicy.deposit.enabled ? calculateDeposit(bookingPolicy.deposit as any, 10000) : null
@@ -455,6 +465,25 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 </div>
             </Section>
 
+            {/* Scheduling: start times, day rules, limits, rest */}
+            <div data-tour="settings-scheduling">
+            <Section label="Scheduling">
+                <p className="text-xs mb-4" style={{ color: BRAND.warm }}>
+                    Decide how start times are offered so your days fill up the way you want. Uses each booking’s real time, including size, length and add-ons.
+                </p>
+                <SchedulingSettings
+                    value={bookingPolicy.scheduling}
+                    onChange={scheduling => setBookingPolicy({ ...bookingPolicy, scheduling })}
+                    growth={growth}
+                    saved={savedScheduling}
+                    services={schedulingData?.services ?? []}
+                    availabilities={schedulingData?.availabilities ?? []}
+                    timezone={(businessUser as any)?.account_settings?.timezone || 'America/New_York'}
+                    onUpgrade={handleUpgrade}
+                />
+            </Section>
+            </div>
+
             {/* Refunds & cancellations */}
             <div data-tour="settings-refunds">
             <Section label="Refunds & Cancellations">
@@ -587,7 +616,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
 
             {/* Save */}
             <button
-                disabled={isLoading || !!refundProblem || waiverProblem || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
+                disabled={isLoading || !!refundProblem || !!schedulingIssue || waiverProblem || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
                 onClick={async () => {
                     setIsLoading(true)
                     setSaveMessage(null)
@@ -598,6 +627,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                         else if (res === false) setSaveMessage({ ok: false, text: 'Finish payments setup before turning on deposits.' })
                         else {
                             setSavedRefundPolicy(bookingPolicy.refundPolicy)
+                            setSavedScheduling(bookingPolicy.scheduling)
                             setSaveMessage({ ok: true, text: 'Saved.' })
                         }
                     } catch {

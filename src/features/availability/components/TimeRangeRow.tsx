@@ -29,7 +29,8 @@ export function TimeRangeRow({
     const startStr = toTimeString(range.start)
     const endStr = toTimeString(range.end)
 
-    const startMin = rangeIndex === 0 ? '00:00' : (prevEnd ? addMinute(prevEnd) : '00:00')
+    // A range can start the minute the previous one ends (12–1, then 1–2): touching ranges are one open stretch.
+    const startMin = rangeIndex === 0 ? '00:00' : (prevEnd || '00:00')
     const endMin = startStr ? addMinute(startStr) : '00:01'
 
     const isLast = rangeIndex === totalRanges - 1

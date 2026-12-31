@@ -16,7 +16,9 @@ export interface ServiceType {
     categories: string[],
     availability: string,
     style_options?: unknown,
-    prep?: unknown
+    prep?: unknown,
+    /** Rest after this service (minutes); null = the business default. */
+    rest_minutes?: number | null
 }
 export class Service {
     constructor(
@@ -32,7 +34,8 @@ export class Service {
         public categories: string[],
         public availability: string,
         public style_options: unknown = null,
-        public prep: unknown = null
+        public prep: unknown = null,
+        public rest_minutes: number | null = null
     ) { }
     toClient() {
         return {
@@ -48,7 +51,8 @@ export class Service {
             categories: this.categories,
             availability: this.availability,
             style_options: this.style_options,
-            prep: this.prep
+            prep: this.prep,
+            rest_minutes: this.rest_minutes
         }
     }
     static async createDefault(supabase: SupabaseClient<Database, any>, businessId: string, availabilityId: string) {
@@ -85,7 +89,8 @@ export class Service {
                     row.categories!,
                     row.availability,
                     row.style_options ?? null,
-                    row.prep ?? null
+                    row.prep ?? null,
+                    row.rest_minutes ?? null
                 )
             })
         }
@@ -102,7 +107,8 @@ export class Service {
             row.categories!,
             row.availability,
             row.style_options ?? null,
-            row.prep ?? null
+            row.prep ?? null,
+            row.rest_minutes ?? null
         )
     }
     static async create(supabase: SupabaseClient<Database, any>, serviceData: {
