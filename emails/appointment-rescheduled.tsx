@@ -5,6 +5,7 @@ import { EmailTemplate } from './new-appointment'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
+import { AddToCalendar } from './components/AddToCalendar'
 
 import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
@@ -56,6 +57,15 @@ export default function AppointmentRescheduled({ intro, serviceName, clientData,
                                     time={time}
                                     service={serviceName}
                                     location={businessData.businessAddress}
+                                />
+                                <AddToCalendar
+                                    appointmentId={appointmentData.id}
+                                    businessId={businessData.id}
+                                    businessName={businessData.name}
+                                    service={serviceName}
+                                    start={appointmentData.start}
+                                    end={appointmentData.end}
+                                    address={businessData.businessAddress}
                                 />
 
                                 <Row style={{ marginTop: 8 }}>

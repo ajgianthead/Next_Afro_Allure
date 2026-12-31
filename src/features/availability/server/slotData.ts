@@ -24,6 +24,8 @@ export interface SlotSetup {
 export interface BusyTime {
     start: string
     end: string
+    /** A busy time from the business's personal calendar (blocks, but isn't an appointment). */
+    hold?: boolean
 }
 
 export async function loadSlotSetup(db: SqlRunner, businessId: string): Promise<SlotSetup> {
@@ -66,10 +68,16 @@ export async function loadBusy(db: SqlRunner, businessId: string, opts: {
             AND ($4::text IS NULL OR id::text <> $4)`,
         [businessId, lo.toUTC().toISO(), hi.toUTC().toISO(), opts.excludeAppointmentId ?? null]
     )
-    return rows.map(r => {
+    const appts: BusyTime[] = rows.map(r => {
         const rest = r.rest_minutes === null || r.rest_minutes === undefined ? opts.defaultRestMinutes : Number(r.rest_minutes)
         return { start: new Date(r.start).toISOString(), end: new Date(new Date(r.end).getTime() + rest * 60_000).toISOString() }
     })
+    // Personal-calendar busy times (Calendar sync). Missing table = none.
+    const holds = await db.query(
+        `SELECT start, "end" FROM calendar_busy WHERE business_id = $1 AND "end" > $2 AND start < $3`,
+        [businessId, lo.toUTC().toISO(), hi.toUTC().toISO()]
+    ).then(r => r.rows, () => [] as any[])
+    return [...appts, ...holds.map(h => ({ start: new Date(h.start).toISOString(), end: new Date(h.end).toISOString(), hold: true }))]
 }
 
 /** Rest after a new booking of this service. */
@@ -163,10 +171,14 @@ export async function loadBusyVia(admin: Admin, businessId: string, opts: {
     // Before the rest_minutes migration: everyone gets the default rest.
     if (error) ({ data, error } = await query('start, end'))
     if (error) throw new Error(error.message)
-    return ((data ?? []) as any[]).map(r => {
+    const appts: BusyTime[] = ((data ?? []) as any[]).map(r => {
         const rest = r.rest_minutes === null || r.rest_minutes === undefined ? opts.defaultRestMinutes : Number(r.rest_minutes)
         return { start: new Date(r.start).toISOString(), end: new Date(new Date(r.end).getTime() + rest * 60_000).toISOString() }
     })
+    // Personal-calendar busy times (Calendar sync). Missing table = none.
+    const { data: holds } = await admin.from('calendar_busy').select('start, end')
+        .eq('business_id', businessId).gt('end', lo.toUTC().toISO()).lt('start', hi.toUTC().toISO())
+    return [...appts, ...((holds ?? []) as any[]).map(h => ({ start: new Date(h.start).toISOString(), end: new Date(h.end).toISOString(), hold: true }))]
 }
 
 /** slotIsOpen over Supabase's HTTPS client (no transaction needed). */

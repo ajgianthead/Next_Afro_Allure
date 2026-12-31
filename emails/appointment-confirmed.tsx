@@ -5,6 +5,7 @@ import { EmailTemplate } from './new-appointment'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
+import { AddToCalendar } from './components/AddToCalendar'
 import { PrepBlock } from './components/PrepBlock'
 import { AgreementsBlock, PolicyBlock } from './components/PolicyBlock'
 
@@ -57,6 +58,15 @@ export default function AppointmentConfirmed({ intro, serviceName, clientData, b
                                     date={date}
                                     time={time}
                                     service={serviceName}
+                                />
+                                <AddToCalendar
+                                    appointmentId={appointmentData.id}
+                                    businessId={businessData.id}
+                                    businessName={businessData.name}
+                                    service={serviceName}
+                                    start={appointmentData.start}
+                                    end={appointmentData.end}
+                                    address={businessData.businessAddress}
                                 />
 
                                 <PrepBlock prep={prep} />

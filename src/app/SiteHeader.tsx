@@ -24,6 +24,7 @@ const ROUTE_LABELS: Record<string, string> = {
     '/dashboard/booking-settings/scheduling': 'Scheduling',
     '/dashboard/booking-settings/policies': 'Policies & agreements',
     '/dashboard/booking-settings/messages': 'Reminders & messages',
+    '/dashboard/booking-settings/calendar': 'Calendar sync',
     '/dashboard/monetization': 'Monetization',
     '/dashboard/services': 'Services',
     '/dashboard/notifications': 'Notifications',
