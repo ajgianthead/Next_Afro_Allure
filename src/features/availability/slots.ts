@@ -152,8 +152,9 @@ export interface StartTimesOptions {
 
 /** Every start time in from..to that clients can book, ascending (epoch ms). */
 export function startTimes(opts: StartTimesOptions): number[] {
+    // 0 minutes is allowed: the booking takes a start time and no space.
     const duration = Math.round(Number(opts.durationMinutes) * MINUTE)
-    if (!(duration > 0)) return []
+    if (!(duration >= 0)) return []
     if (opts.rules) return ruledStartTimes(opts, duration, opts.rules)
     const step = (opts.stepMinutes ?? SLOT_STEP_MINUTES) * MINUTE
     const fromMs = toMs(opts.from)
@@ -161,7 +162,7 @@ export function startTimes(opts: StartTimesOptions): number[] {
     const earliest = Math.max(fromMs, opts.notBefore === undefined ? Date.now() : toMs(opts.notBefore))
     const out: number[] = []
     for (const w of freeWindows(opts.schedule, opts.busy, opts.from, opts.to, opts.tz)) {
-        for (let t = w.start; t + duration <= w.end; t += step) {
+        for (let t = w.start; t + duration <= w.end && t < w.end; t += step) {
             if (t >= earliest && t < toMsVal) out.push(t)
         }
     }
@@ -263,7 +264,8 @@ function ruledStartTimes(opts: StartTimesOptions, duration: number, rules: SlotR
             const latest = seg.end - duration - restNeed
             if (latest < seg.start) continue
             const fits = (t: number) => {
-                if (t < seg.start || t > latest || t < earliest || t < fromMs || t >= toMsVal) return false
+                // A 0-minute booking still has to start before closing.
+                if (t < seg.start || t > latest || t >= seg.end || t < earliest || t < fromMs || t >= toMsVal) return false
                 const m = localMin(t)
                 if (rules.finishBy !== null && m + durMin > rules.finishBy) return false
                 if (rules.lastStart !== null && m > rules.lastStart) return false
@@ -279,7 +281,8 @@ function ruledStartTimes(opts: StartTimesOptions, duration: number, rules: SlotR
             const grid: number[] = []
             for (let t = seg.start; t <= latest; t += step) grid.push(t)
             for (const t of always) if (fits(t)) out.add(t)
-            if (!rules.smart) { for (const t of grid) if (fits(t)) out.add(t); continue }
+            // A 0-minute booking can't leave a gap, so smart scheduling has nothing to do.
+            if (!rules.smart || duration === 0) { for (const t of grid) if (fits(t)) out.add(t); continue }
 
             // Smart: a start may not leave a gap smaller than the smallest bookable option.
             // Time after the finish-by can't hold an appointment, so gaps are measured to it.

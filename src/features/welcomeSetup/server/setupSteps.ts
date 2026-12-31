@@ -176,8 +176,8 @@ export async function saveServices(ctx: SetupContext, services: ServiceData[], k
 
     if (!services.length) return { ok: false, error: 'Add at least one service.' }
     for (const service of services) {
+        // 0 hours and 0 minutes are allowed.
         const problem = serviceFormProblem(service, parseStyleOptions(service.style_options) ?? STYLE_OPTIONS_OFF)
-            ?? (service.length > 0 ? null : 'Set how long this service takes.')
         if (problem) return { ok: false, error: `${service.name.trim() || 'A service'}: ${problem}` }
     }
 

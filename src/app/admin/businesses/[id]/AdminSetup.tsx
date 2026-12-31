@@ -22,16 +22,18 @@ import { HoursStep } from '@/features/welcomeSetup/components/steps/HoursStep'
 import { ServicesStep } from '@/features/welcomeSetup/components/steps/ServicesStep'
 import { PoliciesStep } from '@/features/welcomeSetup/components/steps/PoliciesStep'
 import { StepsOutsideDialog } from '@/features/welcomeSetup/components/shared'
-import { getDepositAction, saveDepositAction, type DepositSetting } from '@/features/admin/server/actions'
+import { getDepositAction, getSchedulingAction, saveDepositAction, saveSchedulingAction, type AdminSchedulingData, type DepositSetting } from '@/features/admin/server/actions'
+import { SchedulingSettings } from '@/features/availability/components/SchedulingSettings'
 import { ADMIN, buttonStyle } from '../../ui'
 
-type Section = 'services' | 'hours' | 'deposit' | 'policies' | 'location'
+type Section = 'services' | 'hours' | 'deposit' | 'policies' | 'scheduling' | 'location'
 
 const SECTIONS: { key: Section; label: string }[] = [
     { key: 'services', label: 'Services' },
     { key: 'hours', label: 'Hours' },
     { key: 'deposit', label: 'Deposit' },
     { key: 'policies', label: 'Booking rules' },
+    { key: 'scheduling', label: 'Scheduling' },
     { key: 'location', label: 'Location' },
 ]
 
@@ -57,10 +59,16 @@ export function AdminSetup({ businessId, done }: { businessId: string; done: Par
     const knownServiceIds = useRef<string[]>([])
     const [policy, setPolicy] = useState<WelcomePolicy>({ cancelDayLimit: 0, rescheduleDayLimit: 0, rescheduleLimit: 0, bookAheadValue: '1 month', readBeforeBooking: '' })
     const [deposit, setDeposit] = useState<DepositSetting>({ enabled: false, type: 'flat', value: 25 })
+    // Scheduling (smart start times, day rules, limits, rest), with the owner's preview.
+    const [scheduling, setScheduling] = useState<AdminSchedulingData | null>(null)
 
     const load = async () => {
         setLoadError(null)
-        const [res, dep] = await Promise.all([getWelcomeSetupAction(businessId).catch(() => null), getDepositAction(businessId).catch(() => null)])
+        const [res, dep, sched] = await Promise.all([
+            getWelcomeSetupAction(businessId).catch(() => null),
+            getDepositAction(businessId).catch(() => null),
+            getSchedulingAction(businessId).catch(() => null),
+        ])
         if (!res?.ok) {
             setLoadError(res?.error ?? 'Could not load this business.')
             return
@@ -81,6 +89,7 @@ export function AdminSetup({ businessId, done }: { businessId: string; done: Par
         }
         setPolicy(data.policy)
         if (dep?.ok) setDeposit(dep.data)
+        if (sched?.ok) setScheduling(sched.data)
         setLoaded(true)
     }
 
@@ -143,6 +152,13 @@ export function AdminSetup({ businessId, done }: { businessId: string; done: Par
             const res = await saveWelcomePoliciesAction(policy, businessId)
             return res.ok ? null : res.error
         }),
+        scheduling: () => run('scheduling', async () => {
+            if (!scheduling) return 'Scheduling couldn’t be loaded.'
+            const res = await saveSchedulingAction(businessId, scheduling.scheduling)
+            if (!res.ok) return res.error
+            setScheduling(prev => (prev ? { ...prev, saved: prev.scheduling } : prev))
+            return null
+        }),
         location: () => run('location', async () => {
             const fieldErrors = validateBusinessAddress(address, { required: true })
             setAddressErrors(fieldErrors)
@@ -186,6 +202,18 @@ export function AdminSetup({ businessId, done }: { businessId: string; done: Par
                 )}
                 {section === 'hours' && <HoursStep schedules={schedules} planType={planType} onChange={setSchedules} />}
                 {section === 'policies' && <PoliciesStep policy={policy} onChange={setPolicy} />}
+                {section === 'scheduling' && (scheduling ? (
+                    <SchedulingSettings
+                        value={scheduling.scheduling}
+                        onChange={next => { setScheduling(prev => (prev ? { ...prev, scheduling: next } : prev)); setMsg(null) }}
+                        growth={scheduling.growth}
+                        saved={scheduling.saved}
+                        services={scheduling.services}
+                        availabilities={scheduling.availabilities}
+                        timezone={scheduling.timezone}
+                        onUpgrade={() => setMsg({ ok: false, text: 'That option comes with Growth. Change this business’s plan first.' })}
+                    />
+                ) : <p className="text-sm">Scheduling couldn’t be loaded.</p>)}
                 {section === 'location' && (
                     <LocationStep address={address} errors={addressErrors} onChange={(key, value) => { setAddress(prev => ({ ...prev, [key]: value })); setMsg(null) }} />
                 )}

@@ -19,9 +19,9 @@ describe('validateAppointmentTimes', () => {
     it('rejects a past date', () => {
         expect(validateAppointmentTimes(yesterday, '17:00', '18:00', now)).toMatch(/past date/)
     })
-    it('rejects an end before (or equal to) the start', () => {
-        expect(validateAppointmentTimes(tomorrow, '17:00', '16:00', now)).toMatch(/after the start/)
-        expect(validateAppointmentTimes(tomorrow, '17:00', '17:00', now)).toMatch(/after the start/)
+    it('rejects an end before the start, and allows 0 minutes', () => {
+        expect(validateAppointmentTimes(tomorrow, '17:00', '16:00', now)).toMatch(/before the start/)
+        expect(validateAppointmentTimes(tomorrow, '17:00', '17:00', now)).toBeNull()
     })
     it('allows any time on a future day', () => {
         expect(validateAppointmentTimes(tomorrow, '08:00', '09:00', now)).toBeNull()
