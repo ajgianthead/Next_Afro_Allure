@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { DateTime } from "luxon"
-import pool from "@/app/utils/dbPool"
-import { loadBusy, loadSlotSetup } from "@/features/availability/server/slotData"
+import { createAdminClient } from "@/app/utils/supabase/admin"
+import { loadBusyVia, loadSlotSetupVia } from "@/features/availability/server/slotData"
 
 /**
  * What the public booking/reschedule pages need to know about existing
@@ -15,10 +15,12 @@ export interface BusyInterval {
     end: string
 }
 
-export async function getBusyIntervals(_supabase: SupabaseClient<any, any, any> | null, businessId: string, opts: { excludeAppointmentId?: string } = {}): Promise<BusyInterval[]> {
-    const setup = await loadSlotSetup(pool, businessId)
+export async function getBusyIntervals(supabase: SupabaseClient<any, any, any> | null, businessId: string, opts: { excludeAppointmentId?: string } = {}): Promise<BusyInterval[]> {
+    // Supabase's HTTPS client, as before: public pages don't use the direct Postgres connection.
+    const db = supabase ?? createAdminClient()
+    const setup = await loadSlotSetupVia(db, businessId)
     const now = DateTime.now()
-    return loadBusy(pool, businessId, {
+    return loadBusyVia(db, businessId, {
         from: now.toMillis(),
         to: now.plus({ months: 13 }).toMillis(),
         tz: setup.tz,

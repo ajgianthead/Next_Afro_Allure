@@ -25,8 +25,8 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
             ? db.from('availabilities').select('availability_data').eq('id', business.default_availability).eq('business_id', businessId).maybeSingle()
             : db.from('availabilities').select('availability_data').eq('business_id', businessId).order('created_at', { ascending: true }).limit(1).maybeSingle(),
         business.booking_policies
-            ? db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee, refund_policy').eq('id', business.booking_policies).maybeSingle()
-            : db.from('business_policies').select('cancel_day_limit, reschedule_day_limit, read_before_booking, deposit, late_fee, no_show_fee, refund_policy').eq('business', businessId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+            ? db.from('business_policies').select('*').eq('id', business.booking_policies).maybeSingle()
+            : db.from('business_policies').select('*').eq('business', businessId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         db.from('reviews').select('name, rating, details, created_at').eq('business_id', businessId).order('created_at', { ascending: false }).limit(30),
         db.from('marketplace_profile').select('business_bio').eq('business_id', businessId).maybeSingle(),
     ])

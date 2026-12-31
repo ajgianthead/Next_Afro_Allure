@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { requireOwnBusinessId } from '@/lib/auth/requireBusinessOwner'
 import type { TimeRange } from '../utils'
+import { hasColumn } from '@/lib/db/columns'
 
 type Result = { ok: true } | { ok: false; error: string }
 
@@ -16,6 +17,7 @@ export async function setAppointmentRestAction(appointmentId: string, minutes: n
     try { businessId = await requireOwnBusinessId() } catch { return { ok: false, error: 'Please sign in again.' } }
     const rest = minutes === null ? null : Math.round(Number(minutes))
     if (rest !== null && !(Number.isInteger(rest) && rest >= 0 && rest <= 240)) return { ok: false, error: 'Rest can be up to 4 hours.' }
+    if (!(await hasColumn('appointments', 'rest_minutes'))) return { ok: false, error: 'Rest times aren’t available yet. Please try again later.' }
     const { data, error } = await createAdminClient().from('appointments')
         .update({ rest_minutes: rest }).eq('id', appointmentId).eq('business', businessId).select('id')
     if (error) return { ok: false, error: error.message }

@@ -11,8 +11,8 @@ import { scheduleAndStoreReminders, sendConfirmationTexts } from "@/features/sha
 import { DateTime } from "luxon"
 import { getBusyIntervals } from "./busyIntervals"
 import { isSlotOpen } from "@/features/availability/server/slotCheck"
-import { loadSlotSetup, restForService } from "@/features/availability/server/slotData"
-import pool from "@/app/utils/dbPool"
+import { loadSlotSetup, loadSlotSetupVia, restForService } from "@/features/availability/server/slotData"
+import { onlyExistingColumns } from "@/lib/db/columns"
 import { guardPublicAction } from "@/lib/abuse/guard"
 import { quoteFromDb } from "@/features/services/server/quote"
 import { parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing"
@@ -246,7 +246,7 @@ export const createAppointmentAction = async (body: {
 
     const { data: policy } = await supabase
         .from('business_policies')
-        .select('id, deposit, reschedule_limit, refund_policy, agreements, no_show_fee')
+        .select('*')
         .eq('id', business.booking_policies)
         .maybeSingle()
     if ((policy?.deposit as any)?.enabled && business.completed_stripe_onboarding) {
@@ -289,7 +289,7 @@ export const createAppointmentAction = async (body: {
 
     const { data, error } = await supabase
         .from('appointments')
-        .insert([{
+        .insert([await onlyExistingColumns('appointments', {
             business: business.business_id,
             client_metadata: clientMetadata,
             start: start.toUTC().toISO()!,
@@ -311,8 +311,8 @@ export const createAppointmentAction = async (body: {
             ...(cardOnFile ? { card_on_file: cardOnFile as any } : {}),
             amount_due: quote.totalCents,
             // Rest after this appointment, fixed now (the service's own, or the business default).
-            rest_minutes: restForService(await loadSlotSetup(pool, business.business_id), service.id),
-        }])
+            rest_minutes: restForService(await loadSlotSetupVia(supabase, business.business_id), service.id),
+        } as Record<string, any>, ['agreements', 'card_on_file', 'rest_minutes']) as any])
         .select('*, business_users(*)')
         .single()
     // no_overlapping_bookings: someone else booked it in the same moment.
@@ -462,14 +462,15 @@ export const getBusyIntervalsAction = async (businessId: string) => {
  * Public (the emailed link): start/end times only, nothing about other clients.
  */
 export const getRescheduleSlotDataAction = async (businessId: string, appointmentId: string) => {
-    const setup = await loadSlotSetup(pool, businessId)
-    const { rows: [appt] } = await pool.query(`SELECT rest_minutes, service_data FROM appointments WHERE id = $1 AND business = $2`, [appointmentId, businessId])
+    const admin = createAdminClient()
+    const setup = await loadSlotSetupVia(admin, businessId)
+    const { data: appt } = await admin.from('appointments').select('*').eq('id', appointmentId).eq('business', businessId).maybeSingle()
     if (!appt) throw new Error('Appointment not found.')
     return {
         scheduling: setup.scheduling,
         services: setup.services,
         busy: await getBusyIntervals(null, businessId, { excludeAppointmentId: appointmentId }),
-        restAfter: appt.rest_minutes ?? restForService(setup, appt.service_data?.id),
+        restAfter: appt.rest_minutes ?? restForService(setup, (appt.service_data as any)?.id),
     }
 }
 

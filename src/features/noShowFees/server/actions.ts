@@ -24,7 +24,7 @@ async function loadDeposit(businessId: string, appointmentId: string) {
     const supabase = createAdminClient()
     const { data: appt } = await supabase
         .from('appointments')
-        .select('id, business, status, deposit_charge_id, card_on_file, paid_deposit, paid_amount, client_metadata, service_data, no_show_fee_status, no_show_fee_cents, no_show_fee_error')
+        .select('*')
         .eq('id', appointmentId)
         .eq('business', businessId)
         .maybeSingle()

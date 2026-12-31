@@ -1,5 +1,6 @@
 'use server'
 
+import { hasColumn } from '@/lib/db/columns'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { parsePrep, parseStyleOptions } from '@/features/services/pricing'
 import { createClient } from '@/app/utils/supabase/server'
@@ -39,6 +40,9 @@ export const getPublicImgURL = async (path: string): Promise<string> => {
 
 // Style options and prep are validated before saving; a disabled or empty
 // options block is stored as null. Omitted fields are left unchanged.
+// Set per save (rest_minutes only exists once the smart scheduling migration has run).
+let restColumnReady = false
+
 function styleFields(serviceData: ServiceData) {
     const fields: { style_options?: any; prep?: any; rebook_weeks?: number | null; rest_minutes?: number | null } = {}
     if ('style_options' in serviceData) fields.style_options = parseStyleOptions(serviceData.style_options)
@@ -47,7 +51,7 @@ function styleFields(serviceData: ServiceData) {
         const weeks = Number(serviceData.rebook_weeks)
         fields.rebook_weeks = serviceData.rebook_weeks != null && Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : null
     }
-    if ('rest_minutes' in serviceData) {
+    if ('rest_minutes' in serviceData && restColumnReady) {
         const rest = Number(serviceData.rest_minutes)
         fields.rest_minutes = serviceData.rest_minutes != null && Number.isInteger(rest) && rest >= 0 && rest <= 240 ? rest : null
     }
@@ -60,6 +64,7 @@ export const createServiceAction = async (
     db?: SupabaseClient
 ) => {
     const supabase = await clientOr(db)
+    restColumnReady = await hasColumn('services', 'rest_minutes')
     const { data, error } = await supabase
         .from('services')
         .insert({
@@ -88,6 +93,7 @@ export const updateServiceAction = async (
     db?: SupabaseClient
 ) => {
     const supabase = await clientOr(db)
+    restColumnReady = await hasColumn('services', 'rest_minutes')
     const { data, error } = await supabase
         .from('services')
         .update({

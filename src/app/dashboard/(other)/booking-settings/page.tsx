@@ -68,7 +68,7 @@ export default async function Page() {
 
     // For the Scheduling section's options and live preview.
     const [{ data: services }, { data: availabilities }] = await Promise.all([
-        supabase.from('services').select('id, name, length, style_options, rest_minutes, availability').eq('business', businessUser.business_id),
+        supabase.from('services').select('*').eq('business', businessUser.business_id),
         supabase.from('availabilities').select('id, availability_data').eq('business_id', businessUser.business_id),
     ])
 

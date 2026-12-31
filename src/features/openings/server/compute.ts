@@ -7,8 +7,7 @@ import { getBusyIntervals } from '@/features/shared/appointments/busyIntervals'
 import { Availability } from '@/features/availability/server/models/Availability'
 import { startTimes } from '@/features/availability/slots'
 import { bookableOptions, slotRules } from '@/features/availability/scheduling'
-import { loadSlotSetup, restForService } from '@/features/availability/server/slotData'
-import pool from '@/app/utils/dbPool'
+import { loadSlotSetupVia, restForService } from '@/features/availability/server/slotData'
 
 /** The furthest ahead openings are worked out (the Month look reaches the end of next month). */
 export const MAX_OPENING_DAYS = 62
@@ -48,7 +47,7 @@ export async function computeOpenings(
     const busy = await getBusyIntervals(supabase, businessId)
     // The same times the booking page offers (scheduling rules, breaks, rest,
     // limits), for this service's shortest size/length.
-    const setup = await loadSlotSetup(pool, businessId)
+    const setup = await loadSlotSetupVia(supabase, businessId)
     const own = setup.services.filter(s => s.id === service.id)
     const minutes = bookableOptions(own)[0]?.minutes ?? (Number(service.length) || 60)
     const starts = startTimes({

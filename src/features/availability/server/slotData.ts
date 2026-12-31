@@ -29,13 +29,14 @@ export interface BusyTime {
 export async function loadSlotSetup(db: SqlRunner, businessId: string): Promise<SlotSetup> {
     const [{ rows: [biz] }, { rows: services }] = await Promise.all([
         db.query(
-            `SELECT bu.account_settings, bp.scheduling
+            `SELECT bu.account_settings, to_jsonb(bp) -> 'scheduling' AS scheduling
                FROM business_users bu
                LEFT JOIN business_policies bp ON bp.id::text = bu.booking_policies::text
               WHERE bu.business_id = $1`,
             [businessId]
         ),
-        db.query(`SELECT id, name, length, style_options, rest_minutes FROM services WHERE business = $1`, [businessId]),
+        // Read through the row's JSON so this works before the rest_minutes migration runs.
+        db.query(`SELECT id, name, length, style_options, (to_jsonb(s) ->> 'rest_minutes')::int AS rest_minutes FROM services s WHERE business = $1`, [businessId]),
     ])
     return {
         tz: resolveTimezone(biz?.account_settings?.timezone),
@@ -60,7 +61,7 @@ export async function loadBusy(db: SqlRunner, businessId: string, opts: {
     const lo = DateTime.min(from.startOf('month'), from.startOf('week')).minus({ days: 1 })
     const hi = DateTime.max(to.endOf('month'), to.endOf('week')).plus({ days: 1 })
     const { rows } = await db.query(
-        `SELECT start, "end", rest_minutes FROM appointments
+        `SELECT start, "end", (to_jsonb(a) ->> 'rest_minutes')::int AS rest_minutes FROM appointments a
           WHERE business = $1 AND status != 'CANCELLED' AND "end" > $2 AND start < $3
             AND ($4::text IS NULL OR id::text <> $4)`,
         [businessId, lo.toUTC().toISO(), hi.toUTC().toISO(), opts.excludeAppointmentId ?? null]
@@ -101,6 +102,10 @@ export async function slotIsOpen(db: SqlRunner, opts: {
         defaultRestMinutes: setup.scheduling.restMinutes,
         excludeAppointmentId: opts.excludeAppointmentId,
     })
+    return checkStart(setup, busy, opts)
+}
+
+function checkStart(setup: SlotSetup, busy: BusyTime[], opts: Parameters<typeof slotIsOpen>[1]): boolean {
     const rest = opts.restMinutes ?? restForService(setup, opts.serviceId)
     const rules = slotRules(setup.scheduling, { services: setup.services, restAfterMinutes: rest })
     const check = (r: typeof rules) => isBookableStart({ schedule: opts.availability, busy, tz: setup.tz, durationMinutes: opts.durationMinutes, start: opts.start, rules: r })
@@ -108,4 +113,73 @@ export async function slotIsOpen(db: SqlRunner, opts: {
     // client already picked (someone else's booking may have changed the best
     // times while they were choosing). Every other rule is enforced.
     return check(rules) || (rules.mode === 'open' && rules.smart && check({ ...rules, smart: false }))
+}
+
+// ─── The same, over Supabase's HTTPS client ──────────────────────────────────
+// For public pages (booking, reschedule) and the openings graphic: they don't
+// need a transaction, and shouldn't depend on the direct Postgres connection.
+
+type Admin = {
+    from: (table: string) => any
+}
+
+export async function loadSlotSetupVia(admin: Admin, businessId: string): Promise<SlotSetup> {
+    const { data: biz } = await admin.from('business_users').select('account_settings, booking_policies').eq('business_id', businessId).maybeSingle()
+    const [{ data: policy }, { data: services }] = await Promise.all([
+        biz?.booking_policies
+            ? admin.from('business_policies').select('*').eq('id', biz.booking_policies).maybeSingle()
+            : Promise.resolve({ data: null }),
+        // '*' so this works before (and after) new service columns exist.
+        admin.from('services').select('*').eq('business', businessId),
+    ])
+    return {
+        tz: resolveTimezone(biz?.account_settings?.timezone),
+        scheduling: parseScheduling(policy?.scheduling),
+        services: ((services ?? []) as any[]).map(s => ({ id: s.id, name: s.name, length: Number(s.length) || 0, style_options: s.style_options, rest_minutes: s.rest_minutes ?? null })),
+    }
+}
+
+export async function loadBusyVia(admin: Admin, businessId: string, opts: {
+    from: string | number | Date
+    to: string | number | Date
+    tz: string
+    defaultRestMinutes: number
+    excludeAppointmentId?: string
+}): Promise<BusyTime[]> {
+    const from = DateTime.fromMillis(new Date(opts.from).getTime(), { zone: opts.tz })
+    const to = DateTime.fromMillis(new Date(opts.to).getTime(), { zone: opts.tz })
+    const lo = DateTime.min(from.startOf('month'), from.startOf('week')).minus({ days: 1 })
+    const hi = DateTime.max(to.endOf('month'), to.endOf('week')).plus({ days: 1 })
+    const query = (columns: string) => {
+        let q = admin.from('appointments').select(columns)
+            .eq('business', businessId)
+            .neq('status', 'CANCELLED')
+            .gt('end', lo.toUTC().toISO())
+            .lt('start', hi.toUTC().toISO())
+        if (opts.excludeAppointmentId) q = q.neq('id', opts.excludeAppointmentId)
+        return q
+    }
+    let { data, error } = await query('start, end, rest_minutes')
+    // Before the rest_minutes migration: everyone gets the default rest.
+    if (error) ({ data, error } = await query('start, end'))
+    if (error) throw new Error(error.message)
+    return ((data ?? []) as any[]).map(r => {
+        const rest = r.rest_minutes === null || r.rest_minutes === undefined ? opts.defaultRestMinutes : Number(r.rest_minutes)
+        return { start: new Date(r.start).toISOString(), end: new Date(new Date(r.end).getTime() + rest * 60_000).toISOString() }
+    })
+}
+
+/** slotIsOpen over Supabase's HTTPS client (no transaction needed). */
+export async function slotIsOpenVia(admin: Admin, opts: Parameters<typeof slotIsOpen>[1]): Promise<boolean> {
+    const start = DateTime.fromISO(opts.start, { setZone: true })
+    if (!start.isValid || !opts.availability) return false
+    const setup = await loadSlotSetupVia(admin, opts.businessId)
+    const busy = await loadBusyVia(admin, opts.businessId, {
+        from: start.toMillis(),
+        to: start.plus({ minutes: opts.durationMinutes }).toMillis(),
+        tz: setup.tz,
+        defaultRestMinutes: setup.scheduling.restMinutes,
+        excludeAppointmentId: opts.excludeAppointmentId,
+    })
+    return checkStart(setup, busy, opts)
 }
