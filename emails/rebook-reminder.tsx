@@ -10,12 +10,16 @@ export interface RebookReminderProps {
     /** e.g. "6 weeks" */
     sinceText: string
     bookingUrl: string
+    /** Services the business recommends, each with its own "Book" button (empty: one button for bookingUrl). */
+    recommendations?: { name: string; url: string }[]
+    /** The business's own opening (src/features/messages), tags filled in. */
+    intro?: string
 }
 
 const serif = "Georgia, 'Times New Roman', serif"
 const sans = 'Arial, Helvetica, sans-serif'
 
-export default function RebookReminderEmail({ clientFirstName, businessName, serviceName, sinceText, bookingUrl }: RebookReminderProps) {
+export default function RebookReminderEmail({ intro, clientFirstName, businessName, serviceName, sinceText, bookingUrl, recommendations = [] }: RebookReminderProps) {
     return (
         <Html lang="en">
             <Head />
@@ -30,17 +34,37 @@ export default function RebookReminderEmail({ clientFirstName, businessName, ser
                                     Time for your next {serviceName}?
                                 </Text>
                                 <Text style={{ fontFamily: sans, fontSize: 15, color: '#3A3532', margin: '0 0 24px 0', lineHeight: 1.6 }}>
-                                    Hi {clientFirstName}, it&apos;s been about {sinceText} since your last {serviceName} with {businessName}.
-                                    Book now to keep your style fresh and get the time that works for you before it&apos;s taken.
+                                    {intro ?? <>Hi {clientFirstName}, it&apos;s been about {sinceText} since your last {serviceName} with {businessName}.
+                                    Book now to keep your style fresh and get the time that works for you before it&apos;s taken.</>}
                                 </Text>
-                                <Section style={{ textAlign: 'center' }}>
-                                    <Button
-                                        href={bookingUrl}
-                                        style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF', fontFamily: sans, fontSize: 14, padding: '12px 24px', borderRadius: 10, textDecoration: 'none' }}
-                                    >
-                                        Book my next appointment
-                                    </Button>
-                                </Section>
+                                {recommendations.length > 1 ? (
+                                    <Section>
+                                        <Text style={{ fontFamily: sans, fontSize: 13, color: '#6F6863', margin: '0 0 10px 0', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                                            {businessName} recommends
+                                        </Text>
+                                        {recommendations.map(r => (
+                                            <Section key={r.url} style={{ border: '1px solid #E8E2D6', borderRadius: 12, padding: '12px 16px', marginBottom: 10 }}>
+                                                <Row>
+                                                    <Column style={{ fontFamily: sans, fontSize: 15, color: '#1A1818' }}>{r.name}</Column>
+                                                    <Column align="right">
+                                                        <Button href={r.url} style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF', fontFamily: sans, fontSize: 13, padding: '9px 16px', borderRadius: 9, textDecoration: 'none' }}>
+                                                            {r.name === serviceName ? 'Book again' : 'Book'}
+                                                        </Button>
+                                                    </Column>
+                                                </Row>
+                                            </Section>
+                                        ))}
+                                    </Section>
+                                ) : (
+                                    <Section style={{ textAlign: 'center' }}>
+                                        <Button
+                                            href={recommendations[0]?.url ?? bookingUrl}
+                                            style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF', fontFamily: sans, fontSize: 14, padding: '12px 24px', borderRadius: 10, textDecoration: 'none' }}
+                                        >
+                                            {recommendations[0] && recommendations[0].name !== serviceName ? `Book ${recommendations[0].name}` : 'Book my next appointment'}
+                                        </Button>
+                                    </Section>
+                                )}
                             </Column>
                         </Row>
                     </Section>

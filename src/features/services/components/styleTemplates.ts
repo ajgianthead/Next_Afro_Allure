@@ -1,4 +1,5 @@
 import { fillGrid, type HairSetting, type ServicePrep, type StyleOption, type StyleOptions } from '../pricing'
+import { INDUSTRY_LABELS, type Industry, type OptionLabels } from '../industries'
 
 /**
  * Starter setups for common braid and loc services. Picking one fills in
@@ -9,6 +10,10 @@ import { fillGrid, type HairSetting, type ServicePrep, type StyleOption, type St
 export interface StyleTemplate {
     id: string
     name: string
+    /** Which kind of business it's for (hair when not set). */
+    industry?: Industry
+    /** Names for the option groups and supplies (the industry's when not set). */
+    labels?: OptionLabels
     sizes: string[]
     lengths: string[]
     /** Price of the first size × first length, then the change for each step. */
@@ -87,6 +92,54 @@ export const STYLE_TEMPLATES: StyleTemplate[] = [
         hair: { mode: 'none', price: 0, note: '' },
         prep: LOC_PREP,
     },
+    // ─── Nails ──────────────────────────────────────────────────────────────
+    {
+        id: 'acrylic-full-set', name: 'Acrylic full set', industry: 'nails', sizes: [], lengths: ['Short', 'Medium', 'Long', 'XL'],
+        basePrice: 5500, sizeStep: 0, lengthStep: 1000, sizeMinutesStep: 0, lengthMinutesStep: 15, baseMinutes: 90,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: 'Please arrive with bare nails, or book a removal with your set.', checklist: ['No polish or old enhancements (unless removal is booked)'], requireAgreement: false },
+    },
+    {
+        id: 'gel-x', name: 'Gel-X / soft gel extensions', industry: 'nails', sizes: ['Square', 'Almond', 'Coffin', 'Stiletto'], lengths: ['Short', 'Medium', 'Long'],
+        basePrice: 6000, sizeStep: 0, lengthStep: 1000, sizeMinutesStep: 0, lengthMinutesStep: 15, baseMinutes: 90,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: '', checklist: [], requireAgreement: false },
+    },
+    {
+        id: 'acrylic-fill', name: 'Acrylic fill', industry: 'nails', sizes: [], lengths: ['Short', 'Medium', 'Long'],
+        basePrice: 4000, sizeStep: 0, lengthStep: 500, sizeMinutesStep: 0, lengthMinutesStep: 10, baseMinutes: 60,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: '', checklist: [], requireAgreement: false },
+    },
+    // ─── Lashes ─────────────────────────────────────────────────────────────
+    {
+        id: 'lash-extensions', name: 'Lash extensions', industry: 'lashes', sizes: ['Classic', 'Hybrid', 'Volume', 'Mega volume'], lengths: ['Fill (2 weeks)', 'Fill (3 weeks)', 'Full set'],
+        basePrice: 7000, sizeStep: 2500, lengthStep: 2500, sizeMinutesStep: 15, lengthMinutesStep: 30, baseMinutes: 75,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: 'Please arrive with clean lashes and no eye makeup.', checklist: ['No mascara or eye makeup', 'No caffeine right before (it helps you keep still)'], requireAgreement: true },
+    },
+    // ─── Makeup ─────────────────────────────────────────────────────────────
+    {
+        id: 'makeup', name: 'Makeup application', industry: 'makeup', sizes: ['Natural', 'Soft glam', 'Full glam', 'Bridal'], lengths: [],
+        basePrice: 8000, sizeStep: 2500, lengthStep: 0, sizeMinutesStep: 15, lengthMinutesStep: 0, baseMinutes: 60,
+        hair: { mode: 'optional', price: 1500, note: 'Strip lashes' },
+        labels: { size: 'Look', length: '', supplies: 'Lashes' },
+        prep: { instructions: 'Please arrive with a clean, moisturized face.', checklist: ['No makeup on', 'Bring inspiration photos'], requireAgreement: false },
+    },
+    // ─── Brows ──────────────────────────────────────────────────────────────
+    {
+        id: 'brows', name: 'Brow services', industry: 'brows', sizes: ['Shape & tint', 'Lamination', 'Lamination + tint'], lengths: [],
+        basePrice: 4500, sizeStep: 2000, lengthStep: 0, sizeMinutesStep: 15, lengthMinutesStep: 0, baseMinutes: 45,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: '', checklist: [], requireAgreement: false },
+    },
+    // ─── Barber ─────────────────────────────────────────────────────────────
+    {
+        id: 'haircut', name: 'Haircut', industry: 'barber', sizes: ['Cut', 'Cut + beard', 'Cut + design'], lengths: [],
+        basePrice: 3500, sizeStep: 1000, lengthStep: 0, sizeMinutesStep: 15, lengthMinutesStep: 0, baseMinutes: 45,
+        hair: { mode: 'none', price: 0, note: '' },
+        prep: { instructions: '', checklist: [], requireAgreement: false },
+    },
     {
         id: 'loc-extensions', name: 'Loc extensions', sizes: ['Small', 'Medium', 'Large'], lengths: ['Shoulder', 'Mid-back', 'Waist'],
         basePrice: 45000, sizeStep: -5000, lengthStep: 5000, sizeMinutesStep: -60, lengthMinutesStep: 60, baseMinutes: 480,
@@ -120,8 +173,14 @@ export function applyTemplate(t: StyleTemplate): { styleOptions: StyleOptions; p
         })
     })
     return {
-        styleOptions: { enabled: true, sizes, lengths, grid, hair: { ...t.hair } },
+        styleOptions: { enabled: true, labels: { ...(t.labels ?? INDUSTRY_LABELS[t.industry ?? 'hair']) }, sizes, lengths, grid, hair: { ...t.hair } },
         prep: { ...t.prep, checklist: [...t.prep.checklist] },
         baseMinutes: t.baseMinutes + sizeMinDelta,
     }
+}
+
+/** Templates for these industries first, then the rest. */
+export function templatesFor(industries: Industry[]): { mine: StyleTemplate[]; more: StyleTemplate[] } {
+    const isMine = (t: StyleTemplate) => industries.includes(t.industry ?? 'hair')
+    return { mine: STYLE_TEMPLATES.filter(isMine), more: STYLE_TEMPLATES.filter(t => !isMine(t)) }
 }

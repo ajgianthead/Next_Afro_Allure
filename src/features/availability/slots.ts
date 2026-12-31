@@ -15,7 +15,8 @@ export interface Interval {
 }
 
 type Instant = string | Date | number
-type Busy = { start: Instant; end: Instant }
+/** hold = a personal-calendar busy time: blocks the time like a break, isn't an appointment (no rest, not counted in limits). */
+type Busy = { start: Instant; end: Instant; hold?: boolean }
 type Schedule = Pick<AvailabilityData, 'week' | 'specificDates' | 'specificBreaks'> | null | undefined
 
 /** Start times are offered every 15 minutes from the start of each free window. */
@@ -226,7 +227,8 @@ function ruledStartTimes(opts: StartTimesOptions, duration: number, rules: SlotR
     const fromMs = toMs(opts.from)
     const toMsVal = toMs(opts.to)
     const earliest = Math.max(fromMs, opts.notBefore === undefined ? Date.now() : toMs(opts.notBefore))
-    const busy = opts.busy.map(b => ({ start: toMs(b.start), end: toMs(b.end) })).filter(b => b.end > b.start)
+    const busy = opts.busy.filter(b => !b.hold).map(b => ({ start: toMs(b.start), end: toMs(b.end) })).filter(b => b.end > b.start)
+    const holds = opts.busy.filter(b => b.hold).map(b => ({ start: toMs(b.start), end: toMs(b.end) })).filter(b => b.end > b.start)
     const durMin = duration / MINUTE
     const rest = rules.restAfterMinutes * MINUTE
     const step = Math.max(5, rules.stepMinutes) * MINUTE
@@ -258,7 +260,7 @@ function ruledStartTimes(opts: StartTimesOptions, duration: number, rules: SlotR
         const localMin = (t: number) => { const x = DateTime.fromMillis(t, { zone: tz }); return x.hour * 60 + x.minute }
         const always = new Set(rules.mode === 'open' ? rules.alwaysOffer.map(at) : [])
 
-        for (const seg of daySegments(plan, busy)) {
+        for (const seg of daySegments(holds.length ? { ...plan, breaks: [...plan.breaks, ...holds.filter(h => h.end > plan.dayStart && h.start < plan.dayStart + 2 * 86_400_000)] } : plan, busy)) {
             // Rest has to fit before the next appointment (not before a break or closing).
             const restNeed = seg.endEdge === 'appt' ? rest : 0
             const latest = seg.end - duration - restNeed
@@ -329,7 +331,8 @@ export function placementWarning(opts: {
     const plan = dayPlans(opts.schedule, start, start, opts.tz).find(p => p.date === DateTime.fromMillis(start, { zone: opts.tz }).toISODate())
     if (!plan || !plan.open.some(w => start >= w.start && end <= w.end)) return 'This is outside your hours.'
     if (plan.breaks.some(b => b.start < end && b.end > start)) return 'This runs into a break.'
-    const busy = opts.busy.map(b => ({ start: toMs(b.start), end: toMs(b.end) }))
+    if (opts.busy.some(b => b.hold && toMs(b.start) < end && toMs(b.end) > start)) return 'This is during a busy time on your personal calendar.'
+    const busy = opts.busy.filter(b => !b.hold).map(b => ({ start: toMs(b.start), end: toMs(b.end) }))
     if (busy.some(b => b.start < end && b.end > start)) return 'This overlaps another appointment (or its rest time).'
     const local = DateTime.fromMillis(end, { zone: opts.tz })
     if (opts.rules.finishBy !== null && local.hour * 60 + local.minute > opts.rules.finishBy && local.toISODate() === plan.date) return 'This ends after your finish-by time.'

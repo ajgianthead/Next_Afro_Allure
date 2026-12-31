@@ -4,6 +4,7 @@ const links = [
     { href: '/privacy', label: 'Privacy' },
     { href: '/terms', label: 'Terms' },
     { href: '/refunds', label: 'Refunds' },
+    { href: '/sms', label: 'Texts' },
     { href: '/cookies', label: 'Cookies' },
     { href: '/beta-agreement', label: 'Beta Agreement' },
     { href: '/data-deletion', label: 'Delete My Data' },

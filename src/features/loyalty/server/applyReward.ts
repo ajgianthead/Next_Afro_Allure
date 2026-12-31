@@ -41,14 +41,14 @@ export async function applyRewardCore(
 ): Promise<ApplyRewardResult> {
     const { data: appt } = await db
         .from('appointments')
-        .select('id, status, amount_due, deposit_price, paid_deposit, require_deposit, substraction, service_paid, loyalty_reward_id, discount_cents')
+        .select('*')
         .eq('id', appointmentId)
         .eq('business', businessId)
         .maybeSingle()
     if (!appt) return { ok: false, error: 'Appointment not found.' }
     if (appt.loyalty_reward_id) return { ok: false, error: 'A reward is already applied to this appointment.' }
-    // A referred friend's first-visit discount is already taken off; rewards don't stack.
-    if (Number(appt.discount_cents ?? 0) > 0) return { ok: false, error: 'This appointment already has a referral discount.' }
+    // A deal or a referred friend's first-visit discount is already taken off; discounts don't stack.
+    if (Number(appt.discount_cents ?? 0) > 0) return { ok: false, error: (appt as any).deal_id ? 'This appointment already has a deal. Discounts don\'t stack.' : 'This appointment already has a referral discount.' }
     if (appt.service_paid || CLOSED_STATUSES.includes(appt.status as string))
         return { ok: false, error: 'Rewards can only be applied before the appointment is paid.' }
 
@@ -70,7 +70,8 @@ export async function applyRewardCore(
     // confirms it) will be credited against this balance too, so leave room for it.
     const unpaidDeposit = appt.require_deposit && !appt.paid_deposit ? Math.round(Number(appt.deposit_price ?? 0)) : 0
     const balance = Math.max(0, remainingBalance(appt as any) - unpaidDeposit)
-    const fullPrice = Number(appt.amount_due ?? 0) + (appt.paid_deposit && appt.substraction ? Number(appt.deposit_price ?? 0) : 0)
+    // The processing fee isn't part of the price a percent reward comes off.
+    const fullPrice = Number(appt.amount_due ?? 0) - Number((appt as any).processing_fee_cents ?? 0) + (appt.paid_deposit && appt.substraction ? Number(appt.deposit_price ?? 0) : 0)
     const discount = Math.min(balance, rewardDiscountCents(found, fullPrice))
     if (discount <= 0) return { ok: false, error: 'There is no balance left to discount.' }
 

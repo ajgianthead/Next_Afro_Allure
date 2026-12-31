@@ -1,7 +1,7 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import type { AgreementSettings } from '../agreements'
+import { DEFAULT_PRICE_CHANGE_TEXT, type AgreementSettings } from '../agreements'
 
 const INK = '#1A1818'
 const MUTED = '#6F6863'
@@ -40,6 +40,20 @@ export function AgreementSettingsEditor({ value, onChange }: { value: AgreementS
                 <Fixed>Permission to charge a saved card, when you have a no-show or late cancellation fee</Fixed>
                 <Fixed>AfroAllure’s Terms &amp; Conditions and Privacy Policy</Fixed>
             </div>
+            <Toggle
+                checked={value.priceChange.enabled}
+                onChange={enabled => onChange({ ...value, priceChange: { ...value.priceChange, enabled } })}
+                label="Clients agree the price can change if their service changes"
+                help="Recommended: no surprises if the size, length or add-ons change at the appointment."
+            />
+            {value.priceChange.enabled && (
+                <label className="ml-7 flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    In your words (optional; {'{business}'} becomes your business name)
+                    <textarea rows={3} maxLength={600} value={value.priceChange.text} onChange={e => onChange({ ...value, priceChange: { ...value.priceChange, text: e.target.value } })}
+                        placeholder={DEFAULT_PRICE_CHANGE_TEXT}
+                        className="w-full resize-none rounded-lg border px-2 py-1.5 text-sm" style={{ borderColor: LINE, color: INK, background: '#fff' }} />
+                </label>
+            )}
             <Toggle
                 checked={value.requireAge}
                 onChange={requireAge => onChange({ ...value, requireAge })}

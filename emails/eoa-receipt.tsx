@@ -13,10 +13,15 @@ export interface EOAReceiptProps {
     amountPaid: number
     /** Part of amountPaid that was a tip, in cents. */
     tipCents?: number
+    /** Processing fee included in the booking (cents). */
+    processingFeeCents?: number
+    /** Deal, reward or referral discount taken off (cents) and what it was. */
+    discountCents?: number
+    discountLabel?: string
     socials: { instagram: string }
 }
 
-export default function EOAReceiptEmail({ clientData, businessData, appointmentData, serviceName, amountPaid, tipCents = 0 }: EOAReceiptProps) {
+export default function EOAReceiptEmail({ clientData, businessData, appointmentData, serviceName, amountPaid, tipCents = 0, processingFeeCents = 0, discountCents = 0, discountLabel }: EOAReceiptProps) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
     const amount = `$${(amountPaid / 100).toFixed(2)}`
@@ -66,6 +71,8 @@ export default function EOAReceiptEmail({ clientData, businessData, appointmentD
                                     location={businessData.businessAddress}
                                     amount={amount}
                                     tip={tip}
+                                    discount={discountCents > 0 ? `−$${(discountCents / 100).toFixed(2)}${discountLabel ? ` (${discountLabel})` : ''}` : undefined}
+                                    processingFee={processingFeeCents > 0 ? `$${(processingFeeCents / 100).toFixed(2)} (included in your total)` : undefined}
                                 />
 
                                 <Text

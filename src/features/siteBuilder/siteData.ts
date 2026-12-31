@@ -124,6 +124,10 @@ export interface SiteService {
     category?: string
     /** Photo URL set on the service, if any. */
     photo?: string | null
+    /** Price before a deal, shown struck through ("from $160"). */
+    wasPrice?: string
+    /** Deal badge ("20% off") and its details ("New year · until Jan 10"). */
+    deal?: { label: string; detail: string } | null
 }
 
 export interface HoursLine {

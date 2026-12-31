@@ -5,12 +5,13 @@ import { EmailTemplate } from './new-appointment'
 import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
+import { AddToCalendar } from './components/AddToCalendar'
 import { PrepBlock } from './components/PrepBlock'
 import { AgreementsBlock, PolicyBlock } from './components/PolicyBlock'
 
 import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
-export default function AppointmentConfirmed({ serviceName, clientData, businessData, appointmentData, prep, policy, agreements, agreementsAt }: EmailTemplate) {
+export default function AppointmentConfirmed({ intro, serviceName, clientData, businessData, appointmentData, prep, policy, agreements, agreementsAt }: EmailTemplate & { /** The business's own opening (src/features/messages), tags filled in. */ intro?: string }) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
     const rescheduleUrl = `${BASE_URL}/appointment/${appointmentData.id}/business/${businessData.id}/reschedule`
@@ -50,13 +51,22 @@ export default function AppointmentConfirmed({ serviceName, clientData, business
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Hi {clientData.firstName}, you're all set with {businessData.name}. We'll see you soon.
+                                    {intro ?? <>Hi {clientData.firstName}, you're all set with {businessData.name}. We'll see you soon.</>}
                                 </Text>
 
                                 <AppointmentDetailBlock
                                     date={date}
                                     time={time}
                                     service={serviceName}
+                                />
+                                <AddToCalendar
+                                    appointmentId={appointmentData.id}
+                                    businessId={businessData.id}
+                                    businessName={businessData.name}
+                                    service={serviceName}
+                                    start={appointmentData.start}
+                                    end={appointmentData.end}
+                                    address={businessData.businessAddress}
                                 />
 
                                 <PrepBlock prep={prep} />

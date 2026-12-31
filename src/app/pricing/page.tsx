@@ -4,6 +4,7 @@ import '@/features/marketing/components/marketing.css'
 import { fetchUser } from 'app/dashboard/(other)/actions'
 import { MarketingNav } from '@/features/marketing/components/MarketingNav'
 import { PricingPlans } from '@/features/marketing/components/PricingPlans'
+import { PlanComparison } from '@/features/marketing/components/PlanComparison'
 import { FEATURE_LINKS } from '@/features/marketing/menu'
 import { GROWTH_MONTHLY_CENTS, STARTER_LIMITS, TRIAL_DAYS, dollars } from '@/features/billing/plans'
 import { pageMetadata } from '@/lib/seo/metadata'
@@ -29,6 +30,7 @@ export default async function Page() {
             <JsonLd data={[organizationLd(), softwareApplicationLd(), breadcrumbLd([['Home', '/'], ['Pricing', '/pricing']])]} />
             <MarketingNav isLoggedIn={!!user} />
             <PricingPlans headingAs="h1" />
+            <PlanComparison />
             <section className="aa-section" style={{ padding: '0 56px 110px' }}>
                 <div style={{ maxWidth: 1100, margin: '0 auto', borderTop: `1px solid ${LINE}`, paddingTop: 56 }}>
                     <h2 style={{ fontFamily: SERIF, fontWeight: 400, fontSize: 'clamp(28px, 3.2vw, 40px)', letterSpacing: '-.02em', margin: '0 0 24px' }}>

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
-import { openingsCaption, type OpeningDay } from '../openings'
+import { mergeOpenings, openingsCaption, SERVICE_MARKS, type OpeningDay } from '../openings'
 import { getOpenings } from '../server/actions'
 import { drawGraphic, FORMATS, LOOKS, loadFont, loadImage, textOn, type GraphicFormat, type GraphicLook, type GraphicStyle } from '../graphic'
 
@@ -40,7 +40,8 @@ const SANS = 'Inter, system-ui, sans-serif'
  * photos. Month, Spotlight and photo backgrounds come with Growth.
  */
 export default function OpeningsClient({ services, businessName, bookingLink, brand, photos, plan }: {
-    services: { id: string; name: string }[]
+    /** deal: badge text when a deal covers the service ("20% off"), for the graphic and caption. */
+    services: { id: string; name: string; deal?: string | null }[]
     businessName: string
     bookingLink: string
     brand: OpeningsBrand
@@ -49,7 +50,8 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
 }) {
     const growth = plan === 'GROWTH'
     const { openUpgrade } = useUpgrade()
-    const [serviceId, setServiceId] = useState(services[0]?.id ?? '')
+    // Up to 3 services in one graphic.
+    const [serviceIds, setServiceIds] = useState<string[]>(services[0] ? [services[0].id] : [])
     const [look, setLook] = useState<GraphicLook>('list')
     const [format, setFormat] = useState<GraphicFormat>('story')
     const [colorway, setColorway] = useState<ColorWay>('brand')
@@ -63,11 +65,20 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
         title: `${DateTime.now().plus({ months: 1 }).toFormat('LLLL')} bookings open`,
         when: DateTime.now().plus({ days: 7 }).toFormat('cccc, LLL d') + ' · 9 AM',
     }))
-    const [days, setDays] = useState<OpeningDay[] | null>(null)
+    const [perService, setPerService] = useState<{ name: string; days: OpeningDay[] }[] | null>(null)
     const [loading, setLoading] = useState(false)
     const [assets, setAssets] = useState<{ photo: HTMLImageElement | null; logo: HTMLImageElement | null; fonts: boolean }>({ photo: null, logo: null, fonts: false })
     const canvasRef = useRef<HTMLCanvasElement>(null)
-    const serviceName = services.find(s => s.id === serviceId)?.name ?? ''
+    const merged = useMemo(() => (perService ? mergeOpenings(perService) : null), [perService])
+    const days = merged?.days ?? null
+    // One service: its name. Several: the legend (¹ Silk Press  ² Knotless).
+    const serviceName = merged?.legend ?? ''
+    // Deals on the services shown (src/features/deals): "20% off Silk Press".
+    const dealText = useMemo(() => serviceIds
+        .map(id => services.find(s => s.id === id))
+        .filter((s): s is { id: string; name: string; deal: string } => !!s?.deal)
+        .map(s => `${s.deal} ${s.name}`)
+        .join(' · '), [serviceIds, services])
 
     // How far ahead to look: the Month look needs to reach the end of the month shown.
     const span = useMemo(() => {
@@ -77,17 +88,18 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     }, [look, month])
 
     useEffect(() => {
-        if (!serviceId) return
+        if (!serviceIds.length) return
         let active = true
         setLoading(true)
-        getOpenings(serviceId, span).then(res => {
+        Promise.all(serviceIds.map(id => getOpenings(id, span))).then(results => {
             if (!active) return
             setLoading(false)
-            if (res.ok) setDays(res.days)
-            else toast.error(res.error)
+            const failed = results.find(r => !r.ok)
+            if (failed && !failed.ok) { toast.error(failed.error); return }
+            setPerService(results.map((r, i) => ({ name: services.find(s => s.id === serviceIds[i])?.name ?? '', days: r.ok ? r.days : [] })))
         })
         return () => { active = false }
-    }, [serviceId, span])
+    }, [serviceIds, span, services])
 
     // Their fonts and logo, then the chosen photo, loaded before drawing.
     useEffect(() => {
@@ -122,14 +134,18 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     useEffect(() => {
         if (!canvasRef.current || !days || !assets.fonts) return
         drawGraphic(canvasRef.current, look, format, {
-            businessName, serviceName, days, month, link: bookingLink, announceTitle: announce.title, announceWhen: announce.when,
+            businessName, serviceName, days, month, link: bookingLink, announceTitle: announce.title, announceWhen: announce.when, deal: dealText,
         }, style)
-    }, [days, look, format, style, businessName, serviceName, month, bookingLink, announce, assets.fonts])
+    }, [days, look, format, style, businessName, serviceName, month, bookingLink, announce, assets.fonts, dealText])
 
     const caption = useMemo(() => look === 'announce'
         ? `${announce.title} ✨\n\n${announce.when}\n\nSet a reminder and book at ${bookingLink}`
-        : openingsCaption(businessName, (days ?? []).filter(d => look !== 'month' || d.date.startsWith(month)).map(d => ({ label: DateTime.fromISO(d.date).toFormat('ccc L/d'), times: d.times })), bookingLink),
-    [days, businessName, bookingLink, look, month, announce])
+        : (perService ?? []).length > 1
+            // Several services: each one's times, without the marks.
+            ? (perService ?? []).map(sv => `${sv.name}\n` + openingsCaption(businessName, sv.days.filter(d => look !== 'month' || d.date.startsWith(month)).map(d => ({ label: DateTime.fromISO(d.date).toFormat('ccc L/d'), times: d.times.slice(0, 3) })), bookingLink).split('\n').filter(l => /^\w{3} \d/.test(l)).join('\n')).join('\n\n') + `\n\nBook now: ${bookingLink}`
+            : openingsCaption(businessName, (days ?? []).filter(d => look !== 'month' || d.date.startsWith(month)).map(d => ({ label: DateTime.fromISO(d.date).toFormat('ccc L/d'), times: d.times })), bookingLink),
+    [days, perService, businessName, bookingLink, look, month, announce])
+    const fullCaption = dealText && look !== 'announce' ? `${caption}\n\n✨ ${dealText}` : caption
 
     const pickLook = (l: GraphicLook) => {
         if (LOOKS[l].growth && !growth) { openUpgrade(); return }
@@ -149,7 +165,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     }
 
     const copyCaption = async () => {
-        try { await navigator.clipboard.writeText(caption); toast.success('Caption copied') } catch { toast.error('Couldn’t copy. Select the text instead.') }
+        try { await navigator.clipboard.writeText(fullCaption); toast.success('Caption copied') } catch { toast.error('Couldn’t copy. Select the text instead.') }
     }
 
     if (!services.length) {
@@ -187,13 +203,27 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                     </section>
 
                     {look !== 'announce' ? (
-                        <label className="flex flex-col gap-1.5 text-sm font-medium">
-                            Service
-                            <Select value={serviceId} onValueChange={setServiceId}>
-                                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                                <SelectContent>{services.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-                            </Select>
-                        </label>
+                        <fieldset className="flex flex-col gap-1.5 text-sm font-medium">
+                            <legend className="mb-1.5">Services <span className="font-normal text-muted-foreground">(up to 3)</span></legend>
+                            <div className="flex flex-wrap gap-2" data-testid="openings-services">
+                                {services.map(s => {
+                                    const i = serviceIds.indexOf(s.id)
+                                    const on = i >= 0
+                                    return (
+                                        <button key={s.id} type="button" aria-pressed={on}
+                                            onClick={() => setServiceIds(ids => (on ? (ids.length > 1 ? ids.filter(x => x !== s.id) : ids) : ids.length < 3 ? [...ids, s.id] : ids))}
+                                            disabled={!on && serviceIds.length >= 3}
+                                            className="rounded-full border px-3 py-1.5 text-xs font-medium disabled:opacity-40"
+                                            style={on ? { background: '#1A1818', color: '#fff', borderColor: '#1A1818' } : { borderColor: '#E8E2D6' }}>
+                                            {on && serviceIds.length > 1 ? `${SERVICE_MARKS[i]} ` : ''}{s.name}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                            {serviceIds.length > 1 && (
+                                <p className="text-xs font-normal text-muted-foreground">Times open for every service show plainly; the others are marked with the service’s number.</p>
+                            )}
+                        </fieldset>
                     ) : (
                         <div className="grid gap-3">
                             <label className="flex flex-col gap-1.5 text-sm font-medium">Headline
@@ -277,7 +307,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                         <Button onClick={download} disabled={!days || loading}><Download className="size-4" /> Download</Button>
                         <Button variant="outline" onClick={copyCaption} disabled={!days}><Copy className="size-4" /> Copy caption</Button>
                     </div>
-                    <textarea readOnly value={caption} aria-label="Caption" className="h-36 resize-none rounded-md border p-2 text-xs" />
+                    <textarea readOnly value={fullCaption} aria-label="Caption" className="h-36 resize-none rounded-md border p-2 text-xs" />
                 </div>
 
                 <div className="flex items-start justify-center">

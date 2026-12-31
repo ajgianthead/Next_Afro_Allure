@@ -34,7 +34,7 @@ export interface EmailTemplate {
     policy?: string[] | null
 }
 
-export default function ReminderClient({ serviceName, clientData, businessData, appointmentData, prep, policy }: EmailTemplate) {
+export default function ReminderClient({ intro, serviceName, clientData, businessData, appointmentData, prep, policy }: EmailTemplate & { /** The business's own opening (src/features/messages), tags filled in. */ intro?: string }) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
     const rescheduleUrl = `${BASE_URL}/appointment/${appointmentData.id}/business/${businessData.id}/reschedule`
@@ -74,7 +74,7 @@ export default function ReminderClient({ serviceName, clientData, businessData, 
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Hi {clientData.firstName}, just a reminder that you have an appointment with {businessData.name} coming up. We'll see you soon.
+                                    {intro ?? <>Hi {clientData.firstName}, just a reminder that you have an appointment with {businessData.name} coming up. We'll see you soon.</>}
                                 </Text>
 
                                 <AppointmentDetailBlock

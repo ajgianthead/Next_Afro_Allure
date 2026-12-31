@@ -7,6 +7,9 @@ import { effectivePlanType } from '@/lib/beta'
 import { loadEmailBrand } from '@/lib/email/brand'
 import { fontPairing } from '@/features/siteBuilder/themes'
 import { fetchBusinessUser, fetchUser } from '../actions'
+import { loadPublicPricing } from '@/features/deals/server/load'
+import { listingBadge, listingDeal } from '@/features/deals/deals'
+import { startingPrice } from '@/features/services/pricing'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +35,7 @@ export default async function Page() {
     const supabase = await createClient()
     const admin = createAdminClient()
     const [{ data: services }, brand, { data: editor }] = await Promise.all([
-        supabase.from('services').select('id, name').eq('business', business.business_id).order('created_at', { ascending: true }),
+        supabase.from('services').select('*').eq('business', business.business_id).order('created_at', { ascending: true }),
         loadEmailBrand(admin as any, business.business_id),
         admin.from('web_editors').select('builder_data, site_data').eq('business_id', business.business_id).maybeSingle(),
     ])
@@ -41,10 +44,16 @@ export default async function Page() {
     const scriptFont: string | null = root.scriptFont || fontPairing(root.fontPairing)?.script || null
     const photos = sitePhotos(editor?.builder_data ?? editor?.site_data)
     const logo = brand?.logoUrl ?? null
+    // Deals anyone can get, as a badge per service (src/features/deals).
+    const pricing = await loadPublicPricing(admin, business.business_id).catch(() => null)
+    const serviceList = ((services ?? []) as any[]).map(s => {
+        const listing = pricing ? listingDeal(pricing.deals, s, startingPrice(s), pricing.today, pricing.growth) : null
+        return { id: s.id as string, name: s.name as string, deal: listing ? listingBadge(listing).label : null }
+    })
 
     return (
         <OpeningsClient
-            services={services ?? []}
+            services={serviceList}
             businessName={business.business_name}
             bookingLink={bookingUrlLabel(business.url_name, '/book', business.email)}
             brand={{

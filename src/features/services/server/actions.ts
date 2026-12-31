@@ -40,16 +40,24 @@ export const getPublicImgURL = async (path: string): Promise<string> => {
 
 // Style options and prep are validated before saving; a disabled or empty
 // options block is stored as null. Omitted fields are left unchanged.
-// Set per save (rest_minutes only exists once the smart scheduling migration has run).
+// Set per save (new columns only exist once their migrations have run).
 let restColumnReady = false
+let catalogColumnsReady = false
 
 function styleFields(serviceData: ServiceData) {
-    const fields: { style_options?: any; prep?: any; rebook_weeks?: number | null; rest_minutes?: number | null } = {}
+    const fields: { style_options?: any; prep?: any; rebook_weeks?: number | null; rest_minutes?: number | null; category_id?: string | null; rebook_services?: string[] | null } = {}
     if ('style_options' in serviceData) fields.style_options = parseStyleOptions(serviceData.style_options)
     if ('prep' in serviceData) fields.prep = parsePrep(serviceData.prep)
     if ('rebook_weeks' in serviceData) {
         const weeks = Number(serviceData.rebook_weeks)
         fields.rebook_weeks = serviceData.rebook_weeks != null && Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : null
+    }
+    if ('category_id' in serviceData && catalogColumnsReady) {
+        fields.category_id = typeof serviceData.category_id === 'string' && /^[0-9a-f-]{36}$/i.test(serviceData.category_id) ? serviceData.category_id : null
+    }
+    if ('rebook_services' in serviceData && catalogColumnsReady) {
+        const ids = (Array.isArray(serviceData.rebook_services) ? serviceData.rebook_services : []).filter(id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)).slice(0, 5)
+        fields.rebook_services = ids.length ? ids : null
     }
     if ('rest_minutes' in serviceData && restColumnReady) {
         const rest = Number(serviceData.rest_minutes)
@@ -65,6 +73,7 @@ export const createServiceAction = async (
 ) => {
     const supabase = await clientOr(db)
     restColumnReady = await hasColumn('services', 'rest_minutes')
+    catalogColumnsReady = await hasColumn('services', 'category_id')
     const { data, error } = await supabase
         .from('services')
         .insert({
@@ -94,6 +103,7 @@ export const updateServiceAction = async (
 ) => {
     const supabase = await clientOr(db)
     restColumnReady = await hasColumn('services', 'rest_minutes')
+    catalogColumnsReady = await hasColumn('services', 'category_id')
     const { data, error } = await supabase
         .from('services')
         .update({

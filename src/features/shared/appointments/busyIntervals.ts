@@ -13,6 +13,8 @@ import { loadBusyVia, loadSlotSetupVia } from "@/features/availability/server/sl
 export interface BusyInterval {
     start: string
     end: string
+    /** Personal-calendar busy time: blocks like a break, not counted as an appointment. */
+    hold?: boolean
 }
 
 export async function getBusyIntervals(supabase: SupabaseClient<any, any, any> | null, businessId: string, opts: { excludeAppointmentId?: string } = {}): Promise<BusyInterval[]> {

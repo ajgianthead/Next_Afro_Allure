@@ -11,6 +11,8 @@ import { AvailabilityType } from "@/features/availability/server/models/Availabi
 import { ServiceType } from "@/lib/service/Service";
 import { BusinessPolicyType } from "@/lib/businessPolicy/BusinessPolicy";
 import { BookingSessionData } from "../types";
+import type { Deal } from "@/features/deals/deals";
+import type { PublicPricing } from "@/features/deals/server/load";
 
 export const BookingDataContext = createContext<any>(false);
 
@@ -23,6 +25,10 @@ type Props = {
     policy: BusinessPolicyType
     waitlistEnabled?: boolean
     smsEnabled?: boolean
+    /** The business's service categories, in order. */
+    categories?: { id: string; name: string }[]
+    /** Deals anyone can get and the processing fee (src/features/deals). */
+    pricing?: PublicPricing | null
 }
 export type BookingData = {
     business_id: string;
@@ -39,6 +45,8 @@ export type BookingData = {
     waitlist_enabled?: boolean;
     /** Clients can opt in to appointment texts. */
     sms_enabled?: boolean;
+    /** Service categories, in order (services are grouped under them). */
+    service_categories?: { id: string; name: string }[];
     /** The business's plan (Growth extras on the booking page). */
     plan_type?: string;
     availabilities: AvailabilityType[];
@@ -55,6 +63,10 @@ export type BookingData = {
     acknowledged: boolean;
     /** A reward code the client checked on the contact step ('' = none). Re-checked on the server. */
     rewardCode: string;
+    /** The deal behind a promo code the client checked (null = none). */
+    codeDeal?: Deal | null;
+    /** Deals anyone can get and the processing fee; null before the deals migration. */
+    pricing?: PublicPricing | null;
     /** Service whose details sheet should open by itself (picked on the website and needs size/length or add-ons). */
     focusServiceId: string;
     selectedDateTime: {
@@ -66,7 +78,7 @@ export type BookingData = {
         lastName: string;
         email: string;
         phoneNumber: string;
-        /** Agreed to appointment texts (only used by businesses with the SMS add-on). */
+        /** Agreed to appointment texts (Growth businesses with client texts on). */
         smsConsent: boolean;
     }
     options: {
@@ -76,7 +88,7 @@ export type BookingData = {
     bookingSession: BookingSessionData | null
 }
 
-export function BookingWrapper({ children, businessData, availabilities, appointments, services, policy, waitlistEnabled, smsEnabled }: Props) {
+export function BookingWrapper({ children, businessData, availabilities, appointments, services, policy, waitlistEnabled, smsEnabled, categories, pricing }: Props) {
     let [data, setData] = useState<BookingData>({
         business_id: businessData.id,
         business_name: businessData.name,
@@ -86,6 +98,7 @@ export function BookingWrapper({ children, businessData, availabilities, appoint
         business_timezone: businessData.timezone,
         waitlist_enabled: !!waitlistEnabled,
         sms_enabled: !!smsEnabled,
+        service_categories: categories ?? [],
         plan_type: businessData.planType,
         availabilities: availabilities,
         appointments: appointments,
@@ -107,6 +120,8 @@ export function BookingWrapper({ children, businessData, availabilities, appoint
         styleSelection: null,
         acknowledged: false,
         rewardCode: '',
+        codeDeal: null,
+        pricing: pricing ?? null,
         focusServiceId: '',
         selectedDateTime: {},
         bookingSession: null

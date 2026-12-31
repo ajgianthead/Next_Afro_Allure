@@ -22,9 +22,12 @@ const GROWTH_INCLUDES = [
     'Unlimited bookings and availability schedules',
     'Analytics, including clients due for a visit',
     'Client referral program',
-    'Automatic client reminders',
+    'Automatic email and text reminders, in your own words',
     'Loyalty rewards, rebook reminders and waitlist',
+    'Deal codes, new-client deals and limits',
+    'Tiered refunds, credit and late-cancellation fees',
     'No-show and late fees',
+    'Busy times from your personal calendar block bookings',
     'Every website layout and animation',
 ]
 

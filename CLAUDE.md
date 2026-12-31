@@ -38,8 +38,6 @@ In the Vercel dashboard under **Project → Settings → Environment Variables**
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Multiple client components | Stripe.js / Connect init |
 | `STRIPE_GROWTH_PRICE_ID` | `src/app/for-businesses/actions.ts`, `src/features/billing/server/trial.ts` | Growth monthly price ($35/mo). Test price in Preview, live price in Production |
 | `STRIPE_GROWTH_YEARLY_PRICE_ID` | Same as above | Growth yearly price ($350/yr). Test price in Preview, live price in Production |
-| `STRIPE_SMS_PRICE_ID` | `src/features/billing/server/sms.ts` | SMS Reminders add-on monthly price ($10/mo, Growth only). Test price in Preview, live price in Production |
-| `STRIPE_SMS_YEARLY_PRICE_ID` | Same as above | SMS Reminders add-on yearly price ($100/yr), for yearly Growth subscriptions |
 | `TWILIO_ACCOUNT_SID` | `src/lib/sms/twilio.ts` | Twilio account. Needed in Vercel and Trigger.dev |
 | `TWILIO_AUTH_TOKEN` | `src/lib/sms/twilio.ts` | Twilio auth token. Needed in Vercel and Trigger.dev |
 | `TWILIO_FROM_NUMBER` | `src/lib/sms/twilio.ts` | Shared AfroAllure toll-free number (+1...). Texts are skipped while any Twilio variable is unset |
@@ -81,6 +79,7 @@ These were removed as part of the env cleanup (2025-04-25). Do not re-add them:
 - `NEXT_PUBLIC_SUPABASE_CONNECTION_STRING` — renamed to `SUPABASE_CONNECTION_STRING` (2026-11-01): a `NEXT_PUBLIC_` variable is sent to every browser that imports it, and this one holds the database password. Code still falls back to the old name until Vercel is updated
 - `NEXT_PUBLIC_ANALYTICS_API_SECRET` — renamed to `ANALYTICS_API_SECRET` (2026-11-01), same reason
 - `NEXT_PUBLIC_SECRET` — no longer used by any code (2026-11-01)
+- `STRIPE_SMS_PRICE_ID`, `STRIPE_SMS_YEARLY_PRICE_ID` — the SMS add-on prices, removed (2027-01-01): texts are part of Growth
 - `NEXT_PUBLIC_MAILCHIMP_API_KEY` — only used by the old BullMQ reminder queue, removed (2026-10-30); reminders run on Trigger.dev
 
 ---

@@ -7,7 +7,7 @@
 import type { MarketingPageContent, Visual } from './content'
 import type { SlotName } from './media'
 import {
-    dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, SMS_MONTHLY_CENTS, SMS_MONTHLY_TEXTS, STARTER_LIMITS, TRIAL_DAYS,
+    dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, SMS_MONTHLY_TEXTS, STARTER_LIMITS, TRIAL_DAYS,
 } from '../billing/plans'
 import { FREE_FEE_LABEL, INSTANT_PAYOUT_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
@@ -344,7 +344,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         slug: 'reminders',
         kind: 'feature',
         metaTitle: 'Email & Text Reminders for Stylists',
-        metaDescription: `Email reminders 24 hours and 1 hour before every visit, texts with the ${dollars(SMS_MONTHLY_CENTS)}/mo SMS add-on, and rebook reminders that bring clients back on time.`,
+        metaDescription: `Email reminders 24 hours and 1 hour before every visit, text reminders included with Growth, and rebook reminders that bring clients back on time.`,
         eyebrow: 'Reminders',
         heroTitle: <>Nobody forgets.<br /><em>Everyone shows up.</em></>,
         heroBody: 'Email and text reminders for you and your clients before every appointment, plus rebooking reminders that bring clients back when it\'s time for their next one.',
@@ -367,7 +367,7 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
         rows: [
             {
                 eyebrow: 'Before the appointment', title: 'Reminders that send themselves.',
-                body: 'Clients get a reminder 24 hours and 1 hour before their appointment by email, and by text with the SMS Reminders add-on.',
+                body: 'Clients get a reminder 24 hours and 1 hour before their appointment by email, and by text on Growth.',
                 visual: shot('row-1', 'phone', 'The reminder email and the reminder text'),
             },
             {
@@ -402,11 +402,11 @@ export const FEATURES: Record<FeatureSlug, MarketingPageContent> = {
             { title: 'Client reminders', body: 'By email, with the time in your business\'s time zone.' },
             { title: 'Your reminders', body: 'Know what\'s next without opening the app.' },
             { title: 'Rebook reminders', body: 'An email when it\'s time for their next appointment, with a link to book it.' },
-            { title: 'Text messages', body: `The SMS Reminders add-on on Growth: ${dollars(SMS_MONTHLY_CENTS)}/mo for ${SMS_MONTHLY_TEXTS} texts.` },
+            { title: 'Text messages', body: `Included with Growth: ${SMS_MONTHLY_TEXTS} texts a month.` },
             { title: 'Skips clients already booked', body: 'Nobody gets a rebook reminder for an appointment they already have.' },
         ],
         faq: [
-            ['How do texts work, and what do they cost?', `Texts are the SMS Reminders add-on on Growth, ${dollars(SMS_MONTHLY_CENTS)}/mo for ${SMS_MONTHLY_TEXTS} texts. Email reminders are included.`],
+            ['How do texts work, and what do they cost?', `Texts are included with Growth, up to ${SMS_MONTHLY_TEXTS} a month, at no extra cost. Email reminders keep going out after that.`],
             ['Do clients opt in to texts?', 'Yes. Only clients who tick "Text me about this appointment" when they book get texts, and anyone who replies STOP is never texted again.'],
             ['Can I choose the timing?', 'Turn the 24-hour and 1-hour reminders on or off, and choose each service\'s rebook timing.'],
             ['What if they already rebooked?', 'Then no rebook reminder is sent.'],

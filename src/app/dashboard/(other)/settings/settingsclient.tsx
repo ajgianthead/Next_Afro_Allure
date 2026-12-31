@@ -1,5 +1,6 @@
 'use client'
 
+import { INDUSTRIES, parseIndustries } from '@/features/services/industries'
 import { effectivePlanType } from '@/lib/beta'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -14,7 +15,6 @@ import {
     DialogDescription,
 } from '@/components/ui/dialog'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
-import { SmsAddonSection } from '@/features/billing/components/SmsAddonSection'
 import { switchGrowthInterval } from 'app/for-businesses/actions'
 import {
     dollars, GROWTH_MONTHLY_CENTS, GROWTH_YEARLY_CENTS, STARTER_LIMITS, YEARLY_FREE_MONTHS,
@@ -47,6 +47,8 @@ export interface AccountSettings {
     }
     /** IANA timezone used to show the right times in emails and reminders. */
     timezone?: string
+    /** What the business does (hair, nails, lashes…): service templates and wording follow it. */
+    industries?: string[]
 }
 
 export interface SubscriptionInfo {
@@ -302,6 +304,29 @@ function AccountSection({
             </Section>
 
             <Section
+                title="What you do"
+                description="Service templates and wording (like Size and Length, or Shape and Length) follow this. Pick all that apply."
+            >
+                <div className="flex flex-wrap gap-2" data-testid="industries">
+                    {INDUSTRIES.map(i => {
+                        const current = parseIndustries(accountSettings.industries)
+                        const on = (accountSettings.industries ?? []).length ? current.includes(i.id) : false
+                        return (
+                            <button key={i.id} type="button" aria-pressed={on}
+                                onClick={() => setAccountSettings(prev => {
+                                    const list = (prev.industries ?? []).filter(x => x !== i.id)
+                                    return { ...prev, industries: on ? list : [...list, i.id] }
+                                })}
+                                className="rounded-full border px-3 py-1.5 text-xs font-medium"
+                                style={on ? { background: '#1A1818', color: '#fff', borderColor: '#1A1818' } : { borderColor: '#E8E2D6' }}>
+                                {i.label}
+                            </button>
+                        )
+                    })}
+                </div>
+            </Section>
+
+            <Section
                 title="Email"
                 description="Used for booking alerts and account communications."
             >
@@ -356,79 +381,24 @@ function AccountSection({
 
 // ─── Preferences section ──────────────────────────────────────────────────────
 
-function PreferencesSection({
-    accountSettings,
-    setAccountSettings,
-    planType,
-    onUpgrade,
-    upgradeLoading,
-}: {
-    accountSettings: AccountSettings
-    setAccountSettings: React.Dispatch<React.SetStateAction<AccountSettings>>
-    planType: 'STARTER' | 'GROWTH'
-    onUpgrade: () => void
-    upgradeLoading: boolean
-}) {
-    const isStarter = planType === 'STARTER'
-
-    const updateNotif = (key: keyof AccountSettings['notifications'], val: boolean) =>
-        setAccountSettings(prev => ({ ...prev, notifications: { ...prev.notifications, [key]: val } }))
-
-    const updateReminder = (key: keyof AccountSettings['app_reminders'], val: boolean) =>
-        setAccountSettings(prev => ({ ...prev, app_reminders: { ...prev.app_reminders, [key]: val } }))
-
+function PreferencesSection() {
     return (
-        <div>
-            <Section
-                title="Booking Notifications"
-                description="Email alerts you receive when clients book, cancel, or reschedule."
+        <Section
+            title="Reminders & notifications"
+            description="Booking alerts, client reminders, texts and your own message wording."
+            last
+        >
+            <p className="text-sm" style={{ color: '#1A1818' }}>
+                These moved to <strong>Booking Settings → Reminders &amp; messages</strong>, next to the rest of how clients book with you.
+            </p>
+            <a
+                href="/dashboard/booking-settings/messages"
+                className="self-start text-xs font-semibold px-3 py-1.5 rounded-lg"
+                style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF' }}
             >
-                <BrandCheckbox
-                    checked={accountSettings.notifications.email}
-                    onChange={v => updateNotif('email', v)}
-                    label="Email me when a client books or cancels"
-                />
-                {isStarter ? (
-                    <UpgradePrompt onUpgrade={onUpgrade} loading={upgradeLoading} />
-                ) : (
-                    <>
-                        <BrandCheckbox
-                            checked={accountSettings.notifications.email_24}
-                            onChange={v => updateNotif('email_24', v)}
-                            label="Remind me 24 hours before each appointment"
-                        />
-                        <BrandCheckbox
-                            checked={accountSettings.notifications.email_1}
-                            onChange={v => updateNotif('email_1', v)}
-                            label="Remind me 1 hour before each appointment"
-                        />
-                    </>
-                )}
-            </Section>
-
-            <Section
-                title="Client Reminders"
-                description="Automatically email your clients before their upcoming appointments."
-                last
-            >
-                {isStarter ? (
-                    <UpgradePrompt onUpgrade={onUpgrade} loading={upgradeLoading} />
-                ) : (
-                    <>
-                        <BrandCheckbox
-                            checked={accountSettings.app_reminders.email_24}
-                            onChange={v => updateReminder('email_24', v)}
-                            label="Remind clients 24 hours before their appointment"
-                        />
-                        <BrandCheckbox
-                            checked={accountSettings.app_reminders.email_1}
-                            onChange={v => updateReminder('email_1', v)}
-                            label="Remind clients 1 hour before their appointment"
-                        />
-                    </>
-                )}
-            </Section>
-        </div>
+                Open Reminders &amp; messages →
+            </a>
+        </Section>
     )
 }
 
@@ -882,7 +852,7 @@ export default function SettingsClient({
     const { openUpgrade } = useUpgrade()
     const handleUpgrade = () => openUpgrade()
 
-    const showSaveFooter = activeTab !== 'subscription'
+    const showSaveFooter = activeTab === 'account'
 
     return (
         <div className="p-4 sm:p-6 max-w-3xl">
@@ -936,13 +906,7 @@ export default function SettingsClient({
                         />
                     )}
                     {activeTab === 'preferences' && (
-                        <PreferencesSection
-                            accountSettings={accountSettings}
-                            setAccountSettings={setAccountSettings}
-                            planType={effectivePlanType(business.plan_type)}
-                            onUpgrade={handleUpgrade}
-                            upgradeLoading={upgradeLoading}
-                        />
+                        <PreferencesSection />
                     )}
                     {activeTab === 'subscription' && (
                         <>
@@ -951,7 +915,6 @@ export default function SettingsClient({
                                 business={business}
                                 onSubChange={setSubscription}
                             />
-                            <SmsAddonSection onUpgrade={handleUpgrade} />
                         </>
                     )}
                 </div>

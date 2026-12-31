@@ -1547,11 +1547,36 @@ export type Database = {
           },
         ]
       }
+      service_categories: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
       services: {
         Row: {
           addons: Json[] | null
           availability: string
           business: string
+          category_id: string | null
           categories: string[] | null
           created_at: string
           description: string
@@ -1563,6 +1588,7 @@ export type Database = {
           prep: Json | null
           price: number
           rebook_weeks: number | null
+          rebook_services: string[] | null
           rest_minutes: number | null
           style_options: Json | null
           updated_at: string | null
@@ -1571,6 +1597,7 @@ export type Database = {
           addons?: Json[] | null
           availability?: string
           business: string
+          category_id?: string | null
           categories?: string[] | null
           created_at?: string
           description: string
@@ -1582,6 +1609,7 @@ export type Database = {
           prep?: Json | null
           price: number
           rebook_weeks?: number | null
+          rebook_services?: string[] | null
           rest_minutes?: number | null
           style_options?: Json | null
           updated_at?: string | null
@@ -1590,6 +1618,7 @@ export type Database = {
           addons?: Json[] | null
           availability?: string
           business?: string
+          category_id?: string | null
           categories?: string[] | null
           created_at?: string
           description?: string
@@ -1601,6 +1630,7 @@ export type Database = {
           prep?: Json | null
           price?: number
           rebook_weeks?: number | null
+          rebook_services?: string[] | null
           rest_minutes?: number | null
           style_options?: Json | null
           updated_at?: string | null

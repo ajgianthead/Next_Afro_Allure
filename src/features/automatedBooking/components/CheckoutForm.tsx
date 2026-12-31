@@ -1,7 +1,8 @@
 'use client'
 
 import { calculateDeposit, describeSelectedOptions } from '@/features/services/pricing'
-import { clearBookingProgress, useBookingQuote } from '../hooks/useBookingQuote'
+import { clearBookingProgress, useBookingPrice, useBookingQuote } from '../hooks/useBookingQuote'
+import { PriceSummary } from './PriceSummary'
 import { businessSitePath } from '@/lib/businessHost'
 import { BookingData } from "@/features/automatedBooking/context/BookingDataContext";
 import { ServiceType } from "@/lib/service/Service";
@@ -99,7 +100,9 @@ export const CheckoutForm = ({
     const endDT = data.selectedDateTime.end ? DateTime.fromISO(data.selectedDateTime.end) : null
     // Same calculation the server charges (dollars, for display).
     const totalCents = quote?.totalCents ?? service.price + Math.round(addonSum * 100)
-    const dueNowCents = calculateDeposit(data.booking_policy.deposit as any, totalCents)
+    // After the deal anyone gets: the amount Stripe charges (src/features/deals/bookingPrice.ts).
+    const price = useBookingPrice()
+    const dueNowCents = price ? price.depositCents : calculateDeposit(data.booking_policy.deposit as any, totalCents)
     const optionsText = describeSelectedOptions(quote?.selectedOptions)
 
     return (
@@ -175,6 +178,13 @@ export const CheckoutForm = ({
                                 For new clients. It comes off your total, so you pay less at your appointment.
                             </p>
                         </div>
+                    </>
+                )}
+
+                {price && (price.dealCents > 0 || price.feeCents > 0) && (
+                    <>
+                        <div style={{ height: 1, backgroundColor: 'var(--t-border)' }} />
+                        <PriceSummary />
                     </>
                 )}
 

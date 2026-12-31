@@ -202,3 +202,18 @@ describe('warnings for times the business picks', () => {
         expect(placementWarning({ ...base, start: ny(9).toISO()!, durationMinutes: 210 })).toBeNull()
     })
 })
+
+describe('personal-calendar busy times (holds)', () => {
+    const hold = (sh: number, sm: number, eh: number, em: number) => ({ ...appt(sh, sm, eh, em), hold: true })
+    it('block their time but do not count toward the daily limit', () => {
+        const withHolds = times({ minutes: 60, busy: [hold(9, 0, 10, 0), hold(11, 0, 12, 0)] as any, settings: { limits: { day: 1, week: null, month: null } } })
+        expect(withHolds).not.toContain('09:00')
+        expect(withHolds).not.toContain('11:00')
+        expect(withHolds).toContain('10:00')
+        expect(withHolds.length).toBeGreaterThan(0)
+    })
+    it('warn the business about its own busy time', () => {
+        const rules = slotRules(DEFAULT_SCHEDULING, { services: threeHourOnly, restAfterMinutes: 0 })
+        expect(placementWarning({ schedule: everyDay(hours(9, 19)), busy: [hold(14, 0, 15, 0)], tz: NY, rules, start: ny(14, 30).toISO()!, durationMinutes: 30 })).toMatch(/personal calendar/)
+    })
+})

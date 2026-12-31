@@ -8,6 +8,7 @@ import { useBooking } from "../hooks/useBookingData";
 import { useBookingQuote } from "../hooks/useBookingQuote";
 import { clientPrepFor } from "@/features/services/pricing";
 import { RewardCodeField } from "./RewardCodeField";
+import { PriceSummary } from "./PriceSummary";
 import { BookingAgreements, CardOnFileField, useBookingTerms } from "./BookingAgreements";
 
 
@@ -131,7 +132,8 @@ export const ClientInfo = ({
                         checked={data.clientInfo.smsConsent}
                         onChange={(v) => setData((prev) => ({ ...prev, clientInfo: { ...prev.clientInfo, smsConsent: v } }))}
                     >
-                        Text me about this appointment: confirmation, reminders and payment link. Msg &amp; data rates may apply. Reply STOP to opt out.
+                        Text me about this appointment (sent by AfroAllure for this business): confirmation, reminders and payment link. Message frequency varies. Optional, not needed to book. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out.{' '}
+                        <a href="/sms" target="_blank" rel="noopener noreferrer" className="underline">Text terms</a>
                     </BookingCheckbox>
                 )}
 
@@ -164,6 +166,8 @@ export const ClientInfo = ({
                 )}
 
                 <RewardCodeField />
+
+                <PriceSummary />
 
                 {describeLateFee(parseLateFee(data.booking_policy.late_fee)) && (
                     <p className="text-xs" style={{ color: 'var(--t-muted)' }}>

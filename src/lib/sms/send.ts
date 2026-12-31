@@ -4,7 +4,8 @@
 //
 // A text is sent only when all of these hold:
 //   - Twilio is configured
-//   - the business is on Growth with the SMS add-on (sms_enabled)
+//   - the business is on Growth (texts are part of the plan)
+//   - client texts: the business left "text my clients" on (sms_enabled)
 //   - client texts: the client ticked the consent box when booking
 //     business texts: the business set its number and left texts on
 //   - the number is a valid +1 number that hasn't replied STOP
@@ -41,14 +42,14 @@ export async function sendSms(supabase: SupabaseClient<any, any, any>, opts: Sen
             .select('plan_type, sms_enabled, sms_phone, sms_business_texts')
             .eq('business_id', opts.businessId)
             .maybeSingle()
-        if (!business || business.plan_type !== 'GROWTH' || business.sms_enabled !== true) return 'skipped'
+        if (!business || business.plan_type !== 'GROWTH') return 'skipped'
 
         let to: string | null
         if (opts.audience === 'business') {
             if (business.sms_business_texts === false) return 'skipped'
             to = toE164(business.sms_phone)
         } else {
-            if (opts.clientConsent !== true) return 'skipped'
+            if (business.sms_enabled === false || opts.clientConsent !== true) return 'skipped'
             to = toE164(opts.to)
         }
         if (!to) return 'skipped'

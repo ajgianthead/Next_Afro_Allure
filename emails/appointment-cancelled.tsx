@@ -6,7 +6,7 @@ import { EmailHeader } from './components/EmailHeader'
 import { EmailFooter } from './components/EmailFooter'
 import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 
-export default function AppointmentCancelled({ serviceName, clientData, businessData, appointmentData }: EmailTemplate) {
+export default function AppointmentCancelled({ intro, serviceName, clientData, businessData, appointmentData }: EmailTemplate & { /** The business's own opening (src/features/messages), tags filled in. */ intro?: string }) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
 
@@ -44,7 +44,7 @@ export default function AppointmentCancelled({ serviceName, clientData, business
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Hi {clientData.firstName}, your appointment with {businessData.name} has been successfully cancelled.
+                                    {intro ?? <>Hi {clientData.firstName}, your appointment with {businessData.name} has been successfully cancelled.</>}
                                 </Text>
 
                                 <AppointmentDetailBlock

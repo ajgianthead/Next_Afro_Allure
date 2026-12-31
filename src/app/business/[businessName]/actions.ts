@@ -22,6 +22,8 @@ import { hasColumn } from '@/lib/db/columns'
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
+import { codeDiscountEstimate, priceOnlineBooking, settleBookingPrice } from '@/features/deals/server/apply'
+import { processingFeeCents } from '@/features/deals/processingFee'
 import { businessEmail } from '@/lib/email/brand'
 import { isWithinWindow, parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
@@ -298,7 +300,27 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         // percentage deposits were recorded as $0.
         const selectedAddonObjects = quote.addons
         const totalPriceCents = quote.totalCents
-        const depositAmountCents = calculateDeposit(policyRow?.deposit, totalPriceCents)
+        // Deals and the processing fee (src/features/deals). The deposit is on
+        // the price after the deal anyone gets, the same as the booking page showed.
+        const admin = createAdminClient()
+        const priced = await priceOnlineBooking(admin, {
+            businessId, service: dbService, quote, start: timeSlot.start!, policyRow,
+            contact: { email: String(client_metadata?.email ?? ''), phone: String(client_metadata?.phoneNumber ?? '') },
+            code: rewardCode,
+        })
+        const depositAmountCents = priced.ready ? priced.open.depositCents : calculateDeposit(policyRow?.deposit, totalPriceCents)
+        // One discount per booking: a deal, or the client's referral/reward code, whichever saves more.
+        const codeIsDeal = !!priced.mine.deal?.code
+        const codeEstimate = referralCode || (rewardCode && !codeIsDeal)
+            ? await codeDiscountEstimate(admin, businessId, { referralCode, rewardCode: codeIsDeal ? null : rewardCode, billCents: totalPriceCents })
+            : 0
+        let dealNow = priced.mine.deal && priced.mine.dealCents > 0 && priced.mine.dealCents >= codeEstimate ? priced.mine.deal : null
+        if (dealNow) {
+            const { rows: [use] } = await client.query('SELECT public.deal_use($1) AS ok', [dealNow.id])
+            if (!use?.ok) dealNow = null
+        }
+        const listFeeCents = processingFeeCents(priced.setup.fee, totalPriceCents, priced.setup.tier)
+        const amountDueCents = dealNow ? priced.mine.totalCents : totalPriceCents + listFeeCents
         const rescheduleLimit = policyRow?.reschedule_limit ?? policyRow?.rescheduleLimit ?? 3
 
         // What the client agreed to, rebuilt from this policy and saved with the booking.
@@ -333,6 +355,10 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         if (await hasColumn('appointments', 'agreements')) extra.agreements = JSON.stringify(consent.record)
         // Rest after this appointment, fixed now (the service's own, or the business default).
         if (await hasColumn('appointments', 'rest_minutes')) extra.rest_minutes = restForService(await loadSlotSetup(client, businessId), dbService.id)
+        if (priced.ready) {
+            extra.processing_fee_cents = dealNow ? priced.mine.feeCents : listFeeCents
+            if (dealNow) { extra.deal_id = dealNow.id; extra.discount_cents = priced.mine.dealCents }
+        }
         const insertAppointment = (fields: Record<string, unknown>) => {
             const all = { ...fields, ...extra }
             const cols = Object.keys(all)
@@ -346,14 +372,14 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
                 start: timeSlot.start, end: timeSlot.end, business: businessId, client_metadata,
                 status: 'PROCESSING', service_data: dbService, deposit_charge_id: paymentIntentID,
                 policy_id: policyId, require_deposit: true, paid_deposit: false, reschedules: rescheduleLimit,
-                deposit_price: depositAmountCents, selected_addons: selectedAddonObjects, amount_due: totalPriceCents,
+                deposit_price: depositAmountCents, selected_addons: selectedAddonObjects, amount_due: amountDueCents,
             })
         } else {
             appointment = await insertAppointment({
                 start: timeSlot.start, end: timeSlot.end, business: businessId, client_metadata,
                 status: 'CONFIRMED', service_data: dbService, policy_id: policyId, require_deposit: false,
                 paid_deposit: false, reschedules: rescheduleLimit, selected_addons: selectedAddonObjects,
-                amount_due: totalPriceCents,
+                amount_due: amountDueCents,
             })
         }
 
@@ -369,12 +395,14 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
 
         // A reward code from the client (checked again here, and only for the
         // person it was issued to). Never blocks the booking.
-        if (rewardCode?.trim() && referral.discountCents === 0) {
+        if (rewardCode?.trim() && referral.discountCents === 0 && !dealNow && !codeIsDeal) {
             const applied = await applyRewardCore(createAdminClient(), businessId, booked.id, { code: rewardCode },
                 { email: String(client_metadata?.email ?? ''), phone: String(client_metadata?.phoneNumber ?? '') })
             if (applied.ok) booked = { ...booked, amount_due: Number(booked.amount_due) - applied.discountCents, discount_cents: applied.discountCents }
             else console.warn('Reward code not applied at booking:', applied.error)
         }
+        // No deal went on at booking: add it now if no code discount did, and settle the fee.
+        if (priced.ready && !dealNow) booked = (await settleBookingPrice(admin, booked.id, priced, true)) ?? booked
         return booked
     } catch (error: any) {
         await client.query('ROLLBACK')

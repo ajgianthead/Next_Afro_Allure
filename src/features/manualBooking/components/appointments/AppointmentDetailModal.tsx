@@ -356,7 +356,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
 
                                     {hairAdded > 0 && (
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm" style={{ color: '#6F6863' }}>+ Braiding hair</span>
+                                            <span className="text-sm" style={{ color: '#6F6863' }}>+ Supplies</span>
                                             <span style={{ fontFamily: SERIF, fontSize: 14, color: '#6F6863' }}>{fmt(hairAdded)}</span>
                                         </div>
                                     )}

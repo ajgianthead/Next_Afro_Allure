@@ -39,7 +39,7 @@ export const DepositPayment = ({
                 data.business_id,
                 undefined,
                 data.bookingSession?.id,
-                { serviceId: data.selectedService, addonIds: data.selectedAddons, style: data.styleSelection }
+                { serviceId: data.selectedService, addonIds: data.selectedAddons, style: data.styleSelection, start: data.selectedDateTime.start }
             )
             if (checkout) {
                 setData((prev) => ({ ...prev, options: { clientSecret: checkout.client_secret! } }))

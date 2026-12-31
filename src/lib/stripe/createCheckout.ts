@@ -11,7 +11,8 @@ import { DateTime } from "luxon"
 import { calculateApplicationFee } from "@/lib/fees"
 import { getFeeTier } from "@/lib/businessPlan"
 import { quoteFromDb } from "@/features/services/server/quote"
-import { calculateDeposit, remainingBalance, type StyleSelection } from "@/features/services/pricing"
+import { remainingBalance, type StyleSelection } from "@/features/services/pricing"
+import { priceOnlineBooking } from "@/features/deals/server/apply"
 import { canPayBalance } from "@/features/stripe/balance"
 import { balanceIntentAmount, TIP_METADATA_KEY } from "@/features/stripe/tips"
 import { cardOnFileFor, cardOnFileParams, cardOnFileUpdate } from "@/features/noShowFees/server/cardOnFile"
@@ -31,7 +32,7 @@ export const createCheckout = async (
     businessId: string,
     appointmentId?: string,
     sessionId?: string,
-    booking?: { serviceId: string; addonIds: string[]; style?: StyleSelection | null }
+    booking?: { serviceId: string; addonIds: string[]; style?: StyleSelection | null; start?: string | null }
 ): Promise<Stripe.PaymentIntent> => {
     try {
         const supabase = createAdminClient()
@@ -58,7 +59,7 @@ export const createCheckout = async (
             const clientEmail = (session.clientInfo as any)?.email as string | undefined
 
             if (!booking?.serviceId) throw new Error('Missing booking details')
-            const { quote } = await quoteFromDb(supabase, {
+            const { quote, service } = await quoteFromDb(supabase, {
                 businessId,
                 serviceId: booking.serviceId,
                 addonIds: booking.addonIds,
@@ -67,7 +68,9 @@ export const createCheckout = async (
             // Same policy bookAppointment uses, so the two always agree.
             const { data: bizRow } = await supabase.from('business_users').select('booking_policies').eq('business_id', businessId).single()
             const { data: activePolicy } = await supabase.from('business_policies').select('*').eq('id', bizRow?.booking_policies ?? '').maybeSingle()
-            const price = calculateDeposit((activePolicy?.deposit ?? null) as any, quote.totalCents)
+            // After the deal anyone gets (src/features/deals), exactly as bookAppointment works it out.
+            const start = booking.start && DateTime.fromISO(booking.start).isValid ? booking.start : DateTime.now().toISO()!
+            const price = (await priceOnlineBooking(supabase, { businessId, service, quote, start, policyRow: activePolicy as any })).open.depositCents
             if (price < 50) throw new Error("This booking doesn't need a deposit.")
 
             // No-show fee: save the card with the deposit and record the agreed fee.

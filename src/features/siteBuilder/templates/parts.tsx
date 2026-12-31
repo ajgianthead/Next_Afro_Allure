@@ -333,8 +333,9 @@ export function ServicesSection({ variant = 'list', eyebrow = 'Services', title 
                             <a key={s.id} href={bookHref(s.id)} className="group flex flex-col gap-3 p-5 transition-transform active:scale-[0.99] @3xl:p-6" style={{ background: 'var(--s-surface)', border: '1px solid var(--s-border)', borderRadius: 'var(--s-radius)' }}>
                                 <div className="flex items-start justify-between gap-3">
                                     <Heading as="h3" className="text-lg @3xl:text-xl">{s.name}</Heading>
-                                    {s.price && <span className="shrink-0 font-semibold">{s.price}</span>}
+                                    {s.price && <span className="shrink-0 font-semibold">{s.wasPrice && <s className="mr-1.5 font-normal" style={{ color: 'var(--s-muted)' }}>{s.wasPrice}</s>}{s.price}</span>}
                                 </div>
+                                <DealBadge deal={s.deal} />
                                 {s.description && <p className="line-clamp-3 text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
                                 <div className="mt-auto flex items-center justify-between pt-1 text-sm">
                                     <span style={{ color: 'var(--s-muted)' }}>{s.duration}</span>
@@ -355,11 +356,13 @@ export function ServicesSection({ variant = 'list', eyebrow = 'Services', title 
                                     )}
                                     <div className="min-w-0 flex-1">
                                         <Heading as="h3" className="text-lg @3xl:text-2xl">{s.name}</Heading>
+                                        {s.deal && <div className="mt-1.5"><DealBadge deal={s.deal} /></div>}
                                         {s.description && <p className="mt-1 line-clamp-2 text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
                                         {s.duration && <p className="mt-1 text-sm @3xl:hidden" style={{ color: 'var(--s-muted)' }}>{s.duration}</p>}
                                     </div>
                                     <span className="hidden text-sm @3xl:block" style={{ color: 'var(--s-muted)' }}>{s.duration}</span>
                                     <div className="flex shrink-0 flex-col items-end gap-1">
+                                        {s.wasPrice && <s className="text-sm" style={{ color: 'var(--s-muted)' }}>{s.wasPrice}</s>}
                                         {s.price && <span className="font-semibold @3xl:text-lg">{s.price}</span>}
                                         <span className="text-xs font-semibold uppercase tracking-wider opacity-70 transition-opacity group-hover:opacity-100" style={{ color: 'var(--s-accent)' }}>Book</span>
                                     </div>
@@ -690,4 +693,15 @@ export function TrustLine({ className }: { className?: string }) {
     ].filter(Boolean)
     if (!bits.length) return null
     return <p className={cx('text-sm', className)} style={{ color: 'var(--s-muted)' }}>{bits.join('  ·  ')}</p>
+}
+
+/** A service's deal: "20% off" pill with its details. */
+function DealBadge({ deal }: { deal?: { label: string; detail: string } | null }) {
+    if (!deal) return null
+    return (
+        <span className="flex flex-wrap items-center gap-2 text-xs" data-testid="site-deal">
+            <span className="px-2 py-0.5 font-semibold" style={{ background: 'var(--s-accent)', color: 'var(--s-on-accent, #fff)', borderRadius: 999 }}>{deal.label}</span>
+            {deal.detail && <span style={{ color: 'var(--s-muted)' }}>{deal.detail}</span>}
+        </span>
+    )
 }

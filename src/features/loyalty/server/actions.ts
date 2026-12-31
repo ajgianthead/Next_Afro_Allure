@@ -269,6 +269,10 @@ export interface AppointmentLoyalty {
     canApply: boolean
     /** A referred friend's first-visit discount on this appointment (cents), 0 if none. */
     referralDiscountCents: number
+    /** A deal taken off at booking (src/features/deals), or null. */
+    deal: { name: string; cents: number } | null
+    /** Processing fee charged on this booking (cents, in the balance). */
+    processingFeeCents: number
 }
 
 export async function getAppointmentLoyalty(appointmentId: string): Promise<Result<{ loyalty: AppointmentLoyalty }>> {
@@ -277,17 +281,23 @@ export async function getAppointmentLoyalty(appointmentId: string): Promise<Resu
     const supabase = createAdminClient()
     const { data: appt } = await supabase
         .from('appointments')
-        .select('id, business, status, client_metadata, service_paid, loyalty_reward_id, discount_cents')
+        .select('*')
         .eq('id', appointmentId)
         .eq('business', businessId)
         .maybeSingle()
     if (!appt) return { ok: false, error: 'Appointment not found.' }
+    const dealId = (appt as any).deal_id as string | null | undefined
+    let deal: AppointmentLoyalty['deal'] = null
+    if (dealId) {
+        const { data: d } = await supabase.from('deals').select('name').eq('id', dealId).maybeSingle()
+        deal = { name: (d as any)?.name ?? 'Deal', cents: Number(appt.discount_cents ?? 0) }
+    }
 
     const program = await loadProgram(supabase, businessId)
     const clientId = await clientIdFor(supabase, appt.client_metadata)
 
     // A discount with no reward attached is a referred friend's first-visit discount.
-    const referralDiscountCents = !appt.loyalty_reward_id ? Number(appt.discount_cents ?? 0) : 0
+    const referralDiscountCents = !appt.loyalty_reward_id && !dealId ? Number(appt.discount_cents ?? 0) : 0
     let applied: AppointmentLoyalty['applied'] = null
     if (appt.loyalty_reward_id) {
         const { data } = await supabase.from('loyalty_rewards').select('*').eq('id', appt.loyalty_reward_id).maybeSingle()
@@ -318,8 +328,10 @@ export async function getAppointmentLoyalty(appointmentId: string): Promise<Resu
             progress,
             available,
             applied,
-            canApply: !appt.service_paid && !CLOSED_STATUSES.includes(appt.status as string) && !referralDiscountCents,
+            canApply: !appt.service_paid && !CLOSED_STATUSES.includes(appt.status as string) && !referralDiscountCents && !deal,
             referralDiscountCents,
+            deal,
+            processingFeeCents: Number((appt as any).processing_fee_cents ?? 0),
         },
     }
 }

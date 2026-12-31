@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openingsCaption, startTimesInWindows } from './openings'
+import { mergeOpenings, openingsCaption, startTimesInWindows } from './openings'
 
 describe('startTimesInWindows', () => {
     it('fits back-to-back appointments in a window', () => {
@@ -21,5 +21,22 @@ describe('openingsCaption', () => {
         expect(text).toContain('Thu 3/5: 10 AM, 2 PM')
         expect(text).not.toContain('Fri')
         expect(text).toContain('Book now: kay.afroallure.co')
+    })
+})
+
+describe('mergeOpenings', () => {
+    const a = { name: 'Silk Press', days: [{ date: '2027-01-05', times: ['9 AM', '11 AM', '2 PM'] }, { date: '2027-01-06', times: ['10 AM'] }] }
+    const b = { name: 'Knotless', days: [{ date: '2027-01-05', times: ['9 AM', '1 PM'] }, { date: '2027-01-07', times: ['8 AM'] }] }
+    it('keeps shared times plain, marks the rest, and caps each day', () => {
+        const m = mergeOpenings([a, b])
+        expect(m.legend).toBe('¹ Silk Press  ² Knotless')
+        expect(m.days).toEqual([
+            { date: '2027-01-05', times: ['9 AM', '11 AM¹', '1 PM²'] },
+            { date: '2027-01-06', times: ['10 AM¹'] },
+            { date: '2027-01-07', times: ['8 AM²'] },
+        ])
+    })
+    it('is the single service unchanged', () => {
+        expect(mergeOpenings([a])).toEqual({ days: a.days, legend: 'Silk Press' })
     })
 })

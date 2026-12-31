@@ -1,5 +1,7 @@
 'use server'
 
+import { codeDiscountEstimate, priceOnlineBooking, settleBookingPrice } from '@/features/deals/server/apply'
+import { processingFeeCents } from '@/features/deals/processingFee'
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { AppointmentEmails, formatBusinessAddress } from "@/lib/appointmentEmails/AppointmentEmails"
 import { AppointmentReminders } from "@/features/shared/appointments/AppointmentReminders"
@@ -287,6 +289,28 @@ export const createAppointmentAction = async (body: {
     })
     if (!open) throw new Error('That time was just booked. Please pick another.')
 
+    // Deals and the processing fee (src/features/deals). One discount per
+    // booking: a deal, or the client's referral/reward code, whichever saves more.
+    const pricedBooking = await priceOnlineBooking(supabase, {
+        businessId: business.business_id, service, quote, start: body.start, policyRow: policy,
+        contact: { email: clientMetadata.email, phone: clientMetadata.phoneNumber }, code: body.reward_code,
+    })
+    const codeIsDeal = !!pricedBooking.mine.deal?.code
+    const codeEstimate = body.referral_code || (body.reward_code && !codeIsDeal)
+        ? await codeDiscountEstimate(supabase, business.business_id, { referralCode: body.referral_code, rewardCode: codeIsDeal ? null : body.reward_code, billCents: quote.totalCents })
+        : 0
+    let dealNow = pricedBooking.mine.deal && pricedBooking.mine.dealCents > 0 && pricedBooking.mine.dealCents >= codeEstimate ? pricedBooking.mine.deal : null
+    if (dealNow) {
+        const { data: used } = await supabase.rpc('deal_use' as any, { p_deal: dealNow.id })
+        if (!used) dealNow = null
+    }
+    const listFeeCents = processingFeeCents(pricedBooking.setup.fee, quote.totalCents, pricedBooking.setup.tier)
+    const dealFields: Record<string, unknown> = pricedBooking.ready
+        ? dealNow
+            ? { processing_fee_cents: pricedBooking.mine.feeCents, deal_id: dealNow.id, discount_cents: pricedBooking.mine.dealCents }
+            : { processing_fee_cents: listFeeCents }
+        : {}
+
     const { data, error } = await supabase
         .from('appointments')
         .insert([await onlyExistingColumns('appointments', {
@@ -309,7 +333,8 @@ export const createAppointmentAction = async (body: {
             ...(body.acknowledged ? { acknowledged_at: DateTime.now().toUTC().toISO() } : {}),
             agreements: consent.record as any,
             ...(cardOnFile ? { card_on_file: cardOnFile as any } : {}),
-            amount_due: quote.totalCents,
+            amount_due: dealNow ? pricedBooking.mine.totalCents : quote.totalCents + (pricedBooking.ready ? listFeeCents : 0),
+            ...dealFields,
             // Rest after this appointment, fixed now (the service's own, or the business default).
             rest_minutes: restForService(await loadSlotSetupVia(supabase, business.business_id), service.id),
         } as Record<string, any>, ['agreements', 'card_on_file', 'rest_minutes']) as any])
@@ -325,7 +350,7 @@ export const createAppointmentAction = async (body: {
     if (referral.discountCents > 0) {
         data.amount_due = Number(data.amount_due) - referral.discountCents
         data.discount_cents = referral.discountCents
-    } else if (body.reward_code?.trim()) {
+    } else if (body.reward_code?.trim() && !dealNow && !codeIsDeal) {
         // A reward code from the client, checked again here and only for the person it was issued to.
         const applied = await applyRewardCore(supabase, business.business_id, data.id, { code: body.reward_code },
             { email: clientMetadata.email, phone: clientMetadata.phoneNumber })
@@ -333,6 +358,11 @@ export const createAppointmentAction = async (body: {
             data.amount_due = Number(data.amount_due) - applied.discountCents
             data.discount_cents = applied.discountCents
         } else console.warn('Reward code not applied at booking:', applied.error)
+    }
+    // No deal went on at booking: add it now if no code discount did, and settle the fee.
+    if (pricedBooking.ready && !dealNow) {
+        const settled = await settleBookingPrice(supabase, data.id, pricedBooking, true)
+        if (settled) Object.assign(data, { amount_due: settled.amount_due, discount_cents: settled.discount_cents, deal_id: settled.deal_id, processing_fee_cents: settled.processing_fee_cents })
     }
 
     const settings = data.business_users.account_settings as any

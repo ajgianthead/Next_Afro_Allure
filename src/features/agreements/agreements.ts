@@ -14,12 +14,18 @@ import { parseRefundPolicy, policyLines, type RefundPolicy } from '@/features/re
 import { noShowFeeCents, parseNoShowFee } from '@/features/noShowFees/noShowFee'
 
 export interface AgreementSettings {
+    /** Clients agree the price can change if the service changes at the appointment. On by default. */
+    priceChange: { enabled: boolean; text: string }
     requireAge: boolean
     photoConsent: boolean
     waiver: { enabled: boolean; title: string; text: string }
 }
 
+/** {business} is replaced with the business's name. */
+export const DEFAULT_PRICE_CHANGE_TEXT = 'The price shown is based on what I selected. If my service changes at the appointment (a different size, length or extra add-ons), the price may change, and {business} will tell me before doing the work.'
+
 export const DEFAULT_AGREEMENTS: AgreementSettings = {
+    priceChange: { enabled: true, text: '' },
     requireAge: true,
     photoConsent: false,
     waiver: { enabled: false, title: 'Service waiver', text: '' },
@@ -28,7 +34,9 @@ export const DEFAULT_AGREEMENTS: AgreementSettings = {
 export function parseAgreementSettings(raw: unknown): AgreementSettings {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>
     const text = typeof r.waiver?.text === 'string' ? r.waiver.text.trim().slice(0, 4000) : ''
+    const priceText = typeof r.priceChange?.text === 'string' ? r.priceChange.text.trim().slice(0, 600) : ''
     return {
+        priceChange: { enabled: r.priceChange?.enabled !== false, text: priceText },
         requireAge: r.requireAge !== false,
         photoConsent: r.photoConsent === true,
         waiver: {
@@ -39,7 +47,7 @@ export function parseAgreementSettings(raw: unknown): AgreementSettings {
     }
 }
 
-export type AgreementKey = 'policy' | 'card' | 'terms' | 'age' | 'waiver' | 'photo'
+export type AgreementKey = 'policy' | 'price' | 'card' | 'terms' | 'age' | 'waiver' | 'photo'
 
 export interface AgreementItem {
     key: AgreementKey
@@ -99,6 +107,11 @@ export function bookingAgreements(input: AgreementInput): AgreementItem[] {
             label: `I agree to ${biz}'s booking policies, including refunds and cancellations.`,
             text: `I agree to ${biz}'s booking policies as shown before booking, including refunds and cancellations.`,
         })
+    }
+
+    if (input.settings.priceChange.enabled) {
+        const text = (input.settings.priceChange.text || DEFAULT_PRICE_CHANGE_TEXT).replace(/\{business\}/g, biz)
+        items.push({ key: 'price', required: true, label: text, text })
     }
 
     if (input.cardSaved) {

@@ -1,3 +1,7 @@
+import { loadPricingSetup } from "@/features/deals/server/load"
+import { emailIntroFor, messageValues, smsTextFor } from '@/features/messages/load'
+import { processingFeeCents } from "@/features/deals/processingFee"
+import { hasColumn } from "@/lib/db/columns"
 import { createClient } from "@/app/utils/supabase/server"
 import { settleCancellation, type CancellationRecord } from '@/features/refunds/server/cancellation'
 import { Resend } from "resend"
@@ -242,11 +246,14 @@ export const sendPaymentLink = async (appointmentId: string) => {
     const business = await BusinessUser.fetch(supabase, appointment.businessId)
 
     const PaymentLinkEmail = (await import('../../../../emails/payment-link')).default
+    const values = messageValues({ clientFirstName: appointment.clientMetadata.firstName, service: appointment.serviceData.name, businessName: business.name, start: (appointment as any).start, timezone: (business as any).accountSettings?.timezone })
+    const admin = createAdminClient()
     const { error } = await resend.emails.send({
         from: 'payment <noreply@reminder.afroallure.co>',
         to: appointment.clientMetadata.email,
         subject: `Payment Due — ${appointment.serviceData.name}`,
         ...(await businessEmail(supabase as any, appointment.businessId, PaymentLinkEmail({
+            intro: await emailIntroFor(admin as any, business.id, 'paymentLink', values),
             clientData: {
                 firstName: appointment.clientMetadata.firstName,
                 lastName: appointment.clientMetadata.lastName,
@@ -264,8 +271,8 @@ export const sendPaymentLink = async (appointmentId: string) => {
     })
     if (error) throw new Error('Failed to send payment link. Please try again.')
 
-    // Also by text, for businesses with the SMS add-on and clients who agreed.
-    await sendSms(createAdminClient(), {
+    // Also by text, for Growth businesses and clients who agreed.
+    await sendSms(admin, {
         businessId: business.id,
         audience: 'client',
         to: appointment.clientMetadata.phoneNumber,
@@ -274,6 +281,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
             business: business.name,
             service: appointment.serviceData.name,
             url: payLink(SITE_URL, appointment.id),
+            custom: await smsTextFor(admin as any, business.id, 'paymentLink', values),
         }),
     })
 }
@@ -347,6 +355,11 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
         // Flat deposits are in dollars (they used to be saved here as cents).
         const requireDeposit = payload.deposit && policy.deposit.enabled && ownBusiness.completed_stripe_onboarding
         const depositPrice = requireDeposit ? calculateDeposit(policy.deposit as any, totalPrice) : 0
+        // The processing fee applies to every booking, the ones the business adds too (src/features/deals).
+        const admin = createAdminClient()
+        const feeCents = (await hasColumn('appointments', 'processing_fee_cents'))
+            ? await (async () => { const setup = await loadPricingSetup(admin, ownBusiness.business_id); return processingFeeCents(setup.fee, totalPrice, setup.tier) })()
+            : 0
 
         const startISO = DateTime.fromISO(payload.startISO).toUTC().toISO()!
         const endISO = DateTime.fromISO(payload.endISO).toUTC().toISO()!
@@ -370,8 +383,9 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
             deposit_price: depositPrice,
             selected_addons: addOns,
             substraction: policy.deposit.settings.subtraction,
-            amount_due: totalPrice,
+            amount_due: totalPrice + feeCents,
             selected_options: quote.selectedOptions,
+            processing_fee_cents: feeCents,
         })
         if (Array.isArray(appointment)) throw new Error('Unexpected: appointment creation returned multiple results')
 
