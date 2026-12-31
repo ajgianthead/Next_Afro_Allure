@@ -46,7 +46,9 @@ export function RewardCodeField() {
                 <input
                     id="reward-code"
                     value={code}
-                    onChange={e => { setCode(e.target.value.toUpperCase()); setState(null); setData((prev: BookingData) => ({ ...prev, rewardCode: '' })) }}
+                    // A typed code goes with the booking even if Apply wasn't pressed (or is still
+                    // checking); the server checks it again and never fails the booking over it.
+                    onChange={e => { const v = e.target.value.toUpperCase(); setCode(v); setState(null); setData((prev: BookingData) => ({ ...prev, rewardCode: v.trim() })) }}
                     placeholder="AA-XXXXXX"
                     autoCapitalize="characters"
                     autoComplete="off"
