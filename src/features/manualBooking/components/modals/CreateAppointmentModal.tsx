@@ -23,6 +23,8 @@ import { addMinutesToTime, combineDateAndTime, minStartTimeFor, validateAppointm
 import { browserTimezone } from "@/lib/timezone";
 import { parseStyleOptions, quoteBooking, QuoteError, type StyleSelection } from "@/features/services/pricing";
 import { StylePicker } from "@/features/automatedBooking/components/StylePicker";
+import { placementWarning } from "@/features/availability/slots";
+import { parseScheduling, restFor, slotRules } from "@/features/availability/scheduling";
 import { dollars, GROWTH_MONTHLY_CENTS, STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans'
 
 // StylePicker is themed with booking-site CSS variables; give it the dashboard's look.
@@ -38,13 +40,15 @@ const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 // width and overflowing the modal on iPhones.
 const INPUT_CLASS = "h-10 w-full min-w-0 max-w-full appearance-none text-base sm:text-sm [&::-webkit-date-and-time-value]:text-left"
 
-export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments }: {
+export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments, schedules }: {
     planType: 'STARTER' | 'GROWTH';
     monthlyBookingCount: number;
     hadTrial: boolean;
     stripeCustomerId: string | null;
     businessId: string;
     canTakeOnlinePayments: boolean;
+    /** The business's availabilities and timezone, for the soft warning about awkward times. */
+    schedules?: { availabilities: { id: string; data: any }[]; timezone: string };
 }) => {
     const { manualBookingData, setManualBookingData } = useManualBooking()
     const router = useRouter()
@@ -274,6 +278,26 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
         ? combineDateAndTime(form.date, form.end).diff(combineDateAndTime(form.date, form.start), 'minutes').minutes
         : null
 
+    // You can book any time; this only says when a time is awkward (outside hours,
+    // into a break or rest, or leaving a gap clients can't book).
+    const timeWarning = (() => {
+        if (!schedules || !form?.date || !form.start || !durationMins || durationMins <= 0 || !selectedService) return null
+        const schedule = schedules.availabilities.find(a => a.id === (selectedService as any).availability)?.data
+        if (!schedule) return null
+        const scheduling = parseScheduling((manualBookingData?.policy as any)?.scheduling)
+        const busy = (manualBookingData?.appointmentEvents ?? [])
+            .filter(e => e.status !== 'CANCELLED' && e.status !== 'DENIED')
+            .map(e => ({ start: +new Date(e.start), end: +new Date(e.end) + (e.restMinutes ?? scheduling.restMinutes) * 60_000 }))
+        // The picked calendar day (as shown), at the typed time in the business's timezone.
+        const start = DateTime.fromJSDate(form.date)
+        const [h, m] = form.start.split(':').map(Number)
+        const local = DateTime.fromObject({ year: start.year, month: start.month, day: start.day, hour: h, minute: m }, { zone: schedules.timezone })
+        return placementWarning({
+            schedule, busy, tz: schedules.timezone, start: local.toMillis(), durationMinutes: durationMins,
+            rules: slotRules(scheduling, { services: (manualBookingData?.services ?? []) as any, restAfterMinutes: restFor(scheduling, selectedService as any) }),
+        })
+    })()
+
     return (
         <Dialog open={isOpen} onOpenChange={open => { if (!open) handleClose() }}>
             <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
@@ -337,6 +361,11 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
                                 />
                             </div>
                         </div>
+                        {timeWarning && (
+                            <p className="text-xs rounded-lg px-2.5 py-1.5" role="status" data-testid="time-warning" style={{ color: '#8A5A12', background: 'rgba(201,151,74,0.12)' }}>
+                                {timeWarning} You can still book it.
+                            </p>
+                        )}
                         {durationMins !== null && durationMins > 0 && (
                             <p className="text-xs" style={{ color: '#6F6863' }}>
                                 {durationMins >= 60 ? `${Math.floor(durationMins / 60)}h ` : ''}{durationMins % 60 ? `${durationMins % 60}m` : ''}

@@ -1,4 +1,5 @@
 import { effectivePlanType } from '@/lib/beta'
+import { SmartSchedulingNotice } from '@/features/availability/components/SmartSchedulingNotice'
 import { StackedCards } from '@components/dashboard/Overview'
 import { createClient } from '@/app/utils/supabase/server'
 import { fetchDashboardAnalytics, fetchUser, getDashboardGrowth } from './actions'
@@ -55,6 +56,7 @@ export default async function Dashboard() {
         <div>
             <main>
                 <div className="p-6">
+                    <SmartSchedulingNotice />
                     <StackedCards
                         weekAppointments={weekRes.data ?? []}
                         upcomingAppointments={upcomingRes.data ?? []}

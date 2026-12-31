@@ -3,6 +3,7 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { TimeRangeRow } from './TimeRangeRow'
+import { BreaksEditor } from './BreaksEditor'
 import { WeekDay, TimeRange, toTimeString } from '../utils'
 
 const WEEK_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -33,6 +34,8 @@ export function WeeklySchedule({ week, onChange }: WeeklyScheduleProps) {
                                     updateWeek(dayIndex, {
                                         isChecked: !!checked,
                                         timeRanges: checked ? [{ ...DEFAULT_RANGE }] : [{ ...DEFAULT_RANGE }],
+                                        // Breaks are kept when a day is switched off and on again.
+                                        breaks: dayData.breaks ?? [],
                                     })
                                 }}
                             />
@@ -76,6 +79,13 @@ export function WeeklySchedule({ week, onChange }: WeeklyScheduleProps) {
                                 />
                             )
                         })}
+                        {dayData.isChecked && (
+                            <BreaksEditor
+                                label={`${day} break`}
+                                breaks={dayData.breaks ?? []}
+                                onChange={(breaks) => updateWeek(dayIndex, { ...dayData, breaks })}
+                            />
+                        )}
                     </div>
                 )
             })}

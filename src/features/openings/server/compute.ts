@@ -5,8 +5,10 @@ import type { createAdminClient } from '@/app/utils/supabase/admin'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
 import { getBusyIntervals } from '@/features/shared/appointments/busyIntervals'
 import { Availability } from '@/features/availability/server/models/Availability'
-import { freeWindows } from '@/features/availability/slots'
-import { startTimesInWindows } from '../openings'
+import { startTimes } from '@/features/availability/slots'
+import { bookableOptions, slotRules } from '@/features/availability/scheduling'
+import { loadSlotSetup, restForService } from '@/features/availability/server/slotData'
+import pool from '@/app/utils/dbPool'
 
 /** The furthest ahead openings are worked out (the Month look reaches the end of next month). */
 export const MAX_OPENING_DAYS = 62
@@ -44,22 +46,34 @@ export async function computeOpenings(
     const from = DateTime.now().setZone(tz).plus({ hours: 1 }).startOf('hour')
     const to = from.startOf('day').plus({ days: span }).endOf('day')
     const busy = await getBusyIntervals(supabase, businessId)
-    const minutes = Number(service.length) || 60
-
-    // Free windows grouped by day in the business's timezone.
-    const windowsByDay: Record<string, [string, string][]> = {}
-    for (const w of freeWindows(availability, busy, from.toISO()!, to.toISO()!, tz)) {
-        const start = DateTime.fromMillis(Math.max(w.start, from.toMillis()), { zone: tz })
-        const end = DateTime.fromMillis(Math.min(w.end, to.toMillis()), { zone: tz })
-        if (end <= start) continue
-        ;(windowsByDay[start.toISODate()!] ??= []).push([start.toISO()!, end.toISO()!])
-    }
+    // The same times the booking page offers (scheduling rules, breaks, rest,
+    // limits), for this service's shortest size/length.
+    const setup = await loadSlotSetup(pool, businessId)
+    const own = setup.services.filter(s => s.id === service.id)
+    const minutes = bookableOptions(own)[0]?.minutes ?? (Number(service.length) || 60)
+    const starts = startTimes({
+        schedule: availability as any,
+        busy,
+        from: from.toISO()!,
+        to: to.toISO()!,
+        tz,
+        durationMinutes: minutes,
+        notBefore: from.toMillis(),
+        rules: slotRules(setup.scheduling, { services: setup.services, restAfterMinutes: restForService(setup, service.id) }),
+    })
 
     const times: OpenTime[] = []
-    for (const date of Object.keys(windowsByDay).sort()) {
-        for (const d of startTimesInWindows(windowsByDay[date], minutes, perDay)) {
-            times.push({ date, start: DateTime.fromJSDate(d).setZone(tz).toISO()! })
-        }
+    const perDayCount: Record<string, number> = {}
+    // Times that don't overlap each other (at least an hour apart), so the list reads cleanly.
+    let last = -Infinity
+    const spacing = Math.max(minutes, 60) * 60_000
+    for (const t of starts) {
+        const d = DateTime.fromMillis(t, { zone: tz })
+        const date = d.toISODate()!
+        if ((perDayCount[date] ?? 0) >= perDay || t < last + spacing) continue
+        last = t
+        perDayCount[date] = (perDayCount[date] ?? 0) + 1
+        times.push({ date, start: d.toISO()! })
     }
     return { times, timezone: tz }
 }

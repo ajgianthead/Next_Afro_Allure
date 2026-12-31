@@ -347,7 +347,7 @@ export function ServiceEditor({
                             <Label>{styleOptions.enabled ? 'Base duration (minutes)' : 'Duration (minutes)'}</Label>
                             {styleOptions.enabled && (
                                 <p className="text-xs text-muted-foreground -mt-1">
-                                    For your quickest combination; add extra time per size and length below.
+                                    For your quickest combination; add extra time per size and length below. Can be 0 if every size and length adds its own time.
                                 </p>
                             )}
                             <Input
@@ -386,6 +386,30 @@ export function ServiceEditor({
 
                         {/* Prep instructions */}
                         <PrepEditor value={prep} onChange={setPrep} />
+
+                        {/* Rest after this service (Booking settings → Scheduling sets the default) */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label>Rest after this service</Label>
+                            <p className="text-xs text-muted-foreground -mt-1">
+                                Time blocked after each appointment to clean up or reset. Clients can&apos;t book into it.
+                            </p>
+                            <Select
+                                value={form.rest_minutes === null || form.rest_minutes === undefined ? 'default' : String(form.rest_minutes)}
+                                onValueChange={(v) => setForm({ ...form, rest_minutes: v === 'default' ? null : Number(v) })}
+                            >
+                                <SelectTrigger className="w-full" aria-label="Rest after this service"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="default">Use my default rest time</SelectItem>
+                                    <SelectItem value="0">No rest</SelectItem>
+                                    {[5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => (
+                                        <SelectItem key={m} value={String(m)}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}`}</SelectItem>
+                                    ))}
+                                    {form.rest_minutes != null && ![0, 5, 10, 15, 20, 30, 45, 60, 90, 120].includes(form.rest_minutes) && (
+                                        <SelectItem value={String(form.rest_minutes)}>{form.rest_minutes} minutes</SelectItem>
+                                    )}
+                                </SelectContent>
+                            </Select>
+                        </div>
 
                         {/* Maintenance-cycle rebooking email */}
                         <div className="flex flex-col gap-1.5">

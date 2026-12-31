@@ -40,12 +40,16 @@ export const getPublicImgURL = async (path: string): Promise<string> => {
 // Style options and prep are validated before saving; a disabled or empty
 // options block is stored as null. Omitted fields are left unchanged.
 function styleFields(serviceData: ServiceData) {
-    const fields: { style_options?: any; prep?: any; rebook_weeks?: number | null } = {}
+    const fields: { style_options?: any; prep?: any; rebook_weeks?: number | null; rest_minutes?: number | null } = {}
     if ('style_options' in serviceData) fields.style_options = parseStyleOptions(serviceData.style_options)
     if ('prep' in serviceData) fields.prep = parsePrep(serviceData.prep)
     if ('rebook_weeks' in serviceData) {
         const weeks = Number(serviceData.rebook_weeks)
         fields.rebook_weeks = serviceData.rebook_weeks != null && Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : null
+    }
+    if ('rest_minutes' in serviceData) {
+        const rest = Number(serviceData.rest_minutes)
+        fields.rest_minutes = serviceData.rest_minutes != null && Number.isInteger(rest) && rest >= 0 && rest <= 240 ? rest : null
     }
     return fields
 }

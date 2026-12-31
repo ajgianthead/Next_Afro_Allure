@@ -16,12 +16,13 @@ import { DayView } from './appointments/DayView'
 import { WeekView } from './appointments/WeekView'
 import { ClientView } from './appointments/ClientView'
 import { CalendarView } from './appointments/CalendarView'
+import { TimelineView, type TimelineAvailability } from './appointments/TimelineView'
 import AddAppointmentFAB from './AddAppointmentFAB'
 import { AppointmentsTour } from '@/features/tour/tours/AppointmentsTour'
 import { ManualBookingTour } from '@/features/tour/tours/ManualBookingTour'
 import { useTour } from '@/features/tour/useTour'
 
-const DATE_NAV_VIEWS: AppointmentView[] = ['day', 'week']
+const DATE_NAV_VIEWS: AppointmentView[] = ['day', 'timeline', 'week']
 const STORAGE_KEY = 'aa_appointments_view'
 
 interface Props {
@@ -35,11 +36,13 @@ interface Props {
     stripeCustomerId: string | null
     businessId: string
     canTakeOnlinePayments: boolean
+    /** For the Day Timeline: the business's availabilities, its default one, and its timezone. */
+    timeline?: { availabilities: TimelineAvailability[]; defaultAvailabilityId: string | null; timezone: string }
 }
 
 export function AppointmentsClient({
     events, services, policy, data, planType,
-    monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments,
+    monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments, timeline,
 }: Props) {
     const router = useRouter()
     // SSR-safe: always 'list' on first render, switch to saved/desktop preference after mount
@@ -88,7 +91,7 @@ export function AppointmentsClient({
     const navigate = (dir: 'prev' | 'next' | 'today') => {
         if (dir === 'today') { setCurrentDate(new Date()); return }
         const dt = DateTime.fromJSDate(currentDate)
-        const unit = view === 'day' ? 'day' : view === 'week' ? 'week' : 'month'
+        const unit = view === 'day' || view === 'timeline' ? 'day' : view === 'week' ? 'week' : 'month'
         const next = dir === 'prev' ? dt.minus({ [unit]: 1 }) : dt.plus({ [unit]: 1 })
         setCurrentDate(next.toJSDate())
     }
@@ -104,6 +107,7 @@ export function AppointmentsClient({
                 hadTrial={hadTrial}
                 stripeCustomerId={stripeCustomerId}
                 businessId={businessId}
+                schedules={timeline ? { availabilities: timeline.availabilities, timezone: timeline.timezone } : undefined}
             />
             <RescheduleConfirmationModal />
             <AppointmentDetailModal
@@ -121,7 +125,7 @@ export function AppointmentsClient({
                     {showDateNav && mounted && (
                         <DateNavBar
                             date={currentDate}
-                            view={view as 'day' | 'week' | 'calendar'}
+                            view={(view === 'timeline' ? 'day' : view) as 'day' | 'week' | 'calendar'}
                             onPrev={() => navigate('prev')}
                             onNext={() => navigate('next')}
                             onToday={() => navigate('today')}
@@ -137,6 +141,16 @@ export function AppointmentsClient({
                 )}
                 {view === 'day' && (
                     <DayView currentDate={currentDate} onSelectEvent={setSelectedEvent} />
+                )}
+                {view === 'timeline' && (
+                    <TimelineView
+                        currentDate={currentDate}
+                        onSelectEvent={setSelectedEvent}
+                        availabilities={timeline?.availabilities ?? []}
+                        defaultAvailabilityId={timeline?.defaultAvailabilityId ?? null}
+                        timezone={timeline?.timezone ?? 'America/New_York'}
+                        growth={planType === 'GROWTH'}
+                    />
                 )}
                 {view === 'week' && (
                     <WeekView currentDate={currentDate} onSelectEvent={setSelectedEvent} />

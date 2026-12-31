@@ -53,6 +53,10 @@ describe('serviceFormProblem', () => {
     })
 
     it('needs a base duration with Smart Pricing', () => {
-        expect(serviceFormProblem(form({ length: 0 }), SMART)).toBe('Set a base duration for this service.')
+        // A 0 base is fine when every size/length adds time; not when one adds none.
+        const timed = { ...SMART, grid: Object.fromEntries(Object.entries(SMART.grid).map(([k, c]) => [k, { ...c, extraMinutes: 60 }])) }
+        expect(serviceFormProblem(form({ length: 0 }), timed)).toBeNull()
+        expect(serviceFormProblem(form({ length: 0 }), { ...timed, grid: { ...timed.grid, [Object.keys(timed.grid)[0]]: { ...Object.values(timed.grid)[0], extraMinutes: 0 } } })).toMatch(/no time/)
+        expect(serviceFormProblem(form({ length: 0 }), OFF)).toBe('Set how long this service takes.')
     })
 })

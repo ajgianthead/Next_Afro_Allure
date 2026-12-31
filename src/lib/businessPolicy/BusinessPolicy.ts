@@ -43,6 +43,8 @@ export interface BusinessPolicyType {
     agreements?: unknown
     /** No-show fee charged to the saved card. */
     noShowFee?: unknown
+    /** Scheduling rules (src/features/availability/scheduling.ts). */
+    scheduling?: unknown
 }
 
 export class BusinessPolicy {
@@ -72,6 +74,7 @@ export class BusinessPolicy {
         public refundPolicy: unknown = null,
         public agreements: unknown = null,
         public noShowFee: unknown = null,
+        public scheduling: unknown = null,
     ) { }
 
     static async createDefault(supabase: SupabaseClient<Database>, businessId: string) {
@@ -123,6 +126,7 @@ export class BusinessPolicy {
             (row as any).refund_policy ?? null,
             (row as any).agreements ?? null,
             (row as any).no_show_fee ?? null,
+            (row as any).scheduling ?? null,
         )
     }
     toClient() {
@@ -152,6 +156,7 @@ export class BusinessPolicy {
             refundPolicy: this.refundPolicy,
             agreements: this.agreements,
             noShowFee: this.noShowFee,
+            scheduling: this.scheduling,
         } as unknown as BusinessPolicyType
     }
     static async fetch(supabase: SupabaseClient<Database, any>, businessId: string) {

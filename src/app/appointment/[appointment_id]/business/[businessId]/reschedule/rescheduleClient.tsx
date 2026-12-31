@@ -9,8 +9,9 @@ import { resolveTimezone } from '@/lib/timezone'
 import { useParams } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 import { startTimesByDay } from '@/features/availability/slots'
+import { slotRules, type SlotRules } from '@/features/availability/scheduling'
 import { getAvailabilitiesAction } from '@/features/availability/server/actions'
-import { getAppointmentByIdAction, getBusinessByIdAction, getBusyIntervalsAction } from '@/features/shared/appointments/actions'
+import { getAppointmentByIdAction, getBusinessByIdAction, getRescheduleSlotDataAction } from '@/features/shared/appointments/actions'
 
 /** The appointment's own length — what the new time keeps. */
 const lengthOf = (appt: any) =>
@@ -37,10 +38,12 @@ export default function RescheduleClient() {
     const [sendingData, setSendingData] = useState(false)
     const [rescheduleError, setRescheduleError] = useState('')
     const [isDisabled, setIsDisabled] = useState(true)
+    // The business's scheduling rules for this appointment (smart start times, breaks, rest, limits).
+    const [rules, setRules] = useState<SlotRules | undefined>()
 
     // `busy` is start/end times only; this client's own appointment comes from
     // its id (the link they were emailed), never from a list of everyone's.
-    const computeSlots = async (startDate: string, endDate: string, avs: any[], busy: any[], appt: any, tz = zone) => {
+    const computeSlots = async (startDate: string, endDate: string, avs: any[], busy: any[], appt: any, tz = zone, slotRulesNow = rules) => {
         if (!appt) return
         const av = avs.find((a: any) => a.id === appt.service_data.availability)
         if (!av) return
@@ -59,33 +62,38 @@ export default function RescheduleClient() {
 
         setSlots(startTimesByDay({
             schedule: av.availability_data,
-            // Their current slot shouldn't block itself.
-            busy: busy.filter((b: any) => !(new Date(b.start).getTime() === new Date(appt.start).getTime() && new Date(b.end).getTime() === new Date(appt.end).getTime())),
+            // Already without their current slot (it shouldn't block itself).
+            busy,
             from: startDate,
             to: endDate,
             tz,
             displayZone: DateTime.local().zoneName!,
             durationMinutes: lengthOf(appt),
+            rules: slotRulesNow,
         }))
     }
 
     useEffect(() => {
         const init = async () => {
-            const [{ availabilities: avs }, appts, business, ownAppointment] = await Promise.all([
+            const [{ availabilities: avs }, slotData, business, ownAppointment] = await Promise.all([
                 getAvailabilitiesAction(businessId),
-                getBusyIntervalsAction(businessId),
+                getRescheduleSlotDataAction(businessId, appointment_id),
                 getBusinessByIdAction(businessId).catch(() => null),
                 getAppointmentByIdAction(appointment_id).catch(() => null),
             ])
             setAvailabilities(avs as any)
+            const appts = slotData.busy
+            const r = slotRules(slotData.scheduling, { services: slotData.services, restAfterMinutes: slotData.restAfter })
+            setRules(r)
             setAppointments(appts as any)
             if (business?.business_name) setBusinessName(business.business_name)
             const tz = business?.timezone ?? resolveTimezone(null)
             setZone(tz)
 
             const startDate = DateTime.now().startOf('day').toISO()!
-            const endDate = DateTime.now().endOf('month').toISO()!
-            await computeSlots(startDate, endDate, avs as any, appts as any, ownAppointment, tz)
+            // Every day the calendar grid shows, into next month.
+            const endDate = DateTime.now().startOf('month').plus({ days: 41 }).endOf('day').toISO()!
+            await computeSlots(startDate, endDate, avs as any, appts as any, ownAppointment, tz, r)
             setIsLoading(false)
         }
         init()
@@ -95,11 +103,10 @@ export default function RescheduleClient() {
         if (!Object.keys(availability).length) return
         setIsLoading(true)
         const lMonth = DateTime.fromJSDate(month)
-        const startDate =
-            lMonth.month === DateTime.now().month
-                ? DateTime.now().startOf('day').toISO()!
-                : lMonth.toISO()!
-        const endDate = lMonth.endOf('month').toISO()!
+        const gridStart = lMonth.startOf('month').minus({ days: 7 })
+        const startDate = (gridStart < DateTime.now().startOf('day') ? DateTime.now().startOf('day') : gridStart).toISO()!
+        // Every day the calendar grid shows, into next month.
+        const endDate = lMonth.startOf('month').plus({ days: 41 }).endOf('day').toISO()!
         await computeSlots(startDate, endDate, availabilities, appointments, appointment)
         setIsLoading(false)
     }

@@ -169,7 +169,9 @@ export function AvailabilityEditor({
                                 </div>
                                 <SpecificDateSchedule
                                     specificDates={form.specificDates}
-                                    onChange={(specificDates) => setForm({ ...form, specificDates })}
+                                    onChange={(specificDates) => setForm(prev => ({ ...prev, specificDates }))}
+                                    specificBreaks={form.specificBreaks ?? {}}
+                                    onBreaksChange={(specificBreaks) => setForm(prev => ({ ...prev, specificBreaks }))}
                                 />
                             </div>
                         </div>

@@ -16,6 +16,8 @@ export type ServiceData = {
     prep?: unknown
     /** Email clients to rebook this many weeks after a visit (null = off). */
     rebook_weeks?: number | null
+    /** Rest after this service in minutes (null = the business's default rest time). */
+    rest_minutes?: number | null
     created_at?: string
     updated_at?: string
 }

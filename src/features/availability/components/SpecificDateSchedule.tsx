@@ -3,6 +3,7 @@
 import { Calendar } from 'react-multi-date-picker'
 import { DateTime } from 'luxon'
 import { TimeRangeRow } from './TimeRangeRow'
+import { BreaksEditor } from './BreaksEditor'
 import { TimeRange, toTimeString } from '../utils'
 
 const DEFAULT_RANGE: TimeRange = { start: { hour: 9, minute: 0 }, end: { hour: 17, minute: 0 } }
@@ -10,14 +11,22 @@ const DEFAULT_RANGE: TimeRange = { start: { hour: 9, minute: 0 }, end: { hour: 1
 interface SpecificDateScheduleProps {
     specificDates: Record<string, TimeRange[]>
     onChange: (specificDates: Record<string, TimeRange[]>) => void
+    /** Breaks for each date; a date with none uses that weekday's breaks. */
+    specificBreaks?: Record<string, TimeRange[]>
+    onBreaksChange?: (specificBreaks: Record<string, TimeRange[]>) => void
 }
 
-export function SpecificDateSchedule({ specificDates, onChange }: SpecificDateScheduleProps) {
+export function SpecificDateSchedule({ specificDates, onChange, specificBreaks = {}, onBreaksChange }: SpecificDateScheduleProps) {
     const handleDateClick = (_focused: any, clicked: any) => {
         const date = clicked.toString() as string
         const next = { ...specificDates }
         if (next[date]) {
             delete next[date]
+            if (specificBreaks[date] && onBreaksChange) {
+                const nb = { ...specificBreaks }
+                delete nb[date]
+                onBreaksChange(nb)
+            }
         } else {
             next[date] = [{ ...DEFAULT_RANGE }]
         }
@@ -74,6 +83,13 @@ export function SpecificDateSchedule({ specificDates, onChange }: SpecificDateSc
                                 />
                             )
                         })}
+                        {onBreaksChange && ranges.length > 0 && (
+                            <BreaksEditor
+                                label={`${label} break`}
+                                breaks={specificBreaks[date] ?? []}
+                                onChange={(breaks) => onBreaksChange({ ...specificBreaks, [date]: breaks })}
+                            />
+                        )}
                     </div>
                 )
             })}
