@@ -39,14 +39,14 @@ export function PricingPlans({ headingAs: Heading = 'h2' }: { headingAs?: 'h1' |
     const yearly = interval === 'year'
     const growth = [
         'Unlimited bookings & availability schedules',
-        'Automatic reminders & your own message wording',
+        'Automatic email & text reminders, in your own words',
         'Loyalty, referrals & deal codes',
         'Tiered refunds, credit & late-cancellation fees',
         'Personal calendar blocks busy times',
         'Apple Pay, Google Pay, Cash App Pay & Amazon Pay',
         'Every website layout and animation',
         'No-show & late fees on a saved card',
-        'Analytics & SMS Reminders add-on',
+        'Analytics, including clients due for a visit',
         PRO_FEE_COPY,
     ];
     const starter = [

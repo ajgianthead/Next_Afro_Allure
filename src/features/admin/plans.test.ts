@@ -18,7 +18,7 @@ describe('admin plan choices', () => {
 
     it('lifetime is Growth with SMS and the processing-only fee', () => {
         const f = planFields({ kind: 'lifetime', reason: ' Content partner ' }, NOW)
-        expect(f).toMatchObject({ plan_type: 'GROWTH', subscription_status: 'lifetime', sms_enabled: true, lifetime_reason: 'Content partner', complimentary_until: null })
+        expect(f).toMatchObject({ plan_type: 'GROWTH', subscription_status: 'lifetime', lifetime_reason: 'Content partner', complimentary_until: null })
         expect(feeTierFor(f as any)).toBe('PRO')
     })
 
@@ -30,7 +30,7 @@ describe('admin plan choices', () => {
 
     it('Starter clears Growth, lifetime and SMS', () => {
         const f = planFields({ kind: 'starter' }, NOW)
-        expect(f).toMatchObject({ plan_type: 'STARTER', subscription_status: null, lifetime_granted_at: null, sms_enabled: false })
+        expect(f).toMatchObject({ plan_type: 'STARTER', subscription_status: null, lifetime_granted_at: null })
         expect(feeTierFor(f as any)).toBe('FREE')
     })
 

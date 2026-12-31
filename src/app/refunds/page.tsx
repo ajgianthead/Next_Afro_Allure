@@ -50,14 +50,7 @@ export default function RefundPolicyPage() {
                     </p>
                 </Section>
 
-                <Section title="4. Add-Ons">
-                    <p>
-                        The SMS Reminders add-on is billed with your Growth subscription and follows the same refund terms as the
-                        subscription (Sections 1 and 2). Texts already sent are not refunded.
-                    </p>
-                </Section>
-
-                <Section title="5. Refunds for Appointments (Clients)">
+                <Section title="4. Refunds for Appointments (Clients)">
                     <p>
                         Deposits and payments for appointments go to the business you booked with, and refunds follow that
                         business&rsquo;s cancellation and refund policy, which is shown before you book and included in your
@@ -73,7 +66,7 @@ export default function RefundPolicyPage() {
                     </p>
                 </Section>
 
-                <Section title="6. How to Request a Refund">
+                <Section title="5. How to Request a Refund">
                     <p>
                         To request a refund, email{' '}
                         <a href="mailto:billing@afroallure.co" className="underline text-[#0F0E0E]">billing@afroallure.co</a>{' '}

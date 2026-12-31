@@ -85,13 +85,13 @@ export default async function Page({ params, searchParams }: {
 
     const { data: waitlistRow } = await supabase
         .from('business_users')
-        .select('waitlist_enabled, sms_enabled, account_settings')
+        .select('waitlist_enabled, sms_enabled, plan_type, account_settings')
         .eq('business_id', business.id)
         .maybeSingle()
     const waitlistEnabled = waitlistRow?.waitlist_enabled ?? false
     const stepStyle = stepStyleOf((waitlistRow?.account_settings as { bookingStepStyle?: unknown } | null)?.bookingStepStyle)
     // Only ask clients about texts when this business can actually send them.
-    const smsEnabled = !!waitlistRow?.sms_enabled && twilioConfigured()
+    const smsEnabled = waitlistRow?.plan_type === 'GROWTH' && waitlistRow?.sms_enabled !== false && twilioConfigured()
 
     // Service categories, in order (none before the service catalog migration).
     const { data: categoryRows } = await supabase.from('service_categories' as any).select('id, name, position').eq('business_id', business.id).order('position')

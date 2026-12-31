@@ -34,7 +34,7 @@ export function planFields(choice: AdminPlanChoice, now: Date = new Date()): Rec
         case 'starter':
             return {
                 plan_type: 'STARTER', subscription_plan: null, subscription_status: null,
-                complimentary_until: null, lifetime_granted_at: null, lifetime_reason: null, sms_enabled: false,
+                complimentary_until: null, lifetime_granted_at: null, lifetime_reason: null,
             }
         case 'growth_free':
             return {
@@ -46,8 +46,6 @@ export function planFields(choice: AdminPlanChoice, now: Date = new Date()): Rec
             return {
                 plan_type: 'GROWTH', subscription_plan: 'GROWTH', subscription_status: 'lifetime',
                 complimentary_until: null, lifetime_granted_at: now.toISOString(), lifetime_reason: choice.reason.trim(),
-                // SMS Reminders come with lifetime access, with the normal monthly text allowance.
-                sms_enabled: true,
             }
     }
 }

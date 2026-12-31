@@ -200,7 +200,7 @@ const reminderPolicy = async (supabase: ReturnType<typeof adminClient>, appt: { 
   return p ? policyLines(p, appt.paid_deposit ? Number(appt.deposit_price ?? 0) || true : null) : null
 }
 
-// Texts go out alongside the email when the business has the SMS add-on;
+// Texts go out alongside the email when the business is on Growth;
 // sendSms checks the plan, consent, opt-outs and the monthly limit.
 const textReminder = async (props: ReminderProps, kind: 'day' | 'hour', serviceName: string, timezone: string | undefined, smsConsent: boolean) => {
   const when = formatWhen(props.appointmentData.start, resolveTimezone(timezone))

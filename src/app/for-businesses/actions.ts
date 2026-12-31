@@ -143,7 +143,6 @@ export const switchGrowthInterval = async (
     if (!biz?.stripe_customer_id) return { ok: false, error: 'No subscription found.' }
 
     const sub = await liveSubscription(biz.stripe_customer_id)
-    // The Growth item, not items[0]: the SMS add-on can sit on the same subscription.
     const item = sub ? growthItemOf(sub) : undefined
     if (!sub || !item) return { ok: false, error: 'No subscription found.' }
 

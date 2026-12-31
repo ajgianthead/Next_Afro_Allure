@@ -271,7 +271,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
     })
     if (error) throw new Error('Failed to send payment link. Please try again.')
 
-    // Also by text, for businesses with the SMS add-on and clients who agreed.
+    // Also by text, for Growth businesses and clients who agreed.
     await sendSms(admin, {
         businessId: business.id,
         audience: 'client',

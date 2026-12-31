@@ -137,7 +137,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
             },
             {
                 eyebrow: 'Reminders', title: 'Nobody forgets their retwist.',
-                body: 'A confirmation when they book and reminders a day and an hour before. Add the SMS add-on and they come by text too.',
+                body: 'A confirmation when they book and reminders a day and an hour before. On Growth they come by text too.',
                 visual: { slot: 'row-2', widget: { kind: 'texts', business: 'Locs by Nia', service: 'Retwist & style' } },
             },
         ],
@@ -268,7 +268,7 @@ export const SPECIALTIES: Record<SpecialtySlug, MarketingPageContent> = {
         faq: [
             ['Can I charge more for thicker or longer hair?', 'Yes. Price each service by length, and add priced add-ons for anything extra, like a treatment.'],
             ['How does the waitlist work?', 'Clients join it from your booking page and choose the dates they want. When an appointment is cancelled, everyone on the waitlist whose dates fit that opening gets an email straight away.'],
-            ['Do clients get reminders?', 'Yes: email reminders 24 hours and 1 hour before, which you can turn on or off. Growth businesses can add SMS reminders too.'],
+            ['Do clients get reminders?', 'Yes: email reminders 24 hours and 1 hour before, which you can turn on or off. On Growth they get text reminders too.'],
             ['Can I take cash?', 'Yes. Mark an appointment paid in cash and there\'s no fee. Card payments go through Stripe.'],
             ['What does it cost?', `Starter is free and Growth is ${GROWTH_PRICE}, with a ${TRIAL_DAYS}-day free trial, monthly or yearly. Starter pays ${FREE_FEE_LABEL} per booking. Growth pays standard card processing only (${STRIPE_PROCESSING_LABEL}), with no platform fee. No fee on tips or cash.`],
         ],

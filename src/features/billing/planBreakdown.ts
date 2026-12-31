@@ -2,7 +2,7 @@
 // Keep in step with the gates in the code (search "comes with Growth" /
 // "part of the Growth plan") and with the Terms.
 
-import { dollars, SMS_MONTHLY_CENTS, SMS_MONTHLY_TEXTS, STARTER_LIMITS } from './plans'
+import { SMS_MONTHLY_TEXTS, STARTER_LIMITS } from './plans'
 import { FREE_FEE_LABEL, STRIPE_PROCESSING_LABEL } from '@/lib/fees'
 
 /** true = included, false = not included, a string = included with that note. */
@@ -71,7 +71,7 @@ export const PLAN_BREAKDOWN: PlanGroup[] = [
             { feature: 'Booking alerts to you', starter: true, growth: true },
             { feature: 'Automatic reminders to clients and to you', starter: false, growth: true },
             { feature: 'Your own wording for client emails and texts', starter: false, growth: true },
-            { feature: 'SMS Reminders: texts for confirmations, reminders and payment links', starter: false, growth: `Add-on, ${dollars(SMS_MONTHLY_CENTS)}/mo for ${SMS_MONTHLY_TEXTS} texts` },
+            { feature: 'Text messages for confirmations, reminders and payment links', starter: false, growth: `${SMS_MONTHLY_TEXTS} texts a month included` },
         ],
     },
 ]

@@ -78,7 +78,7 @@ export type BookingData = {
         lastName: string;
         email: string;
         phoneNumber: string;
-        /** Agreed to appointment texts (only used by businesses with the SMS add-on). */
+        /** Agreed to appointment texts (Growth businesses with client texts on). */
         smsConsent: boolean;
     }
     options: {

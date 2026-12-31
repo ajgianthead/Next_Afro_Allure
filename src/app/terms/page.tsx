@@ -121,7 +121,7 @@ export default function TermsOfServicePage() {
 
                 <Section title="9. Messages to Your Clients">
                     <p>
-                        AfroAllure sends appointment emails (and, with the SMS Reminders add-on, text messages) to your clients
+                        AfroAllure sends appointment emails (and, on Growth, text messages) to your clients
                         for you: confirmations, changes, cancellations, reminders, payment links and rebooking reminders. Emails
                         come from an AfroAllure no-reply address. Texts go only to clients who opted in when booking, start with
                         your business name, and include opt-out instructions; see our{' '}
@@ -132,11 +132,11 @@ export default function TermsOfServicePage() {
                     </p>
                 </Section>
 
-                <Section title="10. SMS Reminders Add-On">
+                <Section title="10. Text Messages on Growth">
                     <p>
-                        SMS Reminders is an optional add-on for Growth subscriptions, billed with your subscription, with a monthly
-                        number of texts included (texts to you and to your clients both count). Once the monthly limit is
-                        reached, texts stop until the next month and emails keep going out. The add-on can be removed at any time.
+                        Text messages are included with the Growth plan, up to a monthly number of texts (texts to you and to your
+                        clients both count). Once the monthly limit is reached, texts stop until the next month and emails keep
+                        going out. You can turn texts to your clients, or to yourself, off at any time.
                     </p>
                 </Section>
 

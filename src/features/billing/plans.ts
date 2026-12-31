@@ -9,10 +9,8 @@ export const GROWTH_YEARLY_CENTS = 35000
 /** Free trial on Growth for first-time subscribers, monthly or yearly. */
 export const TRIAL_DAYS = 30
 
-// SMS Reminders add-on (Growth only). Stripe prices: STRIPE_SMS_PRICE_ID and
-// STRIPE_SMS_YEARLY_PRICE_ID. Every text, to a client or the business, counts.
-export const SMS_MONTHLY_CENTS = 1000
-export const SMS_YEARLY_CENTS = 10000
+// Texts are part of Growth (no add-on). Each business gets this many a month;
+// every text, to a client or the business, counts.
 export const SMS_MONTHLY_TEXTS = 400
 
 /** What a year of monthly billing costs, and what the yearly plan saves against it. */

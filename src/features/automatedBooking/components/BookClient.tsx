@@ -44,7 +44,7 @@ export function BookClient({ businessData, availabilities, appointments, service
     preSelectedServiceId?: string
     /** Clients can ask to hear about openings. */
     waitlistEnabled?: boolean
-    /** The business has SMS Reminders and texting is set up, so clients can opt in. */
+    /** The business is on Growth with client texts on, and texting is set up, so clients can opt in. */
     smsEnabled?: boolean
     categories?: { id: string; name: string }[]
     pricing?: PublicPricing | null

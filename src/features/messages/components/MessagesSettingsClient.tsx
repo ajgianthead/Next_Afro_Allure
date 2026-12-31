@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Lock, RotateCcw } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
-import { SmsAddonSection } from '@/features/billing/components/SmsAddonSection'
+import { SmsSection } from '@/features/billing/components/SmsSection'
 import { smsTemplates } from '@/lib/sms/templates'
 import {
     EMAIL_MAX, MESSAGE_DEFS, MESSAGE_TAGS, SAMPLE_VALUES, SMS_MAX, fillTags, messageProblem,
@@ -121,7 +121,7 @@ function MessageEditor({ def, value, onChange, businessName, disabled }: {
 
             {def.sms && (
                 <div>
-                    <p className="text-xs font-medium mb-1" style={{ color: BRAND.warm }}>Text (with SMS Reminders)</p>
+                    <p className="text-xs font-medium mb-1" style={{ color: BRAND.warm }}>Text</p>
                     <input
                         ref={smsRef}
                         aria-label={`${def.label} text wording`}
@@ -205,19 +205,19 @@ export default function MessagesSettingsClient({ initial, growth, businessName }
                 {!growth && <GrowthNote text="Appointment reminders are part of the Growth plan." />}
             </Section>
 
-            <Section label="Client reminders" caption="Emails to your clients before their appointments, and texts too with SMS Reminders.">
+            <Section label="Client reminders" caption="Emails to your clients before their appointments, plus texts for clients who agreed to them.">
                 <Row label="Remind clients 24 hours before their appointment" checked={settings.app_reminders.email_24} disabled={!growth} onChange={v => setClient('email_24', v)} />
                 <Row label="Remind clients 1 hour before their appointment" checked={settings.app_reminders.email_1} disabled={!growth} onChange={v => setClient('email_1', v)} />
                 {!growth && <GrowthNote text="Client reminders are part of the Growth plan." />}
             </Section>
 
             <Section label="Texts">
-                <SmsAddonSection onUpgrade={() => openUpgrade()} />
+                <SmsSection onUpgrade={() => openUpgrade()} />
             </Section>
 
             <Section
                 label="Your wording"
-                caption="Write the opening of each email (and the text, with SMS Reminders) in your own voice. Leave a box empty to use ours. Emails still come from AfroAllure's no-reply address, and the appointment details, policy, and the reschedule, cancel and pay buttons are always added for you."
+                caption="Write the opening of each email (and text) in your own voice. Leave a box empty to use ours. Emails still come from AfroAllure's no-reply address, and the appointment details, policy, and the reschedule, cancel and pay buttons are always added for you."
             >
                 {!growth && <GrowthNote text="Custom wording is part of the Growth plan." />}
                 {MESSAGE_DEFS.map(def => (

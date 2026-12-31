@@ -135,7 +135,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             {
                 eyebrow: 'Prep', title: 'Clean lashes, every time.',
                 body: 'Prep instructions on every service ("no mascara, no lash serum the day of"), shown when they book, with reminders a day and an hour before.',
-                bullets: ['Prep instructions and a checklist', 'Clients tick "I agree" before booking', 'Text reminders with the SMS add-on'],
+                bullets: ['Prep instructions and a checklist', 'Clients tick "I agree" before booking', 'Text reminders on Growth'],
                 visual: { slot: 'row-2', widget: { kind: 'texts', business: 'Lashed by Tee', service: 'Volume full set' } },
             },
         ],
@@ -292,7 +292,7 @@ export const BEAUTY: Record<BeautySlug, MarketingPageContent> = {
             {
                 eyebrow: 'On the day', title: 'Everyone in the chair on time.',
                 body: 'A confirmation when they book and reminders a day and an hour before, with your prep: clean, moisturized skin, no makeup.',
-                bullets: ['Late fees with a grace period', 'Pay links for the balance', 'Text reminders with the SMS add-on'],
+                bullets: ['Late fees with a grace period', 'Pay links for the balance', 'Text reminders on Growth'],
                 visual: { slot: 'row-2', widget: { kind: 'texts', business: 'Beat by Maya', service: 'Full glam' } },
             },
         ],

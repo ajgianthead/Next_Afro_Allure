@@ -25,7 +25,7 @@ export interface ConfirmingBusinessInfo {
 }
 
 /**
- * Booking texts for businesses with the SMS add-on: "you're booked" to the
+ * Booking texts for Growth businesses: "you're booked" to the
  * client (if they agreed to texts) and "new booking" to the business.
  * sendSms checks the plan, consent and monthly limit, and never throws.
  */
