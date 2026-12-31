@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = pageMetadata({
     title: 'Refund Policy',
-    description: 'How refunds work for AfroAllure subscriptions, annual plans and booking transaction fees, and how to request one.',
+    description: 'How refunds work for AfroAllure subscriptions, annual plans, booking fees and appointments, and how to request one.',
     path: '/refunds',
 })
 
@@ -25,7 +25,7 @@ export default function RefundPolicyPage() {
             <div className="max-w-3xl mx-auto px-6 py-16" style={{ fontFamily: 'Inter, sans-serif' }}>
                 <p className="text-xs uppercase tracking-widest text-[#A09790] mb-3">Legal</p>
                 <h1 style={{ fontFamily: SERIF }} className="text-4xl text-[#1A1818] mb-2">Refund Policy</h1>
-                <p className="text-sm text-[#6F6863] mb-10">Effective December 3, 2026</p>
+                <p className="text-sm text-[#6F6863] mb-10">Effective January 1, 2027</p>
 
                 <Section title="1. Subscription Fees">
                     <p>
@@ -50,7 +50,30 @@ export default function RefundPolicyPage() {
                     </p>
                 </Section>
 
-                <Section title="4. How to Request a Refund">
+                <Section title="4. Add-Ons">
+                    <p>
+                        The SMS Reminders add-on is billed with your Growth subscription and follows the same refund terms as the
+                        subscription (Sections 1 and 2). Texts already sent are not refunded.
+                    </p>
+                </Section>
+
+                <Section title="5. Refunds for Appointments (Clients)">
+                    <p>
+                        Deposits and payments for appointments go to the business you booked with, and refunds follow that
+                        business&rsquo;s cancellation and refund policy, which is shown before you book and included in your
+                        confirmation email. When you cancel through AfroAllure within the policy, the refund (or credit toward a
+                        future booking, if that is the business&rsquo;s policy) is applied automatically to your original payment
+                        method. Depending on the policy, a business may keep part of a payment, a processing fee, or a
+                        late-cancellation fee, as stated when you booked. Card refunds usually take 5 to 10 business days to
+                        appear. For anything outside the policy, contact the business directly.
+                    </p>
+                    <p>
+                        If a business charged a processing fee on your booking, it is refunded along with the rest of the payment
+                        unless the business&rsquo;s policy says it is kept.
+                    </p>
+                </Section>
+
+                <Section title="6. How to Request a Refund">
                     <p>
                         To request a refund, email{' '}
                         <a href="mailto:billing@afroallure.co" className="underline text-[#0F0E0E]">billing@afroallure.co</a>{' '}
