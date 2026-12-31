@@ -40,7 +40,8 @@ const SANS = 'Inter, system-ui, sans-serif'
  * photos. Month, Spotlight and photo backgrounds come with Growth.
  */
 export default function OpeningsClient({ services, businessName, bookingLink, brand, photos, plan }: {
-    services: { id: string; name: string }[]
+    /** deal: badge text when a deal covers the service ("20% off"), for the graphic and caption. */
+    services: { id: string; name: string; deal?: string | null }[]
     businessName: string
     bookingLink: string
     brand: OpeningsBrand
@@ -72,6 +73,12 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     const days = merged?.days ?? null
     // One service: its name. Several: the legend (¹ Silk Press  ² Knotless).
     const serviceName = merged?.legend ?? ''
+    // Deals on the services shown (src/features/deals): "20% off Silk Press".
+    const dealText = useMemo(() => serviceIds
+        .map(id => services.find(s => s.id === id))
+        .filter((s): s is { id: string; name: string; deal: string } => !!s?.deal)
+        .map(s => `${s.deal} ${s.name}`)
+        .join(' · '), [serviceIds, services])
 
     // How far ahead to look: the Month look needs to reach the end of the month shown.
     const span = useMemo(() => {
@@ -127,9 +134,9 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     useEffect(() => {
         if (!canvasRef.current || !days || !assets.fonts) return
         drawGraphic(canvasRef.current, look, format, {
-            businessName, serviceName, days, month, link: bookingLink, announceTitle: announce.title, announceWhen: announce.when,
+            businessName, serviceName, days, month, link: bookingLink, announceTitle: announce.title, announceWhen: announce.when, deal: dealText,
         }, style)
-    }, [days, look, format, style, businessName, serviceName, month, bookingLink, announce, assets.fonts])
+    }, [days, look, format, style, businessName, serviceName, month, bookingLink, announce, assets.fonts, dealText])
 
     const caption = useMemo(() => look === 'announce'
         ? `${announce.title} ✨\n\n${announce.when}\n\nSet a reminder and book at ${bookingLink}`
@@ -138,6 +145,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
             ? (perService ?? []).map(sv => `${sv.name}\n` + openingsCaption(businessName, sv.days.filter(d => look !== 'month' || d.date.startsWith(month)).map(d => ({ label: DateTime.fromISO(d.date).toFormat('ccc L/d'), times: d.times.slice(0, 3) })), bookingLink).split('\n').filter(l => /^\w{3} \d/.test(l)).join('\n')).join('\n\n') + `\n\nBook now: ${bookingLink}`
             : openingsCaption(businessName, (days ?? []).filter(d => look !== 'month' || d.date.startsWith(month)).map(d => ({ label: DateTime.fromISO(d.date).toFormat('ccc L/d'), times: d.times })), bookingLink),
     [days, perService, businessName, bookingLink, look, month, announce])
+    const fullCaption = dealText && look !== 'announce' ? `${caption}\n\n✨ ${dealText}` : caption
 
     const pickLook = (l: GraphicLook) => {
         if (LOOKS[l].growth && !growth) { openUpgrade(); return }
@@ -157,7 +165,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     }
 
     const copyCaption = async () => {
-        try { await navigator.clipboard.writeText(caption); toast.success('Caption copied') } catch { toast.error('Couldn’t copy. Select the text instead.') }
+        try { await navigator.clipboard.writeText(fullCaption); toast.success('Caption copied') } catch { toast.error('Couldn’t copy. Select the text instead.') }
     }
 
     if (!services.length) {
@@ -299,7 +307,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                         <Button onClick={download} disabled={!days || loading}><Download className="size-4" /> Download</Button>
                         <Button variant="outline" onClick={copyCaption} disabled={!days}><Copy className="size-4" /> Copy caption</Button>
                     </div>
-                    <textarea readOnly value={caption} aria-label="Caption" className="h-36 resize-none rounded-md border p-2 text-xs" />
+                    <textarea readOnly value={fullCaption} aria-label="Caption" className="h-36 resize-none rounded-md border p-2 text-xs" />
                 </div>
 
                 <div className="flex items-start justify-center">

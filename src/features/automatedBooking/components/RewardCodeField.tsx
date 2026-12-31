@@ -7,7 +7,7 @@ import { useBooking } from '../hooks/useBookingData'
 import type { BookingData } from '../context/BookingDataContext'
 
 /**
- * "Have a reward code?" on the contact step. The code is checked against the
+ * "Have a reward or promo code?" on the contact step. The code is checked against the
  * person booking (email/phone) and applied to the booking on the server.
  */
 export function RewardCodeField() {
@@ -20,7 +20,7 @@ export function RewardCodeField() {
     if (!open) {
         return (
             <button type="button" onClick={() => setOpen(true)} className="self-start text-sm font-medium underline-offset-4 hover:underline min-h-11" style={{ color: 'var(--t-primary)' }}>
-                Have a reward code?
+                Have a reward or promo code?
             </button>
         )
     }
@@ -32,24 +32,24 @@ export function RewardCodeField() {
         setChecking(false)
         if (res.ok) {
             setState({ ok: true, text: `${res.text} will come off your appointment.` })
-            setData((prev: BookingData) => ({ ...prev, rewardCode: code.trim() }))
+            setData((prev: BookingData) => ({ ...prev, rewardCode: code.trim(), codeDeal: res.deal ?? null }))
         } else {
             setState({ ok: false, text: res.error })
-            setData((prev: BookingData) => ({ ...prev, rewardCode: '' }))
+            setData((prev: BookingData) => ({ ...prev, rewardCode: '', codeDeal: null }))
         }
     }
 
     return (
         <div className="flex flex-col gap-1.5">
-            <label htmlFor="reward-code" className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>Reward code</label>
+            <label htmlFor="reward-code" className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>Reward or promo code</label>
             <div className="flex gap-2">
                 <input
                     id="reward-code"
                     value={code}
                     // A typed code goes with the booking even if Apply wasn't pressed (or is still
                     // checking); the server checks it again and never fails the booking over it.
-                    onChange={e => { const v = e.target.value.toUpperCase(); setCode(v); setState(null); setData((prev: BookingData) => ({ ...prev, rewardCode: v.trim() })) }}
-                    placeholder="AA-XXXXXX"
+                    onChange={e => { const v = e.target.value.toUpperCase(); setCode(v); setState(null); setData((prev: BookingData) => ({ ...prev, rewardCode: v.trim(), codeDeal: null })) }}
+                    placeholder="Enter your code"
                     autoCapitalize="characters"
                     autoComplete="off"
                     className="h-11 min-w-0 flex-1 px-3 font-mono text-base uppercase outline-none"

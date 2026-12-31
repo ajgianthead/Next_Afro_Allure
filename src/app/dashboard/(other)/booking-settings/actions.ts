@@ -1,5 +1,6 @@
 'use server'
 
+import { parseProcessingFee, processingFeeProblem } from '@/features/deals/processingFee'
 import { createClient } from "@/app/utils/supabase/server";
 import { BookingSettings, PaymentConfig } from "./bookingSettingsClient";
 import { stripe } from "@/lib/stripe/stripeClient";
@@ -80,6 +81,10 @@ export const handleBookingSettings = async (
     const scheduling = parseScheduling(bookingSettings.scheduling)
     const schedulingIssue = schedulingProblem(scheduling, currentPolicy?.scheduling ? parseScheduling(currentPolicy.scheduling) : null, growth)
     if (schedulingIssue) return { error: schedulingIssue }
+    if (bookingSettings.processingFee !== undefined) {
+        const feeIssue = processingFeeProblem(parseProcessingFee(bookingSettings.processingFee))
+        if (feeIssue) return { error: feeIssue }
+    }
     const agreements = parseAgreementSettings(bookingSettings.agreements)
     if (bookingSettings.agreements?.waiver?.enabled && !agreements.waiver.enabled) return { error: 'Add your waiver text, or turn the waiver off.' }
 
@@ -113,7 +118,9 @@ export const handleBookingSettings = async (
             book_ahead_value: bookingSettings.bookAheadValue,
             // Each save is a new policy row, so the window is written every time.
             booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,
-        } as Record<string, any>, ['refund_policy', 'agreements', 'scheduling', 'booking_window', 'no_show_fee']) as any)
+            // Kept as it was when the page didn't send it (column missing when loaded).
+            processing_fee: (bookingSettings.processingFee !== undefined ? parseProcessingFee(bookingSettings.processingFee) : (currentPolicy as any)?.processing_fee ?? null) as any,
+        } as Record<string, any>, ['refund_policy', 'agreements', 'scheduling', 'booking_window', 'no_show_fee', 'processing_fee']) as any)
         .select('id')
 
     if (policyError) return policyError

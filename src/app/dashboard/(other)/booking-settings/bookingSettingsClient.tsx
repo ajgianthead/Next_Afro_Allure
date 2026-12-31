@@ -1,5 +1,7 @@
 'use client'
 
+import { parseProcessingFee, processingFeeCents, processingFeeProblem, showsAllInPrices, type ProcessingFee } from '@/features/deals/processingFee'
+import { feeTierFor } from '@/lib/fees'
 import { effectivePlanType } from '@/lib/beta'
 import { parseNoShowFee, type NoShowFee } from '@/features/noShowFees/noShowFee'
 import { describeLateFee, parseLateFee, type LateFee } from '@/features/lateFees/lateFee'
@@ -63,6 +65,8 @@ export interface BookingSettings {
     bookAheadValue: string
     /** When clients can book (bookingWindow.ts). */
     bookingWindow?: BookingWindow
+    /** Optional processing fee (src/features/deals/processingFee.ts). Undefined until the database has the column. */
+    processingFee?: ProcessingFee
 }
 
 interface PageProps {
@@ -81,6 +85,7 @@ interface PageProps {
         refund_policy?: any;
         agreements?: any;
         scheduling?: any;
+        processing_fee?: any;
         read_before_booking: string | null;
         reschedule_day_limit: number | null;
         reschedule_limit: number | null;
@@ -116,6 +121,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         scheduling: parseScheduling(policyData.scheduling),
         bookAheadValue: policyData.book_ahead_value,
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
+        ...('processing_fee' in policyData ? { processingFee: parseProcessingFee(policyData.processing_fee) } : {}),
     })
 
     enum PaymentValue {
@@ -412,6 +418,63 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                     </div>
                 )}
             </Section>
+
+            {/* Processing fee — a booking fee on every booking, capped at real card fees */}
+            {bookingPolicy.processingFee && (() => {
+                const fee = bookingPolicy.processingFee
+                const tier = feeTierFor(businessUser as any)
+                const allIn = showsAllInPrices((businessUser as any)?.account_settings?.business_address?.state)
+                const setFee = (patch: Partial<ProcessingFee>) => setBookingPolicy({ ...bookingPolicy, processingFee: { ...fee, ...patch } })
+                const sample = processingFeeCents(fee, 10000, tier)
+                return (
+                    <Section label="Processing Fee">
+                        <SettingRow
+                            label="Add a processing fee to bookings"
+                            description="Off by default. It's added to every booking however the client pays (card, cash or anything else), never more than your card fees, and clients see it as its own line before they book."
+                        >
+                            <Checkbox
+                                aria-label="Add a processing fee"
+                                checked={fee.mode !== 'off'}
+                                onCheckedChange={(checked: boolean) => setFee({ mode: checked ? 'cover' : 'off' })}
+                            />
+                        </SettingRow>
+                        {fee.mode !== 'off' && (
+                            <div className="mt-4 pl-4 border-l-2 space-y-3" style={{ borderColor: BRAND.sand }} data-testid="processing-fee">
+                                <div className="flex flex-col gap-2">
+                                    {([
+                                        ['cover', tier === 'PRO' ? 'Cover my card fees exactly (2.9% + 30¢)' : 'Cover my card fees exactly (3.9% + 30¢)'],
+                                        ['percent', 'A percent of the booking'],
+                                        ['flat', 'A flat amount per booking'],
+                                    ] as const).map(([mode, label]) => (
+                                        <label key={mode} className="flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="processing-fee-mode" checked={fee.mode === mode} onChange={() => setFee({ mode })} style={{ accentColor: BRAND.gold }} />
+                                            <span className="text-sm" style={{ color: BRAND.dark }}>{label}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                                {fee.mode === 'percent' && (
+                                    <div className="flex items-center gap-2">
+                                        <BrandInput type="number" min={0.1} max={10} step="0.1" aria-label="Processing fee percent" className="w-24"
+                                            value={fee.percent} onChange={(e) => setFee({ percent: parseFloat(e.target.value) || 0 })} />
+                                        <span className="text-sm" style={{ color: BRAND.warm }}>%</span>
+                                    </div>
+                                )}
+                                {fee.mode === 'flat' && (
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm" style={{ color: BRAND.warm }}>$</span>
+                                        <BrandInput type="number" min={0.01} step="0.01" aria-label="Processing fee amount" className="w-24"
+                                            value={fee.flatCents / 100} onChange={(e) => setFee({ flatCents: Math.round((parseFloat(e.target.value) || 0) * 100) })} />
+                                    </div>
+                                )}
+                                <p className="text-xs" style={{ color: BRAND.warm }}>
+                                    On a $100 booking clients see &ldquo;Processing fee ${(sample / 100).toFixed(2)}&rdquo;{fee.mode !== 'cover' && sample < (fee.mode === 'flat' ? fee.flatCents : Math.round(100 * fee.percent)) ? ' (lowered to your card fees)' : ''}.
+                                    {allIn ? ' Your business is in California, so the prices clients see already include it.' : ''}
+                                </p>
+                            </div>
+                        )}
+                    </Section>
+                )
+            })()}
 
             {/* Payment Methods */}
             <Section label="Payment Methods">

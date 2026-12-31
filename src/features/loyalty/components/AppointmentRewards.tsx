@@ -37,19 +37,28 @@ export function AppointmentRewards({ appointmentId, onBalanceChange }: {
     }, [appointmentId])
 
     if (!data) return null
-    // A referred friend's first-visit discount (no reward code involved).
-    if (data.referralDiscountCents > 0) {
+    const fee = data.processingFeeCents > 0 ? (
+        <div className="flex items-center justify-between gap-2">
+            <span className="text-sm" style={{ color: '#6F6863' }}>+ Processing fee</span>
+            <span style={{ fontFamily: SERIF, fontSize: 14, color: '#6F6863' }}>{fmt(data.processingFeeCents)}</span>
+        </div>
+    ) : null
+    // A deal or a referred friend's first-visit discount (discounts don't stack).
+    if (data.deal || data.referralDiscountCents > 0) {
         return (
-            <div className="flex items-center justify-between gap-2 pt-3" style={{ borderTop: '1px solid #F0EBE3' }}>
-                <span className="text-sm flex items-center gap-1.5" style={{ color: '#15803D' }}>
-                    <Gift size={13} /> Referral discount (new client)
-                </span>
-                <span style={{ fontFamily: SERIF, fontSize: 14, color: '#15803D' }}>−{fmt(data.referralDiscountCents)}</span>
+            <div className="flex flex-col gap-2 pt-3" style={{ borderTop: '1px solid #F0EBE3' }}>
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm flex items-center gap-1.5" style={{ color: '#15803D' }}>
+                        <Gift size={13} /> {data.deal ? `Deal: ${data.deal.name}` : 'Referral discount (new client)'}
+                    </span>
+                    <span style={{ fontFamily: SERIF, fontSize: 14, color: '#15803D' }}>−{fmt(data.deal ? data.deal.cents : data.referralDiscountCents)}</span>
+                </div>
+                {fee}
             </div>
         )
     }
     // Nothing to show when the program is off and no reward was ever applied here.
-    if (!data.enabled && !data.applied) return null
+    if (!data.enabled && !data.applied) return fee ? <div className="pt-3" style={{ borderTop: '1px solid #F0EBE3' }}>{fee}</div> : null
 
     const apply = async (reward: { id?: string; code?: string }, key: string) => {
         setBusy(key)
@@ -77,6 +86,7 @@ export function AppointmentRewards({ appointmentId, onBalanceChange }: {
 
     return (
         <div className="flex flex-col gap-2 pt-3" style={{ borderTop: '1px solid #F0EBE3' }}>
+            {fee}
             {data.applied ? (
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-sm flex items-center gap-1.5" style={{ color: '#15803D' }}>

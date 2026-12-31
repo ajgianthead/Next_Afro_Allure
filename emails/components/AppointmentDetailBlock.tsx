@@ -10,6 +10,8 @@ interface AppointmentDetailBlockProps {
     amount?: string
     tip?: string
     deposit?: string
+    discount?: string
+    processingFee?: string
 }
 
 const LABEL_STYLE: React.CSSProperties = {
@@ -39,6 +41,8 @@ export function AppointmentDetailBlock({
     amount,
     tip,
     deposit,
+    discount,
+    processingFee,
 }: AppointmentDetailBlockProps) {
     const rows = [
         { label: 'Date',     value: date },
@@ -47,6 +51,8 @@ export function AppointmentDetailBlock({
         { label: 'Location', value: location },
         { label: 'Duration', value: duration },
         { label: 'Amount',   value: amount },
+        { label: 'Discount', value: discount },
+        { label: 'Processing fee', value: processingFee },
         { label: 'Tip',      value: tip },
         { label: 'Deposit',  value: deposit },
     ].filter(r => r.value !== undefined && r.value !== null && r.value !== '')

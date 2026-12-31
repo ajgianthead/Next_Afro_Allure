@@ -46,6 +46,8 @@ export interface GraphicContent {
     /** Bookings open: headline and when ("March bookings open" / "Friday, Feb 15 · 9 AM"). */
     announceTitle: string
     announceWhen: string
+    /** A deal on the service(s) shown ("20% off Silk Press"), or ''. */
+    deal?: string
 }
 
 const font = (weight: number | string, size: number, family: string, fallback: string, italic = false) =>
@@ -147,8 +149,19 @@ function title(ctx: CanvasRenderingContext2D, word: string, accent: string, s: G
     return y + size * 0.5
 }
 
-function footer(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number, pad: number, center = false) {
+function footer(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number, pad: number, center = false, showDeal = false) {
     const y = h - pad - 10
+    if (showDeal && c.deal) {
+        // The deal, as a chip just above "Book at".
+        ctx.font = font(600, 28, s.bodyFont, SANS)
+        const dw = Math.min(ctx.measureText(c.deal).width + 56, w - pad * 2)
+        const dx = center ? (w - dw) / 2 : pad
+        ctx.fillStyle = p.faint
+        roundRect(ctx, dx, y - 70 - 76, dw, 58, 29)
+        ctx.fill()
+        ctx.fillStyle = p.fg
+        fitText(ctx, c.deal, dx + dw / 2, y - 70 - 37, dw - 40, 28, z => font(600, z, s.bodyFont, SANS), 'center')
+    }
     const label = 'Book at ' + c.link
     ctx.font = font(600, 34, s.bodyFont, SANS)
     const tw = Math.min(ctx.measureText(label).width + 64, w - pad * 2)
@@ -207,7 +220,7 @@ function drawList(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
         }
         y += rowH
     }
-    footer(ctx, c, s, p, w, h, pad)
+    footer(ctx, c, s, p, w, h, pad, false, true)
 }
 
 function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {
@@ -250,7 +263,7 @@ function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
             fitText(ctx, 'Full', x + cw / 2, y + 190, cw - 16, 24, z => font(400, z, s.bodyFont, SANS), 'center')
         }
     })
-    footer(ctx, c, s, p, w, h, pad, true)
+    footer(ctx, c, s, p, w, h, pad, true, true)
 }
 
 function drawMonth(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {
@@ -319,7 +332,7 @@ function drawSpotlight(ctx: CanvasRenderingContext2D, c: GraphicContent, s: Grap
             more.forEach((t, i) => { chip(ctx, t, x, y + 570, s, p, 30); x += widths[i] + 14 })
         }
     }
-    footer(ctx, c, s, p, w, h, pad, true)
+    footer(ctx, c, s, p, w, h, pad, true, true)
 }
 
 function drawAnnounce(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {

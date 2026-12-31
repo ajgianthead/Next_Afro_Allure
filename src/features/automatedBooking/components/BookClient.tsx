@@ -8,6 +8,7 @@ import { businessSitePath } from '@/lib/businessHost'
 import { DateTime } from 'luxon'
 import { createAppointmentAction } from '@/features/shared/appointments/actions'
 import { BookingData, BookingWrapper } from '@/features/automatedBooking/context/BookingDataContext';
+import type { PublicPricing } from '@/features/deals/server/load';
 import { PublicBusinessType } from '@/lib/businessUser/BusinessUser';
 import type { BusyInterval } from '@/features/shared/appointments/busyIntervals';
 import { AvailabilityType } from '@/features/availability/server/models/Availability';
@@ -32,7 +33,7 @@ import { useRouter } from 'next/navigation'
 import { getReferralOfferAction, type ReferralOffer } from '@/features/referrals/server/offer'
 import { clearStoredReferral, rememberReferralFromUrl, storedReferralCode } from '@/features/referrals/clientStorage'
 
-export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled, categories, stepStyle = 'classic' }: {
+export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled, categories, pricing, stepStyle = 'classic' }: {
     businessData: PublicBusinessType,
     availabilities: AvailabilityType[],
     appointments: BusyInterval[],
@@ -46,11 +47,12 @@ export function BookClient({ businessData, availabilities, appointments, service
     /** The business has SMS Reminders and texting is set up, so clients can opt in. */
     smsEnabled?: boolean
     categories?: { id: string; name: string }[]
+    pricing?: PublicPricing | null
     /** Booking page → Step style. */
     stepStyle?: StepStyle
 }) {
     return (
-        <BookingWrapper businessData={businessData} availabilities={availabilities} appointments={appointments} services={services} policy={policy} waitlistEnabled={!!waitlistEnabled} smsEnabled={!!smsEnabled} categories={categories}>
+        <BookingWrapper businessData={businessData} availabilities={availabilities} appointments={appointments} services={services} policy={policy} waitlistEnabled={!!waitlistEnabled} smsEnabled={!!smsEnabled} categories={categories} pricing={pricing}>
             <Book businessName={businessData.urlName} businessData={businessData} bookingLimitReachedInitial={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} stepStyle={stepStyle} />
         </BookingWrapper>
     )

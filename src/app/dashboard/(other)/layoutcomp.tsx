@@ -33,7 +33,7 @@ import {
     IconCalendarCheck,
     IconClock,
     IconAdjustments,
-    IconScissors,
+    IconScissors, IconTag,
     IconCurrencyDollar,
     IconSettings,
     IconHelpCircle,
@@ -117,6 +117,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Business',
         items: [
             { title: 'Services', url: '/dashboard/services', icon: IconScissors },
+            { title: 'Deals', url: '/dashboard/deals', icon: IconTag },
             { title: 'Monetization', url: '/dashboard/monetization', icon: IconCurrencyDollar },
         ],
     },

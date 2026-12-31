@@ -66,8 +66,19 @@ function Header({ c, center, className }: { c: ServicesContent; center?: boolean
 const Name = ({ s, size = 19, className }: { s: SiteService; size?: number; className?: string }) =>
     <Txt role="name" as="h3" defaults={{ font: 'heading', size, weight: 600, leading: 1.2 }} className={className}>{s.name}</Txt>
 
-const Price = ({ s, size = 17, className }: { s: SiteService; size?: number; className?: string }) =>
-    <Txt role="price" as="span" defaults={{ size, weight: 600 }} className={cx('whitespace-nowrap', className)}>{s.price}</Txt>
+// A deal (src/features/deals) shows the old price struck through and a small badge.
+const Price = ({ s, size = 17, className }: { s: SiteService; size?: number; className?: string }) => (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        {s.wasPrice && <s className="whitespace-nowrap text-[0.8em] !text-[color:var(--s-muted)]" style={{ fontSize: size * 0.8 }}>{s.wasPrice}</s>}
+        <Txt role="price" as="span" defaults={{ size, weight: 600 }} className={cx('whitespace-nowrap', className)}>{s.price}</Txt>
+        {s.deal && (
+            <span data-testid="site-deal" title={s.deal.detail} className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                style={{ background: 'var(--s-accent)', color: 'var(--s-accent-fg)' }}>
+                {s.deal.label}
+            </span>
+        )}
+    </span>
+)
 
 function Duration({ c, s, className }: { c: ServicesContent; s: SiteService; className?: string }) {
     if (!c.showDuration || !s.duration) return null

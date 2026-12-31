@@ -1,3 +1,8 @@
+import { formatPrice } from '@/features/services/utils'
+import { parseStyleOptions, startingPrice } from '@/features/services/pricing'
+import { loadPublicPricing, type PublicPricing } from '@/features/deals/server/load'
+import { listingBadge, listingDeal } from '@/features/deals/deals'
+import { shownCents } from '@/features/deals/processingFee'
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { parseRefundPolicy, policySiteSummary } from '@/features/refunds/policy'
 import { fallbackBio, feeSummaries, formatHours, parseSiteData, priceLabel, ratingSummary, type SiteData, type SiteInfo, type SiteReview } from '../siteData'
@@ -43,6 +48,8 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
     const cats = new Map(((categoryRows ?? []) as any[]).map((c, i) => [c.id as string, { name: c.name as string, order: i }]))
     const rows = [...((servicesRes.data ?? []) as any[])]
     if (cats.size) rows.sort((a, b) => (cats.get(a.category_id)?.order ?? 999) - (cats.get(b.category_id)?.order ?? 999))
+    // Deals anyone can get, and all-in prices for California (src/features/deals).
+    const pricing = await loadPublicPricing(db, businessId).catch(() => null)
     const services = rows.map(s => ({
         id: s.id,
         name: s.name,
@@ -53,6 +60,7 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
             : ((s.categories ?? []) as string[]).map(x => x.trim()).find(Boolean) ?? '',
         photo: /^https:\/\//.test(s.photo_url ?? '') ? s.photo_url : null,
         ...priceLabel({ price: s.price, length: s.length, style_options: s.style_options }),
+        ...dealPrice(s, pricing),
     }))
 
     const reviews: SiteReview[] = (reviewsRes.data ?? [])
@@ -96,4 +104,21 @@ function refundSummary(raw: unknown, hasDeposit: boolean) {
     if (!p) return {}
     const s = policySiteSummary(p, hasDeposit)
     return { cancellation: s.cancel, reschedule: s.reschedule, lateCancel: s.lateCancel, refundNotes: s.notes, refundLines: [...s.lines, ...(s.notes ? [s.notes] : [])] }
+}
+
+/** Price fields for a service with its deal (struck "was" price) and all-in fee. */
+function dealPrice(s: any, pricing: PublicPricing | null): { price?: string; wasPrice?: string; deal?: { label: string; detail: string } | null } {
+    if (!pricing) return {}
+    const options = parseStyleOptions(s.style_options)
+    const from = startingPrice(s)
+    if (from <= 0) return {}
+    const listing = listingDeal(pricing.deals, s, from, pricing.today, pricing.growth)
+    const label = (cents: number) => `${options ? 'from ' : ''}${formatPrice(shownCents(pricing, cents))}`
+    const out: { price?: string; wasPrice?: string; deal?: { label: string; detail: string } | null } = {}
+    if (pricing.allIn) out.price = label(from)
+    if (listing) {
+        out.deal = listingBadge(listing)
+        if (!listing.partial) { out.wasPrice = label(from); out.price = label(listing.priceCents) }
+    }
+    return out
 }

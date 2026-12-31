@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo } from 'react'
-import { describeSelectedOptions, parsePrep, parseStyleOptions, quoteBooking, QuoteError, startingPrice, type Quote } from '@/features/services/pricing'
+import { DateTime } from 'luxon'
+import { describeSelectedOptions, gridKey, parsePrep, parseStyleOptions, quoteBooking, QuoteError, startingPrice, type Quote } from '@/features/services/pricing'
+import { bookingPrice, type BookingPrice } from '@/features/deals/bookingPrice'
 import type { BookingData } from '../context/BookingDataContext'
 import { useBooking } from './useBookingData'
 
@@ -71,4 +73,39 @@ export function canResumeBookingSession(session: { businessId?: string | null; s
     if (!['initiated', 'date_selected', 'details_completed'].includes(session.status ?? '')) return false
     if (session.expiresAt && new Date(session.expiresAt).getTime() <= now) return false
     return true
+}
+
+/**
+ * Deals and the processing fee on the current choices (src/features/deals):
+ * the same calculation the server books with. Null until priced. A promo
+ * code the client checked counts; new-client deals are confirmed at booking.
+ */
+export function priceForBooking(data: Pick<BookingData, 'services' | 'selectedService' | 'selectedAddons' | 'styleSelection' | 'pricing' | 'codeDeal' | 'selectedDateTime' | 'booking_policy' | 'rewardCode'>): BookingPrice | null {
+    const { service, quote } = quoteForBooking(data)
+    if (!service || !quote) return null
+    const p = data.pricing
+    const start = data.selectedDateTime?.start ? DateTime.fromISO(data.selectedDateTime.start).setZone(p?.zone ?? 'local') : null
+    const deals = [...(p?.deals ?? []), ...(data.codeDeal ? [data.codeDeal] : [])]
+    return bookingPrice({
+        styleCents: quote.styleCents,
+        totalCents: quote.totalCents,
+        serviceId: service.id,
+        categoryId: (service as any).category_id ?? null,
+        optionKey: quote.selectedOptions ? gridKey(quote.selectedOptions.size?.id, quote.selectedOptions.length?.id) : null,
+        start,
+        today: p?.today ?? DateTime.now().toISODate()!,
+        growth: !!p?.growth,
+        deals,
+        fee: p?.fee ?? null,
+        tier: p?.tier ?? 'FREE',
+        deposit: data.booking_policy?.deposit as any,
+    }, { code: data.codeDeal ? data.rewardCode : null })
+}
+
+export function useBookingPrice() {
+    const { data }: { data: BookingData } = useBooking()
+    return useMemo(
+        () => priceForBooking(data),
+        [data.services, data.selectedService, data.selectedAddons, data.styleSelection, data.pricing, data.codeDeal, data.selectedDateTime, data.booking_policy, data.rewardCode]
+    )
 }

@@ -1,3 +1,6 @@
+import { loadPricingSetup } from "@/features/deals/server/load"
+import { processingFeeCents } from "@/features/deals/processingFee"
+import { hasColumn } from "@/lib/db/columns"
 import { createClient } from "@/app/utils/supabase/server"
 import { settleCancellation, type CancellationRecord } from '@/features/refunds/server/cancellation'
 import { Resend } from "resend"
@@ -347,6 +350,11 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
         // Flat deposits are in dollars (they used to be saved here as cents).
         const requireDeposit = payload.deposit && policy.deposit.enabled && ownBusiness.completed_stripe_onboarding
         const depositPrice = requireDeposit ? calculateDeposit(policy.deposit as any, totalPrice) : 0
+        // The processing fee applies to every booking, the ones the business adds too (src/features/deals).
+        const admin = createAdminClient()
+        const feeCents = (await hasColumn('appointments', 'processing_fee_cents'))
+            ? await (async () => { const setup = await loadPricingSetup(admin, ownBusiness.business_id); return processingFeeCents(setup.fee, totalPrice, setup.tier) })()
+            : 0
 
         const startISO = DateTime.fromISO(payload.startISO).toUTC().toISO()!
         const endISO = DateTime.fromISO(payload.endISO).toUTC().toISO()!
@@ -370,8 +378,9 @@ export const createNewManualAppointment = async (payload: CreateAppointmentPaylo
             deposit_price: depositPrice,
             selected_addons: addOns,
             substraction: policy.deposit.settings.subtraction,
-            amount_due: totalPrice,
+            amount_due: totalPrice + feeCents,
             selected_options: quote.selectedOptions,
+            processing_fee_cents: feeCents,
         })
         if (Array.isArray(appointment)) throw new Error('Unexpected: appointment creation returned multiple results')
 

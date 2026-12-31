@@ -259,6 +259,8 @@ export class Appointment {
         /** Total from the shared pricing module; falls back to service price + add-ons. */
         amount_due?: number,
         selected_options?: unknown
+        /** Processing fee in amount_due (only written when set: the column comes with the deals migration). */
+        processing_fee_cents?: number
     }) {
         try {
             let addOnPrice = 0;
@@ -278,8 +280,9 @@ export class Appointment {
                 selected_addons: appointmentData.selected_addons,
                 amount_due: appointmentData.amount_due ?? Number(appointmentData.service_data.price) + addOnPrice,
                 substraction: appointmentData.substraction,
-                ...(appointmentData.selected_options ? { selected_options: appointmentData.selected_options as any } : {})
-            }).select().single()
+                ...(appointmentData.selected_options ? { selected_options: appointmentData.selected_options as any } : {}),
+                ...(appointmentData.processing_fee_cents ? { processing_fee_cents: appointmentData.processing_fee_cents } : {}),
+            } as any).select().single()
             if (error) throw Error(error.message)
             return Appointment.fromRows(row)
         } catch (error: any) {

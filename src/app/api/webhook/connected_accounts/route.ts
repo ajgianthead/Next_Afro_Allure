@@ -252,6 +252,9 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent, clien
           notifyBusiness: eoaRes.account_settings?.notifications?.email ?? false,
           amountPaid: paymentIntent.amount,
           tipCents,
+          processingFeeCents: Number(eoaRes.processing_fee_cents ?? 0),
+          discountCents: Number(eoaRes.discount_cents ?? 0),
+          discountLabel: eoaRes.deal_id ? 'Deal' : eoaRes.loyalty_reward_id ? 'Reward' : 'Referral discount',
         });
       } catch (emailErr) {
         console.error('Failed to send EOA receipt email:', emailErr);

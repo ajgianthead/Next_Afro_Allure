@@ -8,6 +8,7 @@ import { useBooking } from "../hooks/useBookingData";
 import { useBookingQuote } from "../hooks/useBookingQuote";
 import { clientPrepFor } from "@/features/services/pricing";
 import { RewardCodeField } from "./RewardCodeField";
+import { PriceSummary } from "./PriceSummary";
 import { BookingAgreements, CardOnFileField, useBookingTerms } from "./BookingAgreements";
 
 
@@ -164,6 +165,8 @@ export const ClientInfo = ({
                 )}
 
                 <RewardCodeField />
+
+                <PriceSummary />
 
                 {describeLateFee(parseLateFee(data.booking_policy.late_fee)) && (
                     <p className="text-xs" style={{ color: 'var(--t-muted)' }}>

@@ -18,7 +18,7 @@ const ROUTE_LABELS: Record<string, string> = {
     '/dashboard/rewards': 'Rewards',
     '/dashboard/waitlist': 'Waitlist',
     '/dashboard/openings': 'Share Openings',
-    '/dashboard/discounts': 'Discounts',
+    '/dashboard/deals': 'Deals',
     '/dashboard/booking-settings': 'Booking Settings',
     '/dashboard/monetization': 'Monetization',
     '/dashboard/services': 'Services',

@@ -15,6 +15,7 @@ import { getBusinessPermissions } from "@/lib/permissions";
 import { DateTime } from "luxon";
 import { twilioConfigured } from "@/lib/sms/twilio";
 import type { BookingTheme } from "@/features/automatedBooking/types/theme";
+import { loadPublicPricing } from "@/features/deals/server/load";
 
 export const dynamic = 'force-dynamic'
 
@@ -95,12 +96,15 @@ export default async function Page({ params, searchParams }: {
     // Service categories, in order (none before the service catalog migration).
     const { data: categoryRows } = await supabase.from('service_categories' as any).select('id, name, position').eq('business_id', business.id).order('position')
 
+    // Deals anyone can get and the processing fee (none before the deals migration).
+    const pricing = await loadPublicPricing(supabase, business.id).catch(() => null)
+
     // Validate ?service= against this business's already-fetched services.
     // serviceClient is already scoped to this business, so a match is sufficient validation.
     const preSelectedServiceId = serviceParam
         ? (serviceClient.find(s => s.id === serviceParam)?.id)
         : undefined
 
-    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} categories={((categoryRows ?? []) as any[]).map(c => ({ id: c.id, name: c.name }))} stepStyle={stepStyle} />;
+    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} categories={((categoryRows ?? []) as any[]).map(c => ({ id: c.id, name: c.name }))} pricing={pricing} stepStyle={stepStyle} />;
 
 }

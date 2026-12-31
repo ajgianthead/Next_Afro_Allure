@@ -44,12 +44,13 @@ export async function getBalanceSummary(appointmentId: string): Promise<BalanceS
 
     const lines: BalanceSummary['lines'] = []
     lines.push({ label: service.name ?? 'Service', cents: Math.round(Number(options?.priceCents ?? service.price ?? 0)) })
-    if (options?.hair?.added && options.hair.price) lines.push({ label: 'Braiding hair', cents: options.hair.price })
+    if (options?.hair?.added && options.hair.price) lines.push({ label: (options as any).hair.label || 'Supplies', cents: options.hair.price })
     for (const addon of (appt.selected_addons as any[]) ?? []) {
         if (addon?.name) lines.push({ label: addon.name, cents: Math.round(Number(addon.price ?? 0)) })
     }
     if (Number(row.late_fee_cents ?? 0) > 0) lines.push({ label: 'Late fee', cents: Number(row.late_fee_cents) })
-    if (Number(row.discount_cents ?? 0) > 0) lines.push({ label: 'Reward', cents: -Number(row.discount_cents) })
+    if (Number(row.discount_cents ?? 0) > 0) lines.push({ label: row.deal_id ? 'Deal' : row.loyalty_reward_id ? 'Reward' : 'Referral discount', cents: -Number(row.discount_cents) })
+    if (Number(row.processing_fee_cents ?? 0) > 0) lines.push({ label: 'Processing fee', cents: Number(row.processing_fee_cents) })
     if (appt.paid_deposit && Number(appt.deposit_price ?? 0) > 0) lines.push({ label: 'Deposit paid', cents: -Number(appt.deposit_price) })
 
     const payable = !!biz?.completed_stripe_onboarding && !!biz?.stripe_acc_id && canPayBalance(appt as any)

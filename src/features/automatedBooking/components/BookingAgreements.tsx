@@ -14,15 +14,17 @@ import { calculateDeposit } from '@/features/services/pricing'
 import { createCardSetupAction } from '@/features/noShowFees/server/cardSetup'
 import type { BookingData } from '../context/BookingDataContext'
 import { useBooking } from '../hooks/useBookingData'
-import { useBookingQuote } from '../hooks/useBookingQuote'
+import { useBookingPrice, useBookingQuote } from '../hooks/useBookingQuote'
 
 /** The agreements for this booking, and whether the client can book yet. */
 export function useBookingTerms() {
     const { data }: { data: BookingData } = useBooking()
     const { quote, service } = useBookingQuote()
+    const price = useBookingPrice()
     const totalCents = quote?.totalCents ?? service?.price ?? 0
     const depositOn = !!data.booking_policy?.deposit?.enabled
-    const depositCents = depositOn ? calculateDeposit(data.booking_policy.deposit as any, totalCents) : 0
+    // After the deal anyone gets, the same as the server (src/features/deals/bookingPrice.ts).
+    const depositCents = depositOn ? (price ? price.depositCents : calculateDeposit(data.booking_policy.deposit as any, totalCents)) : 0
     const terms = useMemo(() => bookingTerms({
         refund_policy: data.booking_policy?.refundPolicy,
         agreements: data.booking_policy?.agreements,

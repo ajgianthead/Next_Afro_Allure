@@ -118,8 +118,11 @@ export class AppointmentEmails {
         }
     }
 
-    static async sendEOAReceipt(data: AppointmentEmailData & { amountPaid: number; tipCents?: number }): Promise<void> {
-        const props = { ...(await buildEmailProps(data)), amountPaid: data.amountPaid, tipCents: data.tipCents ?? 0 };
+    static async sendEOAReceipt(data: AppointmentEmailData & { amountPaid: number; tipCents?: number; processingFeeCents?: number; discountCents?: number; discountLabel?: string }): Promise<void> {
+        const props = {
+            ...(await buildEmailProps(data)), amountPaid: data.amountPaid, tipCents: data.tipCents ?? 0,
+            processingFeeCents: data.processingFeeCents ?? 0, discountCents: data.discountCents ?? 0, discountLabel: data.discountLabel,
+        };
         await trySend({
             from: FROM_NOTIFICATION,
             to: data.clientMetadata.email,

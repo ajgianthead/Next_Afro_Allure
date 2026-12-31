@@ -7,7 +7,9 @@ import { Check, X } from "lucide-react";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { useBooking } from "../hooks/useBookingData";
 import { StylePicker } from "./StylePicker";
-import { parseStyleOptions, quoteBooking, QuoteError, startingPrice, type StyleSelection } from "@/features/services/pricing";
+import { gridKey, parseStyleOptions, quoteBooking, QuoteError, startingPrice, type StyleSelection } from "@/features/services/pricing";
+import { bestDeal, listingBadge, listingDeal } from "@/features/deals/deals";
+import { shownCents } from "@/features/deals/processingFee";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2).replace(/\.00$/, '')}`
 const duration = (minutes: number) => {
@@ -102,7 +104,30 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
             return { quote: null, error: err instanceof QuoteError ? err.message : 'Unavailable' }
         }
     }, [service, styleOptions, selection, selectedAddons])
-    const fromLabel = styleOptions ? `From ${money(startingPrice(service))}` : money(service.price)
+    // Deals (src/features/deals): badge + struck-through price; all-in prices for California.
+    const pricing = data.pricing
+    const baseFrom = styleOptions ? startingPrice(service) : service.price
+    const listing = pricing ? listingDeal(pricing.deals, service as any, baseFrom, pricing.today, pricing.growth) : null
+    const badge = listing ? listingBadge(listing) : null
+    const fromLabel = `${styleOptions ? 'From ' : ''}${money(shownCents(pricing, listing && !listing.partial ? listing.priceCents : baseFrom))}`
+    const struck = listing && !listing.partial ? money(shownCents(pricing, baseFrom)) : null
+    const modalDeal = pricing && priced.quote ? bestDeal(pricing.deals, {
+        serviceId: service.id, categoryId: (service as any).category_id ?? null,
+        optionKey: priced.quote.selectedOptions ? gridKey(priced.quote.selectedOptions.size?.id, priced.quote.selectedOptions.length?.id) : null,
+        today: pricing.today, growth: pricing.growth, isNewClient: true,
+    }, priced.quote.styleCents) : null
+    const priceTag = (size: string) => (
+        <span className={`${size} font-bold shrink-0`} style={{ color: 'var(--t-primary)', fontFamily: 'var(--t-font)' }}>
+            {struck && <s className="mr-1 font-normal" style={{ color: 'var(--t-muted)' }}>{struck}</s>}
+            {fromLabel}
+        </span>
+    )
+    const dealBadge = badge && (
+        <span data-testid="deal-badge" className="inline-flex max-w-full items-center gap-1 px-2 py-0.5 text-[11px] font-semibold" title={badge.detail}
+            style={{ backgroundColor: 'var(--t-primary)', color: 'var(--t-primary-text)', borderRadius: 999 }}>
+            {badge.label}
+        </span>
+    )
 
     return (
         <>
@@ -153,10 +178,14 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                         <div className="p-5 space-y-4">
                             <div className="flex items-start justify-between gap-3">
                                 <p className="text-sm leading-relaxed" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
-                                <span className="text-base font-bold shrink-0" style={{ color: 'var(--t-primary)', fontFamily: 'var(--t-font)' }}>
-                                    {fromLabel}
-                                </span>
+                                {priceTag('text-base')}
                             </div>
+                            {badge && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {dealBadge}
+                                    <span className="text-xs" style={{ color: 'var(--t-muted)' }}>{badge.detail}</span>
+                                </div>
+                            )}
 
                             <div style={{ height: 1, backgroundColor: 'var(--t-border)' }} />
 
@@ -216,8 +245,11 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-[max(20px,env(safe-area-inset-bottom))]" style={{ borderTop: '1px solid var(--t-border)', paddingTop: 16 }}>
                             <div>
                                 <span className="text-xs" style={{ color: 'var(--t-muted)' }}>Total</span>
+                                {priced.quote && modalDeal && (
+                                    <s className="ml-2 text-sm" style={{ color: 'var(--t-muted)' }}>{money(shownCents(pricing, priced.quote.totalCents))}</s>
+                                )}
                                 <span className="ml-2 text-lg font-bold" style={{ color: 'var(--t-primary)', fontFamily: 'var(--t-font)' }}>
-                                    {priced.quote ? money(priced.quote.totalCents) : '—'}
+                                    {priced.quote ? money(shownCents(pricing, priced.quote.totalCents - (modalDeal?.cents ?? 0))) : '—'}
                                 </span>
                                 <p className="text-xs" style={{ color: 'var(--t-muted)' }}>
                                     {priced.quote ? duration(priced.quote.durationMinutes) : priced.error}
@@ -278,8 +310,9 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                 <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-semibold" style={{ color: 'var(--t-text)' }}>{service.name}</p>
-                        <span className="text-sm font-bold shrink-0" style={{ color: 'var(--t-primary)' }}>{fromLabel}</span>
+                        {priceTag('text-sm')}
                     </div>
+                    {dealBadge}
                     <p className="text-xs line-clamp-2" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
                 </div>
             </div>
