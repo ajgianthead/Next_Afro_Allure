@@ -11,6 +11,7 @@ import { parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { parseRefundPolicy, refundPolicySaveProblem } from '@/features/refunds/policy'
 import { parseAgreementSettings } from '@/features/agreements/agreements'
 import { parseScheduling, schedulingProblem } from '@/features/availability/scheduling'
+import { onlyExistingColumns } from '@/lib/db/columns'
 
 export const handleBookingSettings = async (
     bookingSettings: any,
@@ -70,7 +71,7 @@ export const handleBookingSettings = async (
     const { data: current } = await supabase
         .from('business_users').select('booking_policies').eq('business_id', businessId).maybeSingle()
     const { data: currentPolicy } = current?.booking_policies
-        ? await supabase.from('business_policies').select('refund_policy, no_show_fee, deposit, scheduling').eq('id', current.booking_policies).maybeSingle()
+        ? await supabase.from('business_policies').select('*').eq('id', current.booking_policies).maybeSingle()
         : { data: null }
     const refundPolicy = parseRefundPolicy(bookingSettings.refundPolicy)
     const refundProblem = refundPolicySaveProblem(refundPolicy, parseRefundPolicy(currentPolicy?.refund_policy), growth)
@@ -90,7 +91,7 @@ export const handleBookingSettings = async (
 
     const { data: policyData, error: policyError } = await supabase
         .from('business_policies')
-        .insert({
+        .insert(await onlyExistingColumns('business_policies', {
             business: businessId,
             deposit: bookingSettings.deposit,
             late_fee: { ...parseLateFee(bookingSettings.lateFee) },
@@ -112,7 +113,7 @@ export const handleBookingSettings = async (
             book_ahead_value: bookingSettings.bookAheadValue,
             // Each save is a new policy row, so the window is written every time.
             booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,
-        })
+        } as Record<string, any>, ['refund_policy', 'agreements', 'scheduling', 'booking_window', 'no_show_fee']) as any)
         .select('id')
 
     if (policyError) return policyError

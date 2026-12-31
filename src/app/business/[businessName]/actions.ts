@@ -18,6 +18,7 @@ import { AppointmentReminders } from "@/features/shared/appointments/Appointment
 import { quoteFromDb } from "@/features/services/server/quote";
 import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing";
 import { consentForBooking } from '@/features/agreements/server/consent'
+import { hasColumn } from '@/lib/db/columns'
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
@@ -328,9 +329,10 @@ export const bookAppointment = async (addons: any, paymentIntentID: string, busi
         const extra: Record<string, unknown> = {}
         if (quote.selectedOptions) extra.selected_options = JSON.stringify(quote.selectedOptions)
         if (acknowledgedAt) extra.acknowledged_at = acknowledgedAt
-        extra.agreements = JSON.stringify(consent.record)
+        // New columns are only written once their migration has run.
+        if (await hasColumn('appointments', 'agreements')) extra.agreements = JSON.stringify(consent.record)
         // Rest after this appointment, fixed now (the service's own, or the business default).
-        extra.rest_minutes = restForService(await loadSlotSetup(client, businessId), dbService.id)
+        if (await hasColumn('appointments', 'rest_minutes')) extra.rest_minutes = restForService(await loadSlotSetup(client, businessId), dbService.id)
         const insertAppointment = (fields: Record<string, unknown>) => {
             const all = { ...fields, ...extra }
             const cols = Object.keys(all)
