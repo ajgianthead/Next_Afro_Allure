@@ -35,6 +35,8 @@ export interface HairSetting {
 
 export interface StyleOptions {
     enabled: boolean
+    /** What the business calls the groups ("Size", "Length", "Shape", "Set"…) and its supplies ("Hair"). */
+    labels?: { size: string; length: string; supplies: string }
     sizes: StyleOption[]
     lengths: StyleOption[]
     /** Keyed by gridKey(sizeId, lengthId). */
@@ -134,8 +136,10 @@ export function parseStyleOptions(raw: unknown): StyleOptions | null {
     }
 
     const mode: HairMode = HAIR_MODES.includes(r.hair?.mode) ? r.hair.mode : 'none'
+    const label = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 30) : fallback)
     return {
         enabled: true,
+        labels: { size: label(r.labels?.size, 'Size'), length: label(r.labels?.length, 'Length'), supplies: label(r.labels?.supplies, 'Hair') },
         sizes,
         lengths,
         grid,
@@ -153,6 +157,11 @@ export function parsePrep(raw: unknown): ServicePrep | null {
         .slice(0, 20)
     if (!instructions && checklist.length === 0) return null
     return { instructions, checklist, requireAgreement: r.requireAgreement !== false }
+}
+
+/** The business's names for its option groups (defaults: Size, Length, Hair). */
+export function optionLabels(options: Pick<StyleOptions, 'labels'> | null | undefined): { size: string; length: string; supplies: string } {
+    return { size: options?.labels?.size || 'Size', length: options?.labels?.length || 'Length', supplies: options?.labels?.supplies || 'Hair' }
 }
 
 /** Combinations a client can pick, with their prices — for "from $X" and option pickers. */

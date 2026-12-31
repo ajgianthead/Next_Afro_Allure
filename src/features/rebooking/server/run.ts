@@ -38,14 +38,21 @@ export async function runRebookReminders(supabase: SupabaseClient<any, any, any>
     if (!visits?.length) return result
 
     const serviceIds = [...new Set(visits.map(v => (v.service_data as any)?.id).filter(Boolean))] as string[]
-    const services = new Map<string, { name: string; weeks: number; business: string }>()
+    const services = new Map<string, { name: string; weeks: number; business: string; recommend: string[] }>()
     for (let i = 0; i < serviceIds.length; i += 200) {
         const { data } = await supabase
             .from('services')
-            .select('id, name, business, rebook_weeks')
+            .select('*')
             .in('id', serviceIds.slice(i, i + 200))
             .not('rebook_weeks', 'is', null)
-        for (const s of data ?? []) services.set(s.id, { name: s.name, weeks: s.rebook_weeks, business: s.business })
+        for (const s of (data ?? []) as any[]) services.set(s.id, { name: s.name, weeks: s.rebook_weeks, business: s.business, recommend: Array.isArray(s.rebook_services) ? s.rebook_services : [] })
+    }
+    // Names of recommended services (the business's own, still offered).
+    const recommendedNames = new Map<string, { name: string; business: string }>()
+    const recIds = [...new Set([...services.values()].flatMap(s => s.recommend))]
+    if (recIds.length) {
+        const { data } = await supabase.from('services').select('id, name, business').in('id', recIds)
+        for (const s of data ?? []) recommendedNames.set(s.id, { name: s.name, business: s.business })
     }
 
     const businesses = new Map<string, { name: string; urlName: string } | null>()
@@ -101,6 +108,10 @@ export async function runRebookReminders(supabase: SupabaseClient<any, any, any>
                 serviceName: service.name,
                 sinceText: `${service.weeks} weeks`,
                 bookingUrl: bookingUrl(business.urlName, `/book?service=${encodeURIComponent(serviceId!)}`),
+                recommendations: (service.recommend.length ? service.recommend : [serviceId!])
+                    .map(id => (id === serviceId ? { id, name: service.name, business: service.business } : { id, ...(recommendedNames.get(id) ?? { name: '', business: '' }) }))
+                    .filter(r => r.name && r.business === visit.business)
+                    .map(r => ({ name: r.name, url: bookingUrl(business.urlName, `/book?service=${encodeURIComponent(r.id)}`) })),
             }))),
         })
         if (sendError) {

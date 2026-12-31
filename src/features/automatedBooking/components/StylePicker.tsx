@@ -1,6 +1,6 @@
 'use client'
 
-import { gridKey, type StyleOption, type StyleOptions, type StyleSelection } from '@/features/services/pricing'
+import { gridKey, optionLabels, type StyleOption, type StyleOptions, type StyleSelection } from '@/features/services/pricing'
 
 function Choice({ label, selected, disabled, onClick, sub }: {
     label: string
@@ -42,6 +42,8 @@ export function StylePicker({ options, selection, onChange }: {
     selection: StyleSelection
     onChange: (next: StyleSelection) => void
 }) {
+    // The business's names for its options ("Shape", "Length", "Set"…) and supplies.
+    const labels = optionLabels(options)
     const offered = (sizeId?: string | null, lengthId?: string | null) => {
         const cell = options.grid[gridKey(sizeId, lengthId)]
         return cell && cell.available ? cell : null
@@ -75,7 +77,7 @@ export function StylePicker({ options, selection, onChange }: {
         <div className="flex flex-col gap-4">
             {options.sizes.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>Size</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>{labels.size}</p>
                     <div className="flex flex-wrap gap-2">
                         {options.sizes.map(s => (
                             <Choice
@@ -93,7 +95,7 @@ export function StylePicker({ options, selection, onChange }: {
 
             {options.lengths.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>Length</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>{labels.length}</p>
                     <div className="flex flex-wrap gap-2">
                         {options.lengths.map(l => (
                             <Choice
@@ -111,10 +113,10 @@ export function StylePicker({ options, selection, onChange }: {
 
             {options.hair.mode === 'optional' && (
                 <div className="flex flex-col gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>Braiding hair</p>
+                    <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>{labels.supplies}</p>
                     <div className="flex flex-wrap gap-2">
                         <Choice label="I'll bring my own" selected={!selection.addHair} onClick={() => onChange({ ...selection, addHair: false })} />
-                        <Choice label="Stylist supplies it" sub={`+${money(options.hair.price)}`} selected={!!selection.addHair} onClick={() => onChange({ ...selection, addHair: true })} />
+                        <Choice label="Supplied for me" sub={`+${money(options.hair.price)}`} selected={!!selection.addHair} onClick={() => onChange({ ...selection, addHair: true })} />
                     </div>
                     {options.hair.note && (
                         <p className="text-xs" style={{ color: 'var(--t-muted)' }}>{options.hair.note}</p>
@@ -123,7 +125,7 @@ export function StylePicker({ options, selection, onChange }: {
             )}
             {(options.hair.mode === 'included' || options.hair.mode === 'client_brings') && (
                 <p className="text-xs rounded-md px-3 py-2" style={{ color: 'var(--t-text)', backgroundColor: 'var(--t-bg)', border: '1px solid var(--t-border)' }}>
-                    <strong>{options.hair.mode === 'included' ? 'Hair included.' : 'Please bring your own hair.'}</strong>
+                    <strong>{options.hair.mode === 'included' ? `${labels.supplies} included.` : `Please bring your own ${labels.supplies.toLowerCase()}.`}</strong>
                     {options.hair.note ? ` ${options.hair.note}` : ''}
                 </p>
             )}

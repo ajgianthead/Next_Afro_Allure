@@ -20,7 +20,8 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
     if (!business) return null
 
     const [servicesRes, scheduleRes, policyRes, reviewsRes, profileRes] = await Promise.all([
-        db.from('services').select('id, name, description, price, length, style_options, categories, photo_url').eq('business', businessId).order('created_at', { ascending: true }),
+        // '*' so this works before and after the service catalog migration (category_id).
+        db.from('services').select('*').eq('business', businessId).order('created_at', { ascending: true }),
         business.default_availability
             ? db.from('availabilities').select('availability_data').eq('id', business.default_availability).eq('business_id', businessId).maybeSingle()
             : db.from('availabilities').select('availability_data').eq('business_id', businessId).order('created_at', { ascending: true }).limit(1).maybeSingle(),
@@ -37,11 +38,19 @@ export async function loadSiteInfo(businessId: string): Promise<SiteInfo | null>
     const state = typeof address.state === 'string' ? address.state.trim().toUpperCase() : ''
     const place = !travels && city ? (state ? `${city}, ${state}` : city) : null
 
-    const services = (servicesRes.data ?? []).map(s => ({
+    // The business's categories, in its order (none before the migration, or if it hasn't made any).
+    const { data: categoryRows } = await db.from('service_categories' as any).select('id, name, position').eq('business_id', businessId).order('position')
+    const cats = new Map(((categoryRows ?? []) as any[]).map((c, i) => [c.id as string, { name: c.name as string, order: i }]))
+    const rows = [...((servicesRes.data ?? []) as any[])]
+    if (cats.size) rows.sort((a, b) => (cats.get(a.category_id)?.order ?? 999) - (cats.get(b.category_id)?.order ?? 999))
+    const services = rows.map(s => ({
         id: s.id,
         name: s.name,
         description: s.description ?? '',
-        category: ((s.categories ?? []) as string[]).map(x => x.trim()).find(Boolean) ?? '',
+        // Its category; businesses without categories keep grouping by their first keyword.
+        category: cats.size
+            ? (cats.get(s.category_id)?.name ?? 'More services')
+            : ((s.categories ?? []) as string[]).map(x => x.trim()).find(Boolean) ?? '',
         photo: /^https:\/\//.test(s.photo_url ?? '') ? s.photo_url : null,
         ...priceLabel({ price: s.price, length: s.length, style_options: s.style_options }),
     }))

@@ -1,6 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { CategoryManager } from './CategoryManager'
+import type { ServiceCategory } from '../server/categoryActions'
+import type { Industry } from '../industries'
+import { useEffect, useState } from 'react'
 import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
 import { ServiceCard } from './ServiceCard'
@@ -18,6 +22,10 @@ interface ServicesClientProps {
     availabilitiesData: any[]
     defaultAvailability: string
     businessId: string
+    /** Service categories (grouping on the booking page and website). */
+    categoriesData?: ServiceCategory[]
+    /** The business's industries (templates and option names). */
+    industries?: Industry[]
 }
 
 export default function ServicesClient({
@@ -26,8 +34,15 @@ export default function ServicesClient({
     availabilitiesData,
     defaultAvailability,
     businessId,
+    categoriesData = [],
+    industries = ['hair'],
 }: ServicesClientProps) {
+    const router = useRouter()
     const [services, setServices] = useState<any[]>(servicesData)
+    const [categories, setCategories] = useState<ServiceCategory[]>(categoriesData)
+    useEffect(() => { setServices(servicesData) }, [servicesData])
+    useEffect(() => { setCategories(categoriesData) }, [categoriesData])
+    const categoryCounts = services.reduce<Record<string, number>>((m, s) => { if (s.category_id) m[s.category_id] = (m[s.category_id] ?? 0) + 1; return m }, {})
     const [addons, setAddons] = useState<AddonData[]>(addonsData)
 
     // Service editor
@@ -138,6 +153,16 @@ export default function ServicesClient({
 
             <Separator className="my-3" />
 
+            <div className="mb-4">
+                <CategoryManager
+                    categories={categories}
+                    onChange={setCategories}
+                    counts={categoryCounts}
+                    hasKeywords={services.some(s => (s.categories ?? []).length > 0)}
+                    onReload={() => router.refresh()}
+                />
+            </div>
+
             {/* Grid */}
             <div data-tour="services-list">
                 {services.length === 0 ? (
@@ -168,6 +193,9 @@ export default function ServicesClient({
                     isOnlyService={services.length === 1}
                     availabilities={availabilitiesData}
                     allAddons={addons}
+                    categories={categories}
+                    otherServices={services.map(s => ({ id: s.id, name: s.name }))}
+                    industries={industries}
                     onSaved={handleServiceSaved}
                     onDeleted={handleServiceDeleted}
                     onClose={() => setEditorOpen(false)}

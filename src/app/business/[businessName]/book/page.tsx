@@ -92,12 +92,15 @@ export default async function Page({ params, searchParams }: {
     // Only ask clients about texts when this business can actually send them.
     const smsEnabled = !!waitlistRow?.sms_enabled && twilioConfigured()
 
+    // Service categories, in order (none before the service catalog migration).
+    const { data: categoryRows } = await supabase.from('service_categories' as any).select('id, name, position').eq('business_id', business.id).order('position')
+
     // Validate ?service= against this business's already-fetched services.
     // serviceClient is already scoped to this business, so a match is sufficient validation.
     const preSelectedServiceId = serviceParam
         ? (serviceClient.find(s => s.id === serviceParam)?.id)
         : undefined
 
-    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} stepStyle={stepStyle} />;
+    return <BookClient services={serviceClient} policy={policy} appointments={busyIntervals} businessData={clientBusinessData} availabilities={availabilitiesClient} bookingLimitReached={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} waitlistEnabled={waitlistEnabled} smsEnabled={smsEnabled} categories={((categoryRows ?? []) as any[]).map(c => ({ id: c.id, name: c.name }))} stepStyle={stepStyle} />;
 
 }

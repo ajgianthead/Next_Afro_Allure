@@ -32,7 +32,7 @@ import { useRouter } from 'next/navigation'
 import { getReferralOfferAction, type ReferralOffer } from '@/features/referrals/server/offer'
 import { clearStoredReferral, rememberReferralFromUrl, storedReferralCode } from '@/features/referrals/clientStorage'
 
-export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled, stepStyle = 'classic' }: {
+export function BookClient({ businessData, availabilities, appointments, services, policy, bookingLimitReached, themeData, preSelectedServiceId, waitlistEnabled, smsEnabled, categories, stepStyle = 'classic' }: {
     businessData: PublicBusinessType,
     availabilities: AvailabilityType[],
     appointments: BusyInterval[],
@@ -45,11 +45,12 @@ export function BookClient({ businessData, availabilities, appointments, service
     waitlistEnabled?: boolean
     /** The business has SMS Reminders and texting is set up, so clients can opt in. */
     smsEnabled?: boolean
+    categories?: { id: string; name: string }[]
     /** Booking page → Step style. */
     stepStyle?: StepStyle
 }) {
     return (
-        <BookingWrapper businessData={businessData} availabilities={availabilities} appointments={appointments} services={services} policy={policy} waitlistEnabled={!!waitlistEnabled} smsEnabled={!!smsEnabled}>
+        <BookingWrapper businessData={businessData} availabilities={availabilities} appointments={appointments} services={services} policy={policy} waitlistEnabled={!!waitlistEnabled} smsEnabled={!!smsEnabled} categories={categories}>
             <Book businessName={businessData.urlName} businessData={businessData} bookingLimitReachedInitial={bookingLimitReached} themeData={themeData} preSelectedServiceId={preSelectedServiceId} stepStyle={stepStyle} />
         </BookingWrapper>
     )

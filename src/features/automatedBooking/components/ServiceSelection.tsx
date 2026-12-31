@@ -19,17 +19,57 @@ const duration = (minutes: number) => {
 /** `onConfirm` runs after the client picks a service in its details sheet. */
 export const ServiceSelection = ({ onConfirm }: { onConfirm?: () => void }) => {
     const { data }: { data: BookingData } = useBooking();
+    // Services grouped by the business's categories (in its order), uncategorized last.
+    const groups = useMemo(() => {
+        const cats = (data.service_categories ?? []).map(c => ({ ...c, services: data.services.filter(s => s.category_id === c.id) })).filter(g => g.services.length)
+        const known = new Set(cats.map(c => c.id))
+        const rest = data.services.filter(s => !s.category_id || !known.has(s.category_id))
+        return cats.length ? [...cats, ...(rest.length ? [{ id: 'other', name: 'More services', services: rest }] : [])] : []
+    }, [data.service_categories, data.services])
+    const [filter, setFilter] = useState<string>('all')
+    const shown = groups.filter(g => filter === 'all' || g.id === filter)
     return (
         <div>
             <div className="mb-5">
                 <h2 className="text-xl font-semibold" style={{ color: 'var(--t-text)', fontFamily: 'var(--t-font)' }}>Select Service</h2>
                 <p className="text-sm mt-1" style={{ color: 'var(--t-muted)' }}>Pick a service to start the booking process</p>
             </div>
-            <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-3">
-                {data.services.map((service) => (
-                    <ServiceCard key={service.id} service={service} onConfirm={onConfirm} />
-                ))}
-            </div>
+            {groups.length > 1 && (
+                <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Categories" data-testid="category-tabs">
+                    {[{ id: 'all', name: 'All' }, ...groups].map(g => (
+                        <button key={g.id} type="button" role="tab" aria-selected={filter === g.id} onClick={() => setFilter(g.id)}
+                            className="px-3.5 py-1.5 text-sm font-medium transition-colors"
+                            style={{
+                                borderRadius: 'var(--t-btn-r)',
+                                border: `1px solid ${filter === g.id ? 'var(--t-primary)' : 'var(--t-border)'}`,
+                                backgroundColor: filter === g.id ? 'var(--t-primary)' : 'var(--t-card)',
+                                color: filter === g.id ? 'var(--t-primary-text)' : 'var(--t-text)',
+                            }}>
+                            {g.name}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {groups.length ? (
+                <div className="flex flex-col gap-6">
+                    {shown.map(g => (
+                        <section key={g.id} aria-label={g.name}>
+                            <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--t-muted)' }}>{g.name}</h3>
+                            <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-3">
+                                {g.services.map((service) => (
+                                    <ServiceCard key={service.id} service={service} onConfirm={onConfirm} />
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            ) : (
+                <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-3">
+                    {data.services.map((service) => (
+                        <ServiceCard key={service.id} service={service} onConfirm={onConfirm} />
+                    ))}
+                </div>
+            )}
         </div>
     )
 }

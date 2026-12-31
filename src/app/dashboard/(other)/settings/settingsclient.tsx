@@ -1,5 +1,6 @@
 'use client'
 
+import { INDUSTRIES, parseIndustries } from '@/features/services/industries'
 import { effectivePlanType } from '@/lib/beta'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -47,6 +48,8 @@ export interface AccountSettings {
     }
     /** IANA timezone used to show the right times in emails and reminders. */
     timezone?: string
+    /** What the business does (hair, nails, lashes…): service templates and wording follow it. */
+    industries?: string[]
 }
 
 export interface SubscriptionInfo {
@@ -299,6 +302,29 @@ function AccountSection({
                 description="Your public display name on AfroAllure. Contact support to change it."
             >
                 <BrandInput value={businessName} disabled />
+            </Section>
+
+            <Section
+                title="What you do"
+                description="Service templates and wording (like Size and Length, or Shape and Length) follow this. Pick all that apply."
+            >
+                <div className="flex flex-wrap gap-2" data-testid="industries">
+                    {INDUSTRIES.map(i => {
+                        const current = parseIndustries(accountSettings.industries)
+                        const on = (accountSettings.industries ?? []).length ? current.includes(i.id) : false
+                        return (
+                            <button key={i.id} type="button" aria-pressed={on}
+                                onClick={() => setAccountSettings(prev => {
+                                    const list = (prev.industries ?? []).filter(x => x !== i.id)
+                                    return { ...prev, industries: on ? list : [...list, i.id] }
+                                })}
+                                className="rounded-full border px-3 py-1.5 text-xs font-medium"
+                                style={on ? { background: '#1A1818', color: '#fff', borderColor: '#1A1818' } : { borderColor: '#E8E2D6' }}>
+                                {i.label}
+                            </button>
+                        )
+                    })}
+                </div>
             </Section>
 
             <Section

@@ -18,6 +18,10 @@ export type ServiceData = {
     rebook_weeks?: number | null
     /** Rest after this service in minutes (null = the business's default rest time). */
     rest_minutes?: number | null
+    /** Its category (service_categories), or null. */
+    category_id?: string | null
+    /** Services the rebooking nudge recommends (empty = this one). */
+    rebook_services?: string[] | null
     created_at?: string
     updated_at?: string
 }

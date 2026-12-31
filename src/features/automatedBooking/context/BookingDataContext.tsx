@@ -23,6 +23,8 @@ type Props = {
     policy: BusinessPolicyType
     waitlistEnabled?: boolean
     smsEnabled?: boolean
+    /** The business's service categories, in order. */
+    categories?: { id: string; name: string }[]
 }
 export type BookingData = {
     business_id: string;
@@ -39,6 +41,8 @@ export type BookingData = {
     waitlist_enabled?: boolean;
     /** Clients can opt in to appointment texts. */
     sms_enabled?: boolean;
+    /** Service categories, in order (services are grouped under them). */
+    service_categories?: { id: string; name: string }[];
     /** The business's plan (Growth extras on the booking page). */
     plan_type?: string;
     availabilities: AvailabilityType[];
@@ -76,7 +80,7 @@ export type BookingData = {
     bookingSession: BookingSessionData | null
 }
 
-export function BookingWrapper({ children, businessData, availabilities, appointments, services, policy, waitlistEnabled, smsEnabled }: Props) {
+export function BookingWrapper({ children, businessData, availabilities, appointments, services, policy, waitlistEnabled, smsEnabled, categories }: Props) {
     let [data, setData] = useState<BookingData>({
         business_id: businessData.id,
         business_name: businessData.name,
@@ -86,6 +90,7 @@ export function BookingWrapper({ children, businessData, availabilities, appoint
         business_timezone: businessData.timezone,
         waitlist_enabled: !!waitlistEnabled,
         sms_enabled: !!smsEnabled,
+        service_categories: categories ?? [],
         plan_type: businessData.planType,
         availabilities: availabilities,
         appointments: appointments,

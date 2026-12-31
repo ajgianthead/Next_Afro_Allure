@@ -2,6 +2,7 @@ import { parsePrep, parseStyleOptions, startingPrice, type ServicePrep, type Sty
 import { serviceFormProblem, toServicePayload } from '@/features/services/serviceForm'
 import { applyTemplate, type StyleTemplate } from '@/features/services/components/styleTemplates'
 import type { ServiceData } from '@/features/services/types'
+import type { Industry } from '@/features/services/industries'
 
 /** One service being set up in the welcome modal. */
 export interface ServiceDraft {
@@ -14,11 +15,19 @@ const STYLE_OPTIONS_OFF: StyleOptions = { enabled: false, sizes: [], lengths: []
 const NO_PREP: ServicePrep = { instructions: '', checklist: [], requireAgreement: false }
 
 /** Flat-price starters for services that aren't priced by size and length. Prices are placeholders. */
-export const SIMPLE_PRESETS = [
-    { name: 'Silk press', price: 8500, length: 120 },
-    { name: 'Wash & style', price: 6500, length: 60 },
-    { name: 'Wig install', price: 15000, length: 150 },
-    { name: 'Lash extensions', price: 12000, length: 120 },
+export const SIMPLE_PRESETS: { name: string; price: number; length: number; industry: Industry }[] = [
+    { name: 'Silk press', price: 8500, length: 120, industry: 'hair' },
+    { name: 'Wash & style', price: 6500, length: 60, industry: 'hair' },
+    { name: 'Wig install', price: 15000, length: 150, industry: 'hair' },
+    { name: 'Gel manicure', price: 4000, length: 60, industry: 'nails' },
+    { name: 'Pedicure', price: 4500, length: 60, industry: 'nails' },
+    { name: 'Lash removal', price: 2000, length: 20, industry: 'lashes' },
+    { name: 'Lash lift & tint', price: 7500, length: 60, industry: 'lashes' },
+    { name: 'Brow wax', price: 2000, length: 20, industry: 'brows' },
+    { name: 'Makeup lesson', price: 12000, length: 90, industry: 'makeup' },
+    { name: 'Facial', price: 9000, length: 60, industry: 'skin' },
+    { name: 'Lineup', price: 2000, length: 20, industry: 'barber' },
+    { name: 'Consultation', price: 0, length: 15, industry: 'other' },
 ]
 
 function baseForm(availability: string): ServiceData {

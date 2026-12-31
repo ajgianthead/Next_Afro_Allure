@@ -84,7 +84,7 @@ function CategoryTagsInput({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={() => { if (input.trim()) addTag(input) }}
-                placeholder={value.length === 0 ? 'Enter category…' : ''}
+                placeholder={value.length === 0 ? 'Enter a keyword…' : ''}
                 className="flex-1 min-w-30 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
             />
         </div>
@@ -93,6 +93,7 @@ function CategoryTagsInput({
 import { DeleteServiceDialog } from './DeleteServiceDialog'
 import { StyleOptionsEditor, EMPTY_STYLE_OPTIONS } from './StyleOptionsEditor'
 import { serviceFormProblem, styleOptionProblems, toServicePayload } from '../serviceForm'
+import type { Industry } from '../industries'
 import { PrepEditor, EMPTY_PREP } from './PrepEditor'
 import { RateCheck } from './RateCheck'
 
@@ -116,6 +117,10 @@ interface ServiceEditorProps {
     isOnlyService: boolean
     availabilities: any[]
     allAddons: AddonData[]
+    /** The business's categories, its other services (for rebooking) and industries. */
+    categories?: { id: string; name: string }[]
+    otherServices?: { id: string; name: string }[]
+    industries?: Industry[]
     onSaved: (saved: any) => void
     onDeleted: (id: string) => void
     onClose: () => void
@@ -128,6 +133,9 @@ export function ServiceEditor({
     isOnlyService,
     availabilities,
     allAddons,
+    categories = [],
+    otherServices = [],
+    industries = ['hair'],
     onSaved,
     onDeleted,
     onClose,
@@ -367,6 +375,7 @@ export function ServiceEditor({
                             value={styleOptions}
                             onChange={setStyleOptions}
                             baseMinutes={form.length}
+                            industries={industries}
                             onApplyTemplate={({ styleOptions: applied, prep: appliedPrep, baseMinutes }) => {
                                 setStyleOptions(applied)
                                 setForm(prev => ({ ...prev, length: baseMinutes }))
@@ -411,6 +420,24 @@ export function ServiceEditor({
                             </Select>
                         </div>
 
+                        {/* Category (grouping on the booking page and website) */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label>Category</Label>
+                            <p className="text-xs text-muted-foreground -mt-1">
+                                Groups this service on your booking page and website. Manage categories on the Services page.
+                            </p>
+                            <Select
+                                value={form.category_id ?? 'none'}
+                                onValueChange={(v) => setForm({ ...form, category_id: v === 'none' ? null : v })}
+                            >
+                                <SelectTrigger className="w-full" aria-label="Category"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">No category</SelectItem>
+                                    {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         {/* Maintenance-cycle rebooking email */}
                         <div className="flex flex-col gap-1.5">
                             <Label>Rebooking reminder</Label>
@@ -432,13 +459,35 @@ export function ServiceEditor({
                                     )}
                                 </SelectContent>
                             </Select>
+                            {form.rebook_weeks && (
+                                <div className="flex flex-col gap-1.5 pt-1" data-testid="rebook-services">
+                                    <p className="text-xs text-muted-foreground">Recommend (each gets a “Book again” button):</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {[{ id: form.id, name: `${form.name || 'This service'} (this one)` }, ...otherServices.filter(o => o.id !== form.id)].map(o => {
+                                            const picked = (form.rebook_services?.length ? form.rebook_services : [form.id]).includes(o.id)
+                                            return (
+                                                <button key={o.id} type="button" aria-pressed={picked}
+                                                    onClick={() => {
+                                                        const current = form.rebook_services?.length ? form.rebook_services : [form.id]
+                                                        const next = picked ? current.filter(x => x !== o.id) : [...current, o.id].slice(0, 5)
+                                                        setForm({ ...form, rebook_services: next.length ? next : [form.id] })
+                                                    }}
+                                                    className="rounded-full border px-2.5 py-1 text-xs"
+                                                    style={picked ? { background: '#1A1818', color: '#fff', borderColor: '#1A1818' } : { borderColor: '#E8E2D6' }}>
+                                                    {o.name}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Categories */}
+                        {/* Keywords (stored as categories) */}
                         <div className="flex flex-col gap-1.5">
-                            <Label>Categories</Label>
+                            <Label>Keywords</Label>
                             <p className="text-xs text-muted-foreground -mt-1">
-                                Type a category and press <strong>Enter</strong> to add it
+                                Words clients search for (e.g. knotless, protective style). Type one and press <strong>Enter</strong>
                             </p>
                             <CategoryTagsInput
                                 value={form.categories ?? []}

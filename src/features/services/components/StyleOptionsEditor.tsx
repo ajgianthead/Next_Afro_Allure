@@ -8,7 +8,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { fillGrid, gridKey, type HairMode, type ServicePrep, type StyleCell, type StyleOption, type StyleOptions } from '../pricing'
-import { applyTemplate, newOptionId, STYLE_TEMPLATES } from './styleTemplates'
+import { applyTemplate, newOptionId, STYLE_TEMPLATES, templatesFor } from './styleTemplates'
+import { GROUP_NAME_SUGGESTIONS, labelsFor, type Industry } from '../industries'
 import { formatDuration } from '../utils'
 import { styleOptionProblems } from '../serviceForm'
 
@@ -119,15 +120,21 @@ function GridCellEditor({ cell, baseMinutes, onChange }: {
     )
 }
 
-export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTemplate }: {
+export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTemplate, industries = ['hair'] }: {
     value: StyleOptions
     onChange: (next: StyleOptions) => void
     baseMinutes: number
+    /** The business's industries: templates and option names follow them. */
+    industries?: Industry[]
     /** A template also sets prep instructions and the base duration. */
     onApplyTemplate: (applied: { styleOptions: StyleOptions; prep: ServicePrep; baseMinutes: number }) => void
 }) {
     const [fill, setFill] = useState({ basePrice: '', sizeStep: '', lengthStep: '', lengthMinutes: '' })
     const problems = styleOptionProblems(value)
+    // What this business calls its groups (Size/Length for hair, Length for nails, Set/Type for lashes…).
+    const labels = value.labels ?? labelsFor(industries)
+    const setLabels = (patch: Partial<typeof labels>) => onChange({ ...value, labels: { ...labels, ...patch } })
+    const templates = templatesFor(industries)
     const sizeRows: (StyleOption | null)[] = value.sizes.length ? value.sizes : [null]
     const lengthCols: (StyleOption | null)[] = value.lengths.length ? value.lengths : [null]
 
@@ -163,14 +170,14 @@ export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTempla
                 <Checkbox
                     id="style-options-enabled"
                     checked={value.enabled}
-                    onCheckedChange={(checked) => onChange({ ...value, enabled: checked === true })}
+                    onCheckedChange={(checked) => onChange({ ...value, enabled: checked === true, labels: value.labels ?? labelsFor(industries) })}
                 />
                 <div className="flex flex-col gap-0.5">
                     <label htmlFor="style-options-enabled" className="text-sm font-medium cursor-pointer select-none">
-                        Price by size and length
+                        Price by options
                     </label>
                     <p className="text-xs text-muted-foreground">
-                        Clients pick a size and length when booking, and the price and time update to match.
+                        Clients pick options when booking (like size and length, or shape and length), and the price and time update to match.
                     </p>
                 </div>
             </div>
@@ -182,15 +189,30 @@ export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTempla
                         <Select onValueChange={pickTemplate}>
                             <SelectTrigger className="w-full h-9"><SelectValue placeholder="Choose a style…" /></SelectTrigger>
                             <SelectContent>
-                                {STYLE_TEMPLATES.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                                {templates.mine.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                                {templates.more.length > 0 && <div className="px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground">More templates</div>}
+                                {templates.more.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <p className="text-[11px] text-muted-foreground">Fills in sizes, lengths, example prices and prep. Change anything after.</p>
+                        <p className="text-[11px] text-muted-foreground">Fills in options, example prices and prep. Change anything after.</p>
                     </div>
 
+                    <datalist id="option-group-names">{GROUP_NAME_SUGGESTIONS.map(n => <option key={n} value={n} />)}</datalist>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <OptionListEditor label="Sizes" placeholder="e.g. Smedium" items={value.sizes} onChange={(sizes) => onChange({ ...value, sizes })} />
-                        <OptionListEditor label="Lengths" placeholder="e.g. Waist" items={value.lengths} onChange={(lengths) => onChange({ ...value, lengths })} />
+                        <div className="flex flex-col gap-1.5">
+                            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+                                First option group (leave its list empty to skip it)
+                                <Input className="h-8 text-sm" list="option-group-names" maxLength={30} aria-label="First option group name" value={labels.size} onChange={(e) => setLabels({ size: e.target.value })} placeholder="e.g. Size, Shape, Set" />
+                            </label>
+                            <OptionListEditor label={`${labels.size || 'Option'} choices`} placeholder="e.g. Smedium" items={value.sizes} onChange={(sizes) => onChange({ ...value, sizes })} />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+                                Second option group (leave its list empty to skip it)
+                                <Input className="h-8 text-sm" list="option-group-names" maxLength={30} aria-label="Second option group name" value={labels.length} onChange={(e) => setLabels({ length: e.target.value })} placeholder="e.g. Length, Type" />
+                            </label>
+                            <OptionListEditor label={`${labels.length || 'Option'} choices`} placeholder="e.g. Waist" items={value.lengths} onChange={(lengths) => onChange({ ...value, lengths })} />
+                        </div>
                     </div>
 
                     {(value.sizes.length > 0 || value.lengths.length > 0) && (
@@ -203,15 +225,15 @@ export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTempla
                                         <Input type="number" min="0" className="h-8" value={fill.basePrice} onChange={(e) => setFill({ ...fill, basePrice: e.target.value })} placeholder="300" />
                                     </label>
                                     <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-                                        Change per size ($, can be −)
+                                        Change per {(labels.size || 'option').toLowerCase()} ($, can be −)
                                         <Input type="number" className="h-8" value={fill.sizeStep} onChange={(e) => setFill({ ...fill, sizeStep: e.target.value })} placeholder="-40" />
                                     </label>
                                     <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-                                        Change per length ($)
+                                        Change per {(labels.length || 'option').toLowerCase()} ($)
                                         <Input type="number" className="h-8" value={fill.lengthStep} onChange={(e) => setFill({ ...fill, lengthStep: e.target.value })} placeholder="40" />
                                     </label>
                                     <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-                                        Extra minutes per length
+                                        Extra minutes per {(labels.length || 'option').toLowerCase()}
                                         <Input type="number" min="0" className="h-8" value={fill.lengthMinutes} onChange={(e) => setFill({ ...fill, lengthMinutes: e.target.value })} placeholder="60" />
                                     </label>
                                 </div>
@@ -258,19 +280,22 @@ export function StyleOptionsEditor({ value, onChange, baseMinutes, onApplyTempla
                     )}
 
                     <div className="flex flex-col gap-1.5">
-                        <Label className="text-xs">Braiding hair</Label>
+                        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+                            What clients bring or you supply (e.g. Hair, Lashes, Supplies)
+                            <Input className="h-8 text-sm" maxLength={30} aria-label="Supplies name" value={labels.supplies} onChange={(e) => setLabels({ supplies: e.target.value })} placeholder="Hair" />
+                        </label>
                         <Select value={value.hair.mode} onValueChange={(mode) => onChange({ ...value, hair: { ...value.hair, mode: mode as HairMode } })}>
                             <SelectTrigger className="w-full h-9"><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="none">Not applicable</SelectItem>
                                 <SelectItem value="included">Included in the price</SelectItem>
                                 <SelectItem value="optional">Client chooses: bring their own, or I supply it for a fee</SelectItem>
-                                <SelectItem value="client_brings">Client brings their own hair</SelectItem>
+                                <SelectItem value="client_brings">Client brings their own</SelectItem>
                             </SelectContent>
                         </Select>
                         {value.hair.mode === 'optional' && (
                             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                                Fee if I supply hair ($)
+                                Fee if I supply {(labels.supplies || 'it').toLowerCase()} ($)
                                 <Input
                                     type="number" min="0" className="h-8 w-28"
                                     value={dollars(value.hair.price || undefined)}
