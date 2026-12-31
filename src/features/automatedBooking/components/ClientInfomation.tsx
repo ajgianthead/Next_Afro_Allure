@@ -132,7 +132,8 @@ export const ClientInfo = ({
                         checked={data.clientInfo.smsConsent}
                         onChange={(v) => setData((prev) => ({ ...prev, clientInfo: { ...prev.clientInfo, smsConsent: v } }))}
                     >
-                        Text me about this appointment: confirmation, reminders and payment link. Msg &amp; data rates may apply. Reply STOP to opt out.
+                        Text me about this appointment (sent by AfroAllure for this business): confirmation, reminders and payment link. Message frequency varies. Optional, not needed to book. Msg &amp; data rates may apply. Reply HELP for help, STOP to opt out.{' '}
+                        <a href="/sms" target="_blank" rel="noopener noreferrer" className="underline">Text terms</a>
                     </BookingCheckbox>
                 )}
 

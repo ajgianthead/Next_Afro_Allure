@@ -32,7 +32,7 @@ import {
     IconWorld,
     IconCalendarCheck,
     IconClock,
-    IconAdjustments,
+    IconAdjustments, IconCreditCard, IconCalendarTime, IconFileText, IconMessageCircle,
     IconScissors, IconTag,
     IconCurrencyDollar,
     IconSettings,
@@ -109,7 +109,17 @@ const NAV_GROUPS: NavGroup[] = [
             },
             { title: 'Availability', url: '/dashboard/availability', icon: IconClock },
             { title: 'Waitlist', url: '/dashboard/waitlist', icon: IconHourglass },
-            { title: 'Booking Settings', url: '/dashboard/booking-settings', icon: IconAdjustments },
+            {
+                // How booking works: money, time, rules and the messages clients get.
+                title: 'Booking Settings',
+                icon: IconAdjustments,
+                children: [
+                    { title: 'Payments & deposits', url: '/dashboard/booking-settings/payments', icon: IconCreditCard },
+                    { title: 'Scheduling', url: '/dashboard/booking-settings/scheduling', icon: IconCalendarTime },
+                    { title: 'Policies & agreements', url: '/dashboard/booking-settings/policies', icon: IconFileText },
+                    { title: 'Reminders & messages', url: '/dashboard/booking-settings/messages', icon: IconMessageCircle },
+                ],
+            },
             { title: 'Share Openings', url: '/dashboard/openings', icon: IconPhoto },
         ],
     },

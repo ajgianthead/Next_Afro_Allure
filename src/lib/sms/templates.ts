@@ -43,16 +43,29 @@ function fit<F extends Record<string, string>>(build: (f: F) => string, fields: 
 
 const dayWord = (kind: 'day' | 'hour') => (kind === 'day' ? 'tomorrow' : 'in 1 hour')
 
+/**
+ * A business's own wording (Growth, src/features/messages), tags already
+ * filled in. The business name in front, the link and the STOP line stay.
+ */
+const custom = (p: { business: string; custom: string; url?: string }) =>
+    fit(f => `${f.business}: ${f.custom}${p.url ? ` ${p.url}` : ''} ${STOP}`, { business: p.business, custom: p.custom }, ['custom', 'business'])
+
 export const smsTemplates = {
-    clientConfirmation: (p: { business: string; service: string; when: string }) =>
-        fit(f => `${f.business}: You're booked for ${f.service} on ${f.when}. ${STOP}`, p, ['service', 'business']),
+    clientConfirmation: (p: { business: string; service: string; when: string; custom?: string | null }) =>
+        p.custom ? custom({ business: p.business, custom: p.custom })
+            : fit(f => `${f.business}: You're booked for ${f.service} on ${f.when}. ${STOP}`, { business: p.business, service: p.service, when: p.when }, ['service', 'business']),
 
-    clientReminder: (p: { business: string; service: string; when: string; kind: 'day' | 'hour' }) =>
-        fit(f => `${f.business}: Reminder, your ${f.service} is ${dayWord(p.kind)}, ${f.when}. ${STOP}`,
-            { business: p.business, service: p.service, when: p.when }, ['service', 'business']),
+    clientReminder: (p: { business: string; service: string; when: string; kind: 'day' | 'hour'; custom?: string | null }) =>
+        p.custom ? custom({ business: p.business, custom: p.custom })
+            : fit(f => `${f.business}: Reminder, your ${f.service} is ${dayWord(p.kind)}, ${f.when}. ${STOP}`,
+                { business: p.business, service: p.service, when: p.when }, ['service', 'business']),
 
-    clientPaymentLink: (p: { business: string; service: string; url: string }) =>
-        fit(f => `${f.business}: Pay for your ${f.service} here: ${f.url} ${STOP}`, p, ['service', 'business']),
+    clientPaymentLink: (p: { business: string; service: string; url: string; custom?: string | null }) =>
+        p.custom ? custom({ business: p.business, custom: p.custom, url: p.url })
+            : fit(f => `${f.business}: Pay for your ${f.service} here: ${f.url} ${STOP}`, { business: p.business, service: p.service, url: p.url }, ['service', 'business']),
+
+    /** Answer to a client texting HELP (sent by the Twilio number's auto-reply; see /sms). */
+    help: () => `AfroAllure appointment texts for the business you booked with. For help email support@afroallure.co or visit afroallure.co/sms. Msg&data rates may apply. ${STOP}`,
 
     businessNewBooking: (p: { client: string; service: string; when: string }) =>
         fit(f => `AfroAllure: New booking. ${f.client}, ${f.service}, ${f.when}. ${STOP}`, p, ['service', 'client']),

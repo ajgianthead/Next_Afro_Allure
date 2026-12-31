@@ -30,6 +30,10 @@ export const saveAccountSettings = async (account_settings: AccountSettings, bus
         ...current,
         ...account_settings,
         timezone: isValidTimezone((account_settings as any).timezone) ? (account_settings as any).timezone : current.timezone,
+        // Managed on Booking Settings → Reminders & messages; a stale copy from this form must not overwrite them.
+        notifications: current.notifications ?? (account_settings as any).notifications,
+        app_reminders: current.app_reminders ?? (account_settings as any).app_reminders,
+        messages: current.messages,
     }
 
     const { data, error } = await supabase

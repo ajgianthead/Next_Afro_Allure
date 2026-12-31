@@ -19,7 +19,7 @@ export const SITEMAP_PATHS: { path: string; priority: number }[] = [
     { path: '/dm-booking', priority: 0.6 },
     { path: '/dm-booking/how-it-works', priority: 0.5 },
     { path: '/support', priority: 0.3 },
-    ...['/privacy', '/terms', '/refunds', '/cookies', '/beta-agreement', '/data-deletion'].map(path => ({ path, priority: 0.2 })),
+    ...['/privacy', '/terms', '/refunds', '/sms', '/cookies', '/beta-agreement', '/data-deletion'].map(path => ({ path, priority: 0.2 })),
 ]
 
 /**

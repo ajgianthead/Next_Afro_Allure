@@ -1,4 +1,5 @@
 import { loadPricingSetup } from "@/features/deals/server/load"
+import { emailIntroFor, messageValues, smsTextFor } from '@/features/messages/load'
 import { processingFeeCents } from "@/features/deals/processingFee"
 import { hasColumn } from "@/lib/db/columns"
 import { createClient } from "@/app/utils/supabase/server"
@@ -245,11 +246,14 @@ export const sendPaymentLink = async (appointmentId: string) => {
     const business = await BusinessUser.fetch(supabase, appointment.businessId)
 
     const PaymentLinkEmail = (await import('../../../../emails/payment-link')).default
+    const values = messageValues({ clientFirstName: appointment.clientMetadata.firstName, service: appointment.serviceData.name, businessName: business.name, start: (appointment as any).start, timezone: (business as any).accountSettings?.timezone })
+    const admin = createAdminClient()
     const { error } = await resend.emails.send({
         from: 'payment <noreply@reminder.afroallure.co>',
         to: appointment.clientMetadata.email,
         subject: `Payment Due — ${appointment.serviceData.name}`,
         ...(await businessEmail(supabase as any, appointment.businessId, PaymentLinkEmail({
+            intro: await emailIntroFor(admin as any, business.id, 'paymentLink', values),
             clientData: {
                 firstName: appointment.clientMetadata.firstName,
                 lastName: appointment.clientMetadata.lastName,
@@ -268,7 +272,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
     if (error) throw new Error('Failed to send payment link. Please try again.')
 
     // Also by text, for businesses with the SMS add-on and clients who agreed.
-    await sendSms(createAdminClient(), {
+    await sendSms(admin, {
         businessId: business.id,
         audience: 'client',
         to: appointment.clientMetadata.phoneNumber,
@@ -277,6 +281,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
             business: business.name,
             service: appointment.serviceData.name,
             url: payLink(SITE_URL, appointment.id),
+            custom: await smsTextFor(admin as any, business.id, 'paymentLink', values),
         }),
     })
 }

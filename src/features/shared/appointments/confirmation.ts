@@ -6,6 +6,7 @@ import { upsertBusinessClientAsAdmin } from "@/features/shared/clients/upsertBus
 import { clientConsentedToSms, sendSms } from "@/lib/sms/send"
 import { formatWhen, smsTemplates } from "@/lib/sms/templates"
 import { resolveTimezone } from "@/lib/timezone"
+import { messageValues, smsTextFor } from "@/features/messages/load"
 
 export interface ConfirmedAppointmentInfo {
     id: string
@@ -43,7 +44,13 @@ export async function sendConfirmationTexts(
             audience: 'client',
             to: cm.phoneNumber,
             clientConsent: clientConsentedToSms(cm),
-            body: smsTemplates.clientConfirmation({ business: business.name, service: appointment.serviceName, when }),
+            body: smsTemplates.clientConfirmation({
+                business: business.name, service: appointment.serviceName, when,
+                custom: await smsTextFor(supabase, business.id, 'confirmation', messageValues({
+                    clientFirstName: cm.firstName, service: appointment.serviceName, start: appointment.start,
+                    timezone: resolveTimezone(business.accountSettings?.timezone), businessName: business.name,
+                })),
+            }),
         }),
         options.notifyBusiness && sendSms(supabase, {
             businessId: business.id,

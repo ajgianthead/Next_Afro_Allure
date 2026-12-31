@@ -23,7 +23,7 @@ export function SmartSchedulingNotice() {
             <p className="text-sm" style={{ color: '#1A1818' }}>
                 <strong>Smart scheduling is on.</strong> Clients no longer see start times that would leave gaps too small to book, so your days fit more appointments.
                 You can add breaks, rest times and daily, weekly or monthly limits too.{' '}
-                <Link href="/dashboard/booking-settings" className="font-medium underline">Adjust in Scheduling</Link>
+                <Link href="/dashboard/booking-settings/scheduling" className="font-medium underline">Adjust in Scheduling</Link>
             </p>
             <button type="button" aria-label="Dismiss" onClick={dismiss} className="ml-auto flex-none" style={{ color: '#6F6863' }}><X size={16} /></button>
         </div>

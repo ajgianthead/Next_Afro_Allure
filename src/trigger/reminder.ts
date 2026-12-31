@@ -5,6 +5,7 @@ import { Database } from "../../lib/database.types";
 import ReminderBusiness from "../../emails/reminder-business";
 import { parseRefundPolicy, policyLines } from "../features/refunds/policy";
 import ReminderClient from "../../emails/reminder-client";
+import { emailIntroFor, messageValues, smsTextFor } from "../features/messages/load";
 import PaymentLinkEmail from "../../emails/payment-link";
 import { DateTime } from "luxon";
 import { resolveTimezone, toZonedISO } from "../lib/timezone";
@@ -81,6 +82,9 @@ const sendBusinessEmail = async (data: AppointmentReminderData) => {
 }
 const sendClientEmail = async (data: AppointmentReminderData) => {
   try {
+    const intro = await emailIntroFor(adminClient() as any, data.businessData.id, 'reminder', messageValues({
+      clientFirstName: data.clientData.firstName, service: data.serviceName, start: data.start, timezone: data.timezone, businessName: data.businessData.name,
+    }))
     const { error } = await resend.emails.send({
       from: 'appointment-reminder <noreply@reminder.afroallure.co>',
       to: data.clientData.email,
@@ -99,7 +103,7 @@ const sendClientEmail = async (data: AppointmentReminderData) => {
           id: data.businessData.id,
           name: data.businessData.name,
           businessAddress: data.businessData.address
-        }, prep: data.prep, policy: data.policy
+        }, prep: data.prep, policy: data.policy, intro
       }))),
     });
     if (error) {
@@ -137,6 +141,8 @@ export type ReminderProps = {
 }
 
 export type PaymentLinkProps = {
+  /** The business's own opening (src/features/messages), tags filled in. */
+  intro?: string
   clientData: {
     firstName: string;
     lastName: string;
@@ -204,7 +210,12 @@ const textReminder = async (props: ReminderProps, kind: 'day' | 'hour', serviceN
       audience: 'client',
       to: props.clientData.phoneNumber,
       clientConsent: smsConsent,
-      body: smsTemplates.clientReminder({ business: props.businessData.name, service: serviceName, when, kind }),
+      body: smsTemplates.clientReminder({
+        business: props.businessData.name, service: serviceName, when, kind,
+        custom: await smsTextFor(adminClient() as any, props.businessData.id, 'reminder', messageValues({
+          clientFirstName: props.clientData.firstName, service: serviceName, start: props.appointmentData.start, timezone, businessName: props.businessData.name,
+        })),
+      }),
     })
   } else if (props.sendToType === 'business') {
     await sendSms(adminClient(), {
@@ -295,11 +306,15 @@ const configureReminder = async (props: ReminderProps) => {
 
 export const sendLink = async (props: PaymentLinkProps) => {
   try {
+    const intro = props.intro ?? await emailIntroFor(adminClient() as any, props.businessData.id, 'paymentLink', messageValues({
+      clientFirstName: props.clientData.firstName, service: props.serviceName, businessName: props.businessData.name,
+    }))
     const { data, error } = await resend.emails.send({
       from: 'pay-appointment <noreply@reminder.afroallure.co>',
       to: props.clientData.email,
       subject: 'Pay for Appointment',
       ...(await businessEmail(adminClient() as any, props.businessData.id, PaymentLinkEmail({
+        intro,
         appointmentID: props.appointmentID,
         serviceName: props.serviceName,
         clientData: {
@@ -389,12 +404,17 @@ export const sendPaymentLink = task({
     // confirmed and unpaid, and the business can actually take card payments.
     const supabase = adminClient()
     const [{ data: appt }, { data: business }] = await Promise.all([
-      supabase.from('appointments').select('status, service_paid, amount_due, client_metadata').eq('id', payload.appointmentID).maybeSingle(),
+      supabase.from('appointments').select('status, service_paid, amount_due, client_metadata, start').eq('id', payload.appointmentID).maybeSingle(),
       supabase.from('business_users').select('completed_stripe_onboarding').eq('business_id', payload.businessData.id).maybeSingle(),
     ])
     if (!appt || appt.status !== 'CONFIRMED' || appt.service_paid || (appt.amount_due ?? 0) <= 0) return
     if (!business?.completed_stripe_onboarding) return
-    await sendLink(payload)
+    const { data: biz } = await supabase.from('business_users').select('account_settings').eq('business_id', payload.businessData.id).maybeSingle()
+    const values = messageValues({
+      clientFirstName: payload.clientData.firstName, service: payload.serviceName, businessName: payload.businessData.name,
+      start: appt.start, timezone: (biz?.account_settings as any)?.timezone,
+    })
+    await sendLink({ ...payload, intro: payload.intro ?? await emailIntroFor(supabase as any, payload.businessData.id, 'paymentLink', values) })
     await sendSms(supabase, {
       businessId: payload.businessData.id,
       audience: 'client',
@@ -404,6 +424,7 @@ export const sendPaymentLink = task({
         business: payload.businessData.name,
         service: payload.serviceName,
         url: payLink(SITE_URL, payload.appointmentID),
+        custom: await smsTextFor(supabase as any, payload.businessData.id, 'paymentLink', values),
       }),
     })
   }

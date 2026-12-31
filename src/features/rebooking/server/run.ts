@@ -7,6 +7,7 @@ import RebookReminderEmail from '../../../../emails/rebook-reminder'
 import { bookingUrl } from '../../../lib/bookingUrl'
 import { isRebookReminderDue, oldestVisitToCheck } from '../rebook'
 import { businessEmail } from '../../../lib/email/brand'
+import { emailIntroFor, messageValues } from '../../messages/load'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 const BATCH = 1000
@@ -104,6 +105,9 @@ export async function runRebookReminders(supabase: SupabaseClient<any, any, any>
             subject: `Time for your next ${service.name}?`,
             ...(await businessEmail(supabase as any, visit.business, RebookReminderEmail({
                 clientFirstName: client.firstName || 'there',
+                intro: await emailIntroFor(supabase as any, visit.business, 'rebook', messageValues({
+                    clientFirstName: client.firstName, service: service.name, businessName: business.name,
+                })),
                 businessName: business.name,
                 serviceName: service.name,
                 sinceText: `${service.weeks} weeks`,

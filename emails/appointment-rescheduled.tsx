@@ -8,7 +8,7 @@ import { AppointmentDetailBlock } from './components/AppointmentDetailBlock'
 
 import { SITE_URL as BASE_URL } from '../src/lib/siteUrl'
 
-export default function AppointmentRescheduled({ serviceName, clientData, businessData, appointmentData }: EmailTemplate) {
+export default function AppointmentRescheduled({ intro, serviceName, clientData, businessData, appointmentData }: EmailTemplate & { /** The business's own opening (src/features/messages), tags filled in. */ intro?: string }) {
     const date = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('cccc, LLLL d, yyyy')
     const time = DateTime.fromISO(appointmentData.start, { setZone: true }).toFormat('h:mm a')
     const rescheduleUrl = `${BASE_URL}/appointment/${appointmentData.id}/business/${businessData.id}/reschedule`
@@ -48,7 +48,7 @@ export default function AppointmentRescheduled({ serviceName, clientData, busine
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Hi {clientData.firstName}, your appointment with {businessData.name} has been updated. Here are your new details.
+                                    {intro ?? <>Hi {clientData.firstName}, your appointment with {businessData.name} has been updated. Here are your new details.</>}
                                 </Text>
 
                                 <AppointmentDetailBlock

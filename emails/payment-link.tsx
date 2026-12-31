@@ -44,7 +44,7 @@ export default function PaymentLinkEmail(props: PaymentLinkProps) {
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    Hi {props.clientData.firstName}, your appointment with {props.businessData.name} is coming up. Complete your payment whenever you're ready.
+                                    {props.intro ?? <>Hi {props.clientData.firstName}, your appointment with {props.businessData.name} is coming up. Complete your payment whenever you're ready.</>}
                                 </Text>
 
                                 <AppointmentDetailBlock

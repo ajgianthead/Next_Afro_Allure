@@ -12,12 +12,14 @@ export interface RebookReminderProps {
     bookingUrl: string
     /** Services the business recommends, each with its own "Book" button (empty: one button for bookingUrl). */
     recommendations?: { name: string; url: string }[]
+    /** The business's own opening (src/features/messages), tags filled in. */
+    intro?: string
 }
 
 const serif = "Georgia, 'Times New Roman', serif"
 const sans = 'Arial, Helvetica, sans-serif'
 
-export default function RebookReminderEmail({ clientFirstName, businessName, serviceName, sinceText, bookingUrl, recommendations = [] }: RebookReminderProps) {
+export default function RebookReminderEmail({ intro, clientFirstName, businessName, serviceName, sinceText, bookingUrl, recommendations = [] }: RebookReminderProps) {
     return (
         <Html lang="en">
             <Head />
@@ -32,8 +34,8 @@ export default function RebookReminderEmail({ clientFirstName, businessName, ser
                                     Time for your next {serviceName}?
                                 </Text>
                                 <Text style={{ fontFamily: sans, fontSize: 15, color: '#3A3532', margin: '0 0 24px 0', lineHeight: 1.6 }}>
-                                    Hi {clientFirstName}, it&apos;s been about {sinceText} since your last {serviceName} with {businessName}.
-                                    Book now to keep your style fresh and get the time that works for you before it&apos;s taken.
+                                    {intro ?? <>Hi {clientFirstName}, it&apos;s been about {sinceText} since your last {serviceName} with {businessName}.
+                                    Book now to keep your style fresh and get the time that works for you before it&apos;s taken.</>}
                                 </Text>
                                 {recommendations.length > 1 ? (
                                     <Section>

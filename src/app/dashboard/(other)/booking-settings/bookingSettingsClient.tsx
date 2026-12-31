@@ -105,7 +105,17 @@ export interface PaymentConfig {
     cashapp: { display_preference: { preference: Stripe.PaymentMethodConfiguration.Cashapp.DisplayPreference.Preference } }
 }
 
-export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, paymentConfigId, schedulingData }: PageProps) {
+export type BookingSettingsSection = 'payments' | 'scheduling' | 'policies'
+
+const SECTION_TITLES: Record<BookingSettingsSection, { title: string; caption: string }> = {
+    payments: { title: 'Payments & deposits', caption: 'Deposits, fees and how clients pay' },
+    scheduling: { title: 'Scheduling', caption: 'Start times, limits, rest and when clients can book' },
+    policies: { title: 'Policies & agreements', caption: 'Refunds, cancellations, reschedules and what clients agree to' },
+}
+
+export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, paymentConfigId, schedulingData, section }: PageProps & { section?: BookingSettingsSection }) {
+    // One page per sidebar item; no section = everything (tours use this).
+    const show = (s: BookingSettingsSection) => !section || section === s
     const [bookingPolicy, setBookingPolicy] = useState<BookingSettings>({
         deposit: policyData.deposit,
         lateFee: parseLateFee(policyData.late_fee),
@@ -223,10 +233,11 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
 
             {/* Page header */}
             <div>
-                <h1 className="text-2xl font-semibold" style={{ fontFamily: SERIF, color: BRAND.dark }}>Booking Settings</h1>
-                <p className="text-sm mt-1" style={{ color: BRAND.warm }}>Customize how clients book with you</p>
+                <h1 className="text-2xl font-semibold" style={{ fontFamily: SERIF, color: BRAND.dark }}>{section ? SECTION_TITLES[section].title : 'Booking Settings'}</h1>
+                <p className="text-sm mt-1" style={{ color: BRAND.warm }}>{section ? SECTION_TITLES[section].caption : 'Customize how clients book with you'}</p>
             </div>
 
+            {show('payments') && (<>
             {/* Deposits */}
             <div data-tour="settings-deposit">
             <Section label="Deposits">
@@ -528,6 +539,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 </div>
             </Section>
 
+            </>)}
+            {show('scheduling') && (<>
             {/* Scheduling: start times, day rules, limits, rest */}
             <div data-tour="settings-scheduling">
             <Section label="Scheduling">
@@ -547,6 +560,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </Section>
             </div>
 
+            </>)}
+            {show('policies') && (<>
             {/* Refunds & cancellations */}
             <div data-tour="settings-refunds">
             <Section label="Refunds & Cancellations">
@@ -602,10 +617,13 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </div>
             )}
 
+            </>)}
             {/* Booking Site */}
+            {(show('scheduling') || show('policies')) && (
             <div data-tour="settings-booking-window">
             <Section label="Booking Site">
                 <div className="space-y-6">
+                    {show('scheduling') && (
                     <div>
                         <FieldLabel>When clients can book</FieldLabel>
                         <FieldCaption>Keep a rolling window, or open your calendar a month at a time</FieldCaption>
@@ -663,7 +681,9 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                             />
                         </div>
                     </div>
+                    )}
 
+                    {show('policies') && (
                     <div>
                         <FieldLabel>Read before booking</FieldLabel>
                         <FieldCaption>Shown to clients before they start booking — policies, prep instructions, etc.</FieldCaption>
@@ -672,10 +692,12 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                             onChange={(e) => setBookingPolicy({ ...bookingPolicy, readBeforeBooking: e.target.value })}
                         />
                     </div>
+                    )}
 
                 </div>
             </Section>
             </div>
+            )}
 
             {/* Save */}
             <button
