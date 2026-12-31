@@ -39,18 +39,9 @@ export function serviceFormProblem(form: Pick<ServiceData, 'name' | 'length'>, s
     if (!form.name.trim()) return 'Give this service a name.'
     const problems = styleOptionProblems(styleOptions)
     if (problems.length > 0) return problems[0]
-    // The base can be 0 (sizes and lengths carry all the time), but what a client
-    // books has to take some time, or it can't be placed on the calendar.
-    if (!styleOptions.enabled) return form.length > 0 ? null : 'Set how long this service takes.'
-    const base = Math.max(0, form.length || 0)
-    const sizeIds = styleOptions.sizes.length ? styleOptions.sizes.map(s => s.id) : [null]
-    const lengthIds = styleOptions.lengths.length ? styleOptions.lengths.map(l => l.id) : [null]
-    let noTime = 0
-    for (const s of sizeIds) for (const l of lengthIds) {
-        const cell = styleOptions.grid[gridKey(s, l)]
-        if (cell && cell.available !== false && base + (Number(cell.extraMinutes) || 0) <= 0) noTime++
-    }
-    if (noTime) return `${noTime} combination${noTime === 1 ? ' has' : 's have'} no time. Add a base duration or extra time.`
+    // Durations can be 0 (0 hours and/or 0 minutes): sizes and lengths may carry
+    // all the time, and a 0-minute booking just takes a start time.
+    if (!(form.length >= 0)) return 'Duration can’t be negative.'
     return null
 }
 

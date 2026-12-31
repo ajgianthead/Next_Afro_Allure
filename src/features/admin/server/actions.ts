@@ -11,6 +11,9 @@ import { adminUser } from '@/lib/auth/requireFounder'
 import { appOrigin } from '@/lib/appOrigin'
 import { bookingUrl } from '@/lib/bookingUrl'
 import { resolveTimezone } from '@/lib/timezone'
+import { effectivePlanType } from '@/lib/beta'
+import { hasColumn } from '@/lib/db/columns'
+import { parseScheduling, schedulingProblem, type BookableService, type SchedulingSettings } from '@/features/availability/scheduling'
 import { BusinessUser } from '@/lib/businessUser/BusinessUser'
 import { stripe } from '@/lib/stripe/stripeClient'
 import { turnOffGrowthPaymentMethods } from '@/lib/stripe/growthPaymentMethods'
@@ -225,6 +228,68 @@ export async function saveDepositAction(businessId: string, deposit: DepositSett
     if (error || !inserted) return { ok: false, error: error?.message ?? 'Could not save the deposit.' }
     await db.from('business_users').update({ booking_policies: inserted.id }).eq('business_id', businessId)
     await logAdminAction(admin.email, businessId, 'setup_deposit', { deposit })
+    revalidatePath(`/admin/businesses/${businessId}`)
+    return { ok: true, data: undefined }
+}
+
+export interface AdminSchedulingData {
+    scheduling: SchedulingSettings
+    /** The policy saved now (Growth options already in it stay usable). */
+    saved: SchedulingSettings | null
+    services: (BookableService & { availability?: string | null })[]
+    availabilities: { id: string; availability_data: any }[]
+    timezone: string
+    growth: boolean
+}
+
+/** Scheduling settings for a business (Booking settings → Scheduling), with what the preview needs. */
+export async function getSchedulingAction(businessId: string): Promise<Result<AdminSchedulingData>> {
+    if (!(await adminUser())) return NOT_ALLOWED
+    const db = createAdminClient()
+    const [policy, { data: services }, { data: availabilities }, { data: biz }] = await Promise.all([
+        activePolicy(businessId),
+        db.from('services').select('*').eq('business', businessId),
+        db.from('availabilities').select('id, availability_data').eq('business_id', businessId),
+        db.from('business_users').select('account_settings, plan_type').eq('business_id', businessId).single(),
+    ])
+    const raw = (policy as any)?.scheduling ?? null
+    return {
+        ok: true,
+        data: {
+            scheduling: parseScheduling(raw),
+            saved: raw ? parseScheduling(raw) : null,
+            services: ((services ?? []) as any[]).map(s => ({ id: s.id, name: s.name, length: Number(s.length) || 0, style_options: s.style_options, rest_minutes: s.rest_minutes ?? null, availability: s.availability })),
+            availabilities: (availabilities ?? []) as any,
+            timezone: resolveTimezone((biz?.account_settings as any)?.timezone),
+            growth: effectivePlanType((biz as any)?.plan_type) === 'GROWTH',
+        },
+    }
+}
+
+/** Saves scheduling settings as a new policy row (like Booking settings), carrying every other rule over. */
+export async function saveSchedulingAction(businessId: string, value: unknown): Promise<Result> {
+    const admin = await adminUser()
+    if (!admin) return NOT_ALLOWED
+    if (!(await hasColumn('business_policies', 'scheduling'))) return { ok: false, error: 'Run the smart scheduling migration first.' }
+    const db = createAdminClient()
+    const scheduling = parseScheduling(value)
+    const current = await activePolicy(businessId)
+    const { data: biz } = await db.from('business_users').select('plan_type').eq('business_id', businessId).single()
+    const savedRaw = (current as any)?.scheduling
+    const problem = schedulingProblem(scheduling, savedRaw ? parseScheduling(savedRaw) : null, effectivePlanType((biz as any)?.plan_type) === 'GROWTH')
+    if (problem) return { ok: false, error: problem }
+    const { id: _id, created_at: _c, updated_at: _u, ...carried } = (current ?? {}) as any
+    const { data: inserted, error } = await db.from('business_policies').insert({
+        late_fee: { enabled: false },
+        no_show: { enabled: false, level: 'strict' },
+        deposit: { enabled: false, settings: { type: 'percent', value: 20 } },
+        ...carried,
+        business: businessId,
+        scheduling: scheduling as any,
+    }).select('id').single()
+    if (error || !inserted) return { ok: false, error: error?.message ?? 'Could not save scheduling.' }
+    await db.from('business_users').update({ booking_policies: inserted.id }).eq('business_id', businessId)
+    await logAdminAction(admin.email, businessId, 'setup_scheduling', { scheduling })
     revalidatePath(`/admin/businesses/${businessId}`)
     return { ok: true, data: undefined }
 }

@@ -61,10 +61,9 @@ export function draftFromService(service: ServiceData): ServiceDraft {
     }
 }
 
-/** The first problem stopping this service from being saved. A length is needed to book it. */
+/** The first problem stopping this service from being saved. A duration of 0 hours and 0 minutes is allowed. */
 export function draftProblem(draft: ServiceDraft): string | null {
     return serviceFormProblem(draft.form, draft.styleOptions)
-        ?? (draft.form.length > 0 ? null : 'Set how long this service takes.')
 }
 
 export const draftPayload = (draft: ServiceDraft) => toServicePayload(draft.form, draft.styleOptions, draft.prep)

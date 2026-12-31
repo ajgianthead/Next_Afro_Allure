@@ -20,7 +20,8 @@ export function validateAppointmentTimes(date: Date | undefined, start: string, 
     if (!startDt.isValid || !endDt.isValid) return 'Please enter a valid start and end time'
     if (startDt.startOf('day') < now.startOf('day')) return "Appointments can't be booked on a past date"
     if (startDt < now.startOf('minute')) return 'That start time has already passed. Pick a later time today or another day.'
-    if (endDt <= startDt) return 'End time must be after the start time'
+    // Equal is allowed: a 0-minute service just takes a start time.
+    if (endDt < startDt) return 'End time can’t be before the start time'
     return null
 }
 

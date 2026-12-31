@@ -89,6 +89,15 @@ describe('smart scheduling', () => {
     })
 })
 
+describe('0-minute services', () => {
+    it('get start times inside open hours (not at closing) and take no space', () => {
+        const t = times({ open: [9, 11], minutes: 0, settings: { stepMinutes: 60 } })
+        expect(t).toEqual(['09:00', '10:00'])
+        // Another booking can start at the same time.
+        expect(times({ open: [9, 12], minutes: 60, busy: [appt(10, 0, 10, 0)], settings: { smart: false, stepMinutes: 60 } })).toContain('10:00')
+    })
+})
+
 describe('day rules', () => {
     it('finish by: a 3-hour style can start at 2:00, a 4-hour style no later than 1:00', () => {
         const settings = { finishBy: '17:00', smart: false }

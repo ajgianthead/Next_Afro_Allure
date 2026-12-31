@@ -47,7 +47,7 @@ function assertBookableTimes(startISO: string, endISO: string) {
     const start = DateTime.fromISO(startISO)
     const end = DateTime.fromISO(endISO)
     if (!start.isValid || !end.isValid) throw new Error('Please enter a valid start and end time.')
-    if (end <= start) throw new Error('End time must be after the start time.')
+    if (end < start) throw new Error('End time can’t be before the start time.')
     if (start < DateTime.now().minus({ minutes: PAST_GRACE_MINUTES })) {
         throw new Error('That start time has already passed. Pick a later time.')
     }
