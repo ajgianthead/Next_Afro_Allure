@@ -32,7 +32,7 @@ export const handleBookingSettings = async (
 
     const { data: bizData } = await supabase
         .from('business_users')
-        .select('completed_stripe_onboarding, stripe_acc_id, url_name, plan_type')
+        .select('completed_stripe_onboarding, stripe_acc_id, url_name, plan_type, account_settings')
         .eq('business_id', businessId)
         .maybeSingle()
 
@@ -129,7 +129,14 @@ export const handleBookingSettings = async (
 
     const { data, error } = await supabase
         .from('business_users')
-        .update({ booking_policies: policyData[0].id })
+        .update({
+            booking_policies: policyData[0].id,
+            // On the business, not the policy, so it also covers appointments already booked.
+            // Left alone until Monetization is set up (the page can't change it then).
+            ...(bizData?.completed_stripe_onboarding && typeof bookingSettings.endOfAppointmentPay === 'boolean'
+                ? { account_settings: { ...((bizData.account_settings ?? {}) as Record<string, any>), end_of_appointment_pay: bookingSettings.endOfAppointmentPay } }
+                : {}),
+        })
         .eq('business_id', businessId)
         .select('booking_policies')
 

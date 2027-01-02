@@ -18,7 +18,7 @@ vi.mock('@/app/utils/supabase/admin', () => ({
                 insert: async () => ({ error: null }),
                 maybeSingle: async () => {
                     if (table === 'business_policies') return { data: { cancel_day_limit: 3, refund_policy: refundPolicy } }
-                    return { data: { status: 'CONFIRMED', policy_id: 'p1', start: storedStart, paid_deposit: true, deposit_price: 5000, refunded_amount: 0 } }
+                    return { data: { status: 'CONFIRMED', policy_id: 'p1', start: storedStart, paid_deposit: true, deposit_charge_id: 'pi_dep', deposit_price: 5000, refunded_amount: 0 } }
                 },
                 then: (resolve: any) => {
                     if (cancelled) throw new Error('stop after the cancel (side effects not under test)')

@@ -10,7 +10,7 @@ import { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import { sendPaymentLinkAction } from '@/features/manualBooking/server'
 import QRCode from 'react-qr-code'
-import { canPayBalance, canShowPaymentQr } from '@/features/stripe/balance'
+import { canPayBalance, canShowPaymentQr, collectsBalancesOnline } from '@/features/stripe/balance'
 import { payLink } from '@/lib/sms/templates'
 import { SITE_URL } from '@/lib/siteUrl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -100,7 +100,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, requests 
       <Greeting businessData={businessData} />
       <RequestsCard requests={requests} />
       <BookingLinkBar url={bookingLink} label={demo ? bookingUrlLabel(businessData.url_name, '', businessData.email) : null} />
-      <QuickActions />
+      <QuickActions collectsBalances={collectsBalancesOnline(businessData)} />
       <BookingLimitBanner monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
       <StatRow dashboardAnalytics={dashboardAnalytics} growth={growth} />
       <StarterUpgradeCard monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
@@ -153,14 +153,14 @@ function BookingLinkBar({ url, label }: { url: string; label: string | null }) {
   )
 }
 
-function QuickActions() {
+function QuickActions({ collectsBalances }: { collectsBalances: boolean }) {
   const [sendPaymentOpen, setSendPaymentOpen] = useState(false)
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
         <PillButton href="/dashboard/appointments?new=1" icon={<Plus size={13} />} label="New appointment" />
-        <PillButton onClick={() => setSendPaymentOpen(true)} icon={<CreditCard size={13} />} label="Send payment link" />
+        {collectsBalances && <PillButton onClick={() => setSendPaymentOpen(true)} icon={<CreditCard size={13} />} label="Send payment link" />}
       </div>
       <SendPaymentModal open={sendPaymentOpen} onClose={() => setSendPaymentOpen(false)} />
     </>
@@ -539,12 +539,12 @@ function AppointmentDetailsModal({ appointment, businessData, onClose }: { appoi
                 <DetailField label="Phone" value={formatPhone(apt.client_metadata.phoneNumber)} />
                 <DetailField label="Status" value={apt.status} />
               </div>
-              {businessData.completed_stripe_onboarding && !canPayBalance(apt) && (
+              {collectsBalancesOnline(businessData) && !canPayBalance(apt) && (
                 <p className="pt-3 border-t text-xs" style={{ borderColor: BRAND.sand, color: BRAND.warm }}>
                   {apt.service_paid ? 'Paid in full — no payment link needed.' : 'Nothing to collect online for this appointment right now.'}
                 </p>
               )}
-              {businessData.completed_stripe_onboarding && canPayBalance(apt) && (
+              {collectsBalancesOnline(businessData) && canPayBalance(apt) && (
                 <div className="pt-3 border-t" style={{ borderColor: BRAND.sand }}>
                   {/* The in-person QR is for confirmed, unpaid appointments only; a late payer gets the link instead. */}
                   {canShowPaymentQr(apt) ? (

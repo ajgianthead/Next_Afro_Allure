@@ -93,7 +93,7 @@ try {
     check('lists only its own services', r.data?.length === 1 && r.data[0].id === A.svc, r)
 
     for (const [method, path] of [['GET', `/appointments/${B.appt}`], ['GET', `/clients/${B.client}`], ['GET', `/appointments/${B.appt}/payment-qr`], ['GET', `/appointments/${B.appt}/refund`],
-        ...['cancel', 'complete', 'reschedule', 'refund', 'payment-link'].map(a => ['POST', `/appointments/${B.appt}/${a}`])]) {
+        ...['cancel', 'complete', 'reschedule', 'refund', 'payment-link', 'deposit-paid'].map(a => ['POST', `/appointments/${B.appt}/${a}`])]) {
         r = await api(A, method, path, method === 'POST' ? {} : undefined)
         check(`another business's: ${method} ${path.replace(/[0-9a-f-]{36}/, ':id')} is not found`, r.status === 404, r)
     }
@@ -118,6 +118,17 @@ try {
     check('reschedule', Date.parse(r.data?.start) === Date.parse(at(3)), r)
     r = await api(A, 'POST', `/appointments/${id}/complete`, {})
     check('complete', r.data?.status === 'COMPLETED' && r.data.paid, r)
+    r = await api(A, 'POST', '/appointments', { ...booking, start: at(4), end: at(4, 1) })
+    const dep = r.data?.id
+    r = await api(A, 'POST', `/appointments/${dep}/deposit-paid`, { amountCents: 5000 })
+    check('a deposit can’t be the whole price', r.status === 422 && /whole appointment/.test(r.error?.message), r)
+    r = await api(A, 'POST', `/appointments/${dep}/deposit-paid`, { amountCents: 2000 })
+    check('marking a deposit paid lowers what’s left and confirms it', r.data?.status === 'CONFIRMED' && r.data.balanceCents === 3000 && r.data.depositPaid && r.data.paidCents === 2000, r)
+    r = await api(A, 'POST', `/appointments/${dep}/deposit-paid`, { amountCents: 2000 })
+    check('it can’t be marked twice', r.status === 409, r)
+    r = await api(A, 'POST', `/appointments/${dep}/complete`, {})
+    check('completing it adds the rest', r.data?.paidCents === 5000 && r.data.balanceCents === 0, r)
+
     r = await api(A, 'POST', `/appointments/${A.appt}/cancel`, {})
     check('cancel', r.data?.status === 'CANCELLED', r)
     const { data: rows } = await admin.from('appointments').select('id, status').eq('business', A.id)
@@ -125,6 +136,13 @@ try {
 
     r = await api(B, 'GET', `/appointments/${B.appt}/payment-qr`)
     check('payment QR', r.data?.paid === false && r.data.amountCents === 5000, r)
+    await admin.from('business_users').update({ account_settings: { timezone: 'America/New_York', end_of_appointment_pay: false } }).eq('business_id', B.id)
+    r = await api(B, 'GET', `/appointments/${B.appt}`)
+    check('End of appointment pay off hides the link and QR', r.data && !r.data.actions.some(a => a.startsWith('payment-')), r)
+    r = await api(B, 'GET', `/appointments/${B.appt}/payment-qr`)
+    check('and the QR is refused', r.status === 422, r)
+    r = await api(B, 'POST', `/appointments/${B.appt}/payment-link`, {})
+    check('and the link isn’t sent', r.status === 409, r)
     const { data: own } = await admin.from('appointments').select('status').eq('id', B.appt).single()
     check('the other business’s appointment never changed', own.status === 'CONFIRMED', own)
 } catch (err) {

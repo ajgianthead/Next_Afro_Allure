@@ -19,6 +19,7 @@ import { agreedLateCancelFee } from '@/features/agreements/agreements'
 import { chargeSavedCard, savedCardFor } from '@/features/noShowFees/server/savedCard'
 import { cancellationOutcome, parseRefundPolicy, type CancellationOutcome, type RefundPolicy } from '../policy'
 import { refundCore } from './domain'
+import { depositInPerson } from '@/features/manualBooking/deposit'
 import { isOpenRequest, isUnansweredRequest } from '@/features/bookingRequests/requests'
 import { releaseDiscount } from '@/features/bookingRequests/server/notify'
 import { upsertBusinessClientAsAdmin } from '@/features/shared/clients/upsertBusinessClient'
@@ -62,14 +63,14 @@ export async function policyForAppointment(admin: Admin, appt: Pick<AppointmentR
     return { refundPolicy: parseRefundPolicy(data?.refund_policy), cancelDayLimit: Number(data?.cancel_day_limit ?? 0) }
 }
 
-/** What the client paid online and hasn't had back (cents). Cash is never refunded through Stripe. */
-export function paidOnlineCents(appt: Pick<AppointmentRow, 'paid_deposit' | 'deposit_price' | 'service_paid' | 'service_paid_type' | 'paid_amount' | 'refunded_amount' | 'no_show_fee_cents' | 'late_cancel_fee_cents'>): number {
+/** What the client paid online and hasn't had back (cents). Cash, and a deposit paid in person, are never refunded through Stripe. */
+export function paidOnlineCents(appt: Pick<AppointmentRow, 'paid_deposit' | 'deposit_price' | 'deposit_charge_id' | 'service_paid' | 'service_paid_type' | 'paid_amount' | 'refunded_amount' | 'no_show_fee_cents' | 'late_cancel_fee_cents'>): number {
     const deposit = appt.paid_deposit ? Number(appt.deposit_price ?? 0) : 0
     const fees = Number(appt.no_show_fee_cents ?? 0) + Number(appt.late_cancel_fee_cents ?? 0)
     const service = appt.service_paid && appt.service_paid_type === 'PLATFORM'
         ? Math.max(0, Number(appt.paid_amount ?? 0) - deposit - fees)
         : 0
-    return Math.max(0, deposit + service - Number(appt.refunded_amount ?? 0))
+    return Math.max(0, (depositInPerson(appt) ? 0 : deposit) + service - Number(appt.refunded_amount ?? 0))
 }
 
 /** The outcome if the client cancelled now (the cancel page shows it before they confirm). */

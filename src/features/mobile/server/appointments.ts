@@ -3,8 +3,9 @@
 
 import { markAppointmentAs } from '@/app/dashboard/(other)/appointments/actions'
 import { acceptBookingRequestAction, declineBookingRequestAction } from '@/features/bookingRequests/server/actions'
-import { cancelAppointmentAction, confirmAppointmentAction, createManualAppointmentAction, getPaymentQrAction, rescheduleAppointmentAction, sendConfirmationLinkAction, sendPaymentLinkAction } from '@/features/manualBooking/server/actions'
+import { cancelAppointmentAction, confirmAppointmentAction, createManualAppointmentAction, getPaymentQrAction, markDepositPaidAction, rescheduleAppointmentAction, sendConfirmationLinkAction, sendPaymentLinkAction } from '@/features/manualBooking/server/actions'
 import { getRefundSummaryAction, issueRefundAction } from '@/features/refunds/server/actions'
+import { collectsBalancesOnline } from '@/features/stripe/balance'
 import { actionsFor, appointmentDetail, appointmentSummary, readRange, type MobileAction } from '../appointments'
 import { MobileError, notFound, unwrap, type MobileContext } from './route'
 
@@ -40,7 +41,7 @@ export async function openRequests({ supabase, business }: MobileContext) {
 }
 
 export async function getAppointment(ctx: MobileContext, id: string) {
-    return appointmentDetail(await ownAppointment(ctx, id), ctx.business.completed_stripe_onboarding)
+    return appointmentDetail(await ownAppointment(ctx, id), ctx.business.completed_stripe_onboarding, collectsBalancesOnline(ctx.business))
 }
 
 export async function createAppointment(ctx: MobileContext) {
@@ -65,6 +66,7 @@ const changes: Partial<Record<MobileAction, (ctx: MobileContext, id: string) => 
     decline: async ({ body }, id) => unwrap(withData(await declineBookingRequestAction(id, typeof body.message === 'string' ? body.message : undefined))),
     confirm: async (_, id) => unwrap(await confirmAppointmentAction(id, '')),
     'send-confirmation': async (_, id) => unwrap(await sendConfirmationLinkAction(id)),
+    'deposit-paid': async ({ body }, id) => unwrap(await markDepositPaidAction(id, body.amountCents)),
     'payment-link': async (_, id) => unwrap(await sendPaymentLinkAction(id)),
     complete: ({ business }, id) => markAppointmentAs(business.business_id, 'COMPLETED', 0, id),
     'no-show': ({ business }, id) => markAppointmentAs(business.business_id, 'NO_SHOW', 0, id),
@@ -89,7 +91,7 @@ export const isChange = (action: string): action is MobileAction => Object.hasOw
 export async function changeAppointment(ctx: MobileContext, id: string, action: string) {
     if (!isChange(action)) throw notFound('Page')
     const appt = await ownAppointment(ctx, id)
-    if (!actionsFor(appt, ctx.business.completed_stripe_onboarding).includes(action)) {
+    if (!actionsFor(appt, ctx.business.completed_stripe_onboarding, collectsBalancesOnline(ctx.business)).includes(action)) {
         throw new MobileError('This appointment has changed, so that can’t be done now. Refresh to see the latest.', 409, 'changed')
     }
     await changes[action]!(ctx, id)

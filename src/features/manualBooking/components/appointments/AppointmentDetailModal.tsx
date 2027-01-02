@@ -15,6 +15,7 @@ import { useManualBooking } from '../../hooks/useManualBooking'
 import {
     confirmAppointmentAction,
     cancelAppointmentAction,
+    markDepositPaidAction,
     sendConfirmationLinkAction,
     sendPaymentLinkAction,
 } from '../../server'
@@ -25,6 +26,7 @@ import { describeSelectedOptions, type SelectedOptions } from '@/features/servic
 import { AppointmentRewards } from '@/features/loyalty/components/AppointmentRewards'
 import { NoShowFeePanel } from '@/features/noShowFees/components/NoShowFeePanel'
 import { LateFeePanel } from '@/features/lateFees/components/LateFeePanel'
+import { canMarkDepositPaid } from '../../deposit'
 import { PaymentQrDialog } from './PaymentQrDialog'
 import { RequestActions } from '@/features/bookingRequests/components/RequestActions'
 import { timeLeftLabel } from '@/features/bookingRequests/requests'
@@ -43,7 +45,7 @@ const formatPhone = (raw: string) => {
 }
 
 type Status = NonNullable<AppointmentEvent['status']>
-type LoadingState = 'idle' | 'confirming' | 'cancelling' | 'markingPaid' | 'markingNoShow' | 'sendingLink' | 'sendingPaymentLink'
+type LoadingState = 'idle' | 'confirming' | 'cancelling' | 'markingPaid' | 'markingDeposit' | 'markingNoShow' | 'sendingLink' | 'sendingPaymentLink'
 
 const STATUS_CONFIG: Record<Status, { badgeBg: string; badgeText: string; label: string }> = {
     CONFIRMED:  { badgeBg: 'rgba(34,197,94,0.1)',    badgeText: '#15803D', label: 'Confirmed' },
@@ -60,13 +62,17 @@ const STATUS_CONFIG: Record<Status, { badgeBg: string; badgeText: string; label:
 interface Props {
     event: AppointmentEvent | null
     onClose: () => void
-    /** Stripe onboarding finished — online payment links only work after this. */
-    canTakeOnlinePayments: boolean
+    /** Monetization is set up and end of appointment pay is on: show the payment link and QR. */
+    collectsBalances: boolean
 }
 
-export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }: Props) {
+export function AppointmentDetailModal({ event: opened, onClose, collectsBalances }: Props) {
     const { manualBookingData, setManualBookingData } = useManualBooking()
+    // The live entry, so changes made here (a deposit marked paid) show while the window is open.
+    const event = opened && (manualBookingData?.appointmentEvents.find(e => e.id === opened.id) ?? opened)
     const [loading, setLoading] = useState<LoadingState>('idle')
+    /** The amount typed while marking a deposit paid; null when not doing that. */
+    const [depositStep, setDepositStep] = useState<string | null>(null)
     const [cancelStep, setCancelStep] = useState(false)
     const [cancelRefund, setCancelRefund] = useState<CancelRefundValue>(CANCEL_REFUND_DEFAULT)
     const [qrOpen, setQrOpen] = useState(false)
@@ -184,6 +190,28 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
         }
     }
 
+    // Stays open, so the new amount due shows.
+    const handleMarkDeposit = async () => {
+        if (!event || depositStep === null) return
+        setLoading('markingDeposit')
+        setFeedback(null)
+        try {
+            const res = await markDepositPaidAction(event.id, Math.round(Number(depositStep) * 100))
+            if (!res.ok) throw new Error(res.error)
+            const d = res.data
+            updateEventInContext({
+                status: d.status as Status, paidDeposit: true, requiresDeposit: true, depositInPerson: true,
+                depositPrice: d.depositPrice, paidAmount: d.paidAmount, amountDue: d.amountDue,
+            })
+            setDepositStep(null)
+            setFeedback({ type: 'success', message: `Deposit saved. ${fmt(d.amountDue)} left to pay${status === 'PENDING' ? ', and the appointment is confirmed' : ''}.` })
+        } catch (err: any) {
+            setFeedback({ type: 'error', message: err?.message ?? 'Could not save the deposit.' })
+        } finally {
+            setLoading('idle')
+        }
+    }
+
     const handleMarkPaid = async () => {
         if (!event) return
         setLoading('markingPaid')
@@ -261,6 +289,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
         setQrOpen(false)
         setPaidByQr(false)
         setCancelStep(false)
+        setDepositStep(null)
         setCancelRefund(CANCEL_REFUND_DEFAULT)
         setFeedback(null)
         setLoading('idle')
@@ -390,7 +419,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                     {event.requiresDeposit && (
                                         <div className="flex items-center justify-between">
                                             <span className="text-sm" style={{ color: '#6F6863' }}>
-                                                Deposit {event.paidDeposit ? '(paid)' : '(pending)'}
+                                                Deposit {event.paidDeposit ? (event.depositInPerson ? '(paid to you)' : '(paid)') : '(pending)'}
                                             </span>
                                             <span style={{
                                                 fontFamily: SERIF, fontSize: 13,
@@ -507,6 +536,36 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                         }}
                                     />
                                 </>
+                            ) : depositStep !== null ? (
+                                <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); void handleMarkDeposit() }}>
+                                    <label className="aa-field">
+                                        How much did {event.clientData.firstName} pay you? ($)
+                                        <input
+                                            type="number" inputMode="decimal" min="0.01" step="0.01" autoFocus required
+                                            value={depositStep} onChange={e => setDepositStep(e.target.value)} placeholder="50.00"
+                                        />
+                                    </label>
+                                    <p className="text-xs" style={{ color: '#6F6863' }}>
+                                        For cash, Zelle or anything paid to you directly. It comes off the amount due{status === 'PENDING' ? ', and the appointment is confirmed' : ''}.
+                                    </p>
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="button" disabled={busy} onClick={() => { setFeedback(null); setDepositStep(null) }}
+                                            className="flex-1 rounded-full text-sm font-medium h-10 transition-colors hover:bg-[#F0EBE3] disabled:opacity-50"
+                                            style={{ border: '1px solid #E8E2D6', color: '#1A1818' }}
+                                        >
+                                            Go Back
+                                        </button>
+                                        <button
+                                            type="submit" disabled={busy || !(Number(depositStep) > 0)}
+                                            className="flex-1 flex items-center justify-center gap-1.5 rounded-full text-sm font-medium h-10 transition-opacity hover:opacity-80 disabled:opacity-50"
+                                            style={{ backgroundColor: '#FC6161', color: '#FFFFFF' }}
+                                        >
+                                            {loading === 'markingDeposit' && <Loader2 size={13} className="animate-spin" />}
+                                            Save Deposit
+                                        </button>
+                                    </div>
+                                </form>
                             ) : !cancelStep ? (
                                 <div className="flex flex-wrap gap-2">
                                     {status === 'PENDING' && !event.requiresDeposit && (
@@ -537,7 +596,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                         <>
                                             {event.amountDue > 0 && (
                                                 <>
-                                                    {canTakeOnlinePayments && (
+                                                    {collectsBalances && (
                                                     <button
                                                         disabled={busy}
                                                         onClick={handleSendPaymentLink}
@@ -549,7 +608,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                                     </button>
                                                     )}
                                                     {/* In person: the client scans and pays by card. Confirmed and unpaid only. */}
-                                                    {canTakeOnlinePayments && !event.servicePaid && (
+                                                    {collectsBalances && !event.servicePaid && (
                                                     <button
                                                         disabled={busy}
                                                         onClick={() => { setFeedback(null); setQrOpen(true) }}
@@ -593,7 +652,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                     {/* Flagged INCOMPLETE automatically after the end time, or marked a no-show — the client may still pay. */}
                                     {(status === 'NO_SHOW' || status === 'INCOMPLETE') && !event.servicePaid && event.amountDue > 0 && (
                                         <>
-                                            {canTakeOnlinePayments && (
+                                            {collectsBalances && (
                                                 <button
                                                     disabled={busy}
                                                     onClick={handleSendPaymentLink}
@@ -625,6 +684,17 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                                 </button>
                                             )}
                                         </>
+                                    )}
+
+                                    {canMarkDepositPaid({ status, paid_deposit: event.paidDeposit, service_paid: event.servicePaid, amount_due: event.amountDue }) && (
+                                        <button
+                                            disabled={busy}
+                                            onClick={() => { setFeedback(null); setDepositStep(event.depositPrice > 0 ? (event.depositPrice / 100).toFixed(2) : '') }}
+                                            className="flex items-center gap-1.5 rounded-full text-sm font-medium px-4 h-9 transition-colors hover:bg-[#F0EBE3] disabled:opacity-50"
+                                            style={{ border: '1px solid #E8E2D6', color: '#1A1818', backgroundColor: 'transparent' }}
+                                        >
+                                            Mark Deposit Paid
+                                        </button>
                                     )}
 
                                     {canRefund && (

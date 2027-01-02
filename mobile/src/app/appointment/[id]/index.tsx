@@ -12,7 +12,7 @@ import { C } from '@/lib/theme'
 import type { Action, AppointmentDetail } from '@/lib/types'
 import { useNow } from '@/lib/useNow'
 
-type Asking = 'decline' | 'cancel' | 'complete' | 'no-show' | null
+type Asking = 'decline' | 'cancel' | 'complete' | 'no-show' | 'deposit' | null
 
 export default function AppointmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -23,6 +23,7 @@ export default function AppointmentScreen() {
   const [asking, setAsking] = useState<Asking>(null)
   const [note, setNote] = useState('')
   const [money_, setMoney] = useState<'return' | 'keep'>('return')
+  const [deposit, setDeposit] = useState('')
   const [done, setDone] = useState<string | null>(null)
 
   if (!a) {
@@ -53,6 +54,7 @@ export default function AppointmentScreen() {
     setAsking(null)
     setDone(said)
   }
+  const depositCents = Math.round(Number(deposit.replace(/[$,\s]/g, '')) * 100)
   const sending = (x: Action) => busy === `/appointments/${id}/${x}`
   const canPay = can('payment-qr') || can('payment-link')
 
@@ -91,6 +93,7 @@ export default function AppointmentScreen() {
         {a.addons.map((x, i) => <Pair key={i} label={x.name} value={money(x.priceCents, true)} />)}
         <View style={{ height: 8 }} /><Line />
         {a.depositCents > 0 && <Pair label="Deposit" value={`${money(a.depositCents, true)}, ${a.depositPaid ? 'paid' : 'not paid yet'}`} />}
+        {can('deposit-paid') && <LinkButton icon="dollar" label="Mark deposit paid" onPress={() => { setDeposit(a.depositCents ? (a.depositCents / 100).toFixed(2) : ''); ask('deposit') }} />}
         {a.paidCents > 0 && <Pair label="Paid" value={money(a.paidCents, true)} />}
         {a.tipCents > 0 && <Pair label="Tip" value={money(a.tipCents, true)} />}
         {a.refundedCents > 0 && <Pair label="Refunded" value={money(a.refundedCents, true)} />}
@@ -124,6 +127,14 @@ export default function AppointmentScreen() {
         <Problem message={problem} />
         <Button label="Cancel appointment" kind="red" busy={sending('cancel')} disabled={money_ === 'keep' && note.trim().length < 3} onPress={() => act('cancel', 'Cancelled.', money_ === 'keep' ? { keepPayment: true, reason: note.trim() } : {})} />
         <Button label="Keep appointment" onPress={() => setAsking(null)} />
+      </Sheet>
+
+      <Sheet open={asking === 'deposit'} onClose={() => setAsking(null)} title="Mark the deposit as paid?">
+        <Muted size={15.5}>{`For cash, Zelle or anything ${name} paid you directly. It comes off what’s left to pay${a.status === 'PENDING' ? ', and the appointment is confirmed' : ''}.`}</Muted>
+        <Field label="Amount they paid ($)" value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" placeholder="50.00" />
+        <Problem message={problem} />
+        <Button label={depositCents > 0 ? `Save ${money(depositCents, true)} deposit` : 'Save deposit'} kind="coral" busy={sending('deposit-paid')} disabled={!(depositCents > 0)} onPress={() => act('deposit-paid', 'Deposit saved.', { amountCents: depositCents })} />
+        <Button label="Not yet" kind="ghost" onPress={() => setAsking(null)} />
       </Sheet>
 
       <Sheet open={asking === 'complete'} onClose={() => setAsking(null)} title={a.balanceCents ? 'Was this paid in cash?' : 'Mark as complete?'}>

@@ -1,1 +1,1 @@
-export { createManualAppointmentAction, confirmAppointmentAction, rescheduleAppointmentAction, cancelAppointmentAction, sendConfirmationLinkAction, sendPaymentLinkAction, getPaymentQrAction } from './actions'
+export { createManualAppointmentAction, confirmAppointmentAction, markDepositPaidAction, rescheduleAppointmentAction, cancelAppointmentAction, sendConfirmationLinkAction, sendPaymentLinkAction, getPaymentQrAction } from './actions'

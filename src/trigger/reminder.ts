@@ -7,6 +7,7 @@ import { parseRefundPolicy, policyLines } from "../features/refunds/policy";
 import ReminderClient from "../../emails/reminder-client";
 import { emailIntroFor, messageValues, smsTextFor } from "../features/messages/load";
 import PaymentLinkEmail from "../../emails/payment-link";
+import { collectsBalancesOnline } from "../features/stripe/balance";
 import { DateTime } from "luxon";
 import { resolveTimezone, toZonedISO } from "../lib/timezone";
 import { clientPrepFor, serviceLabel } from "../features/services/pricing";
@@ -401,18 +402,18 @@ export const sendPaymentLink = task({
   maxDuration: 300,
   run: async (payload: PaymentLinkProps) => {
     // Only send if there's still something to pay online: the appointment is
-    // confirmed and unpaid, and the business can actually take card payments.
+    // confirmed and unpaid, and the business takes balances online (Monetization
+    // finished and End of appointment pay on, as they are now, not at booking).
     const supabase = adminClient()
     const [{ data: appt }, { data: business }] = await Promise.all([
       supabase.from('appointments').select('status, service_paid, amount_due, client_metadata, start').eq('id', payload.appointmentID).maybeSingle(),
-      supabase.from('business_users').select('completed_stripe_onboarding').eq('business_id', payload.businessData.id).maybeSingle(),
+      supabase.from('business_users').select('completed_stripe_onboarding, account_settings').eq('business_id', payload.businessData.id).maybeSingle(),
     ])
     if (!appt || appt.status !== 'CONFIRMED' || appt.service_paid || (appt.amount_due ?? 0) <= 0) return
-    if (!business?.completed_stripe_onboarding) return
-    const { data: biz } = await supabase.from('business_users').select('account_settings').eq('business_id', payload.businessData.id).maybeSingle()
+    if (!business || !collectsBalancesOnline(business)) return
     const values = messageValues({
       clientFirstName: payload.clientData.firstName, service: payload.serviceName, businessName: payload.businessData.name,
-      start: appt.start, timezone: (biz?.account_settings as any)?.timezone,
+      start: appt.start, timezone: (business.account_settings as any)?.timezone,
     })
     await sendLink({ ...payload, intro: payload.intro ?? await emailIntroFor(supabase as any, payload.businessData.id, 'paymentLink', values) })
     await sendSms(supabase, {

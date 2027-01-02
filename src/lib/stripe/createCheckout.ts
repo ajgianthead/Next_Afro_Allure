@@ -13,7 +13,7 @@ import { getFeeTier } from "@/lib/businessPlan"
 import { quoteFromDb } from "@/features/services/server/quote"
 import { remainingBalance, type StyleSelection } from "@/features/services/pricing"
 import { priceOnlineBooking } from "@/features/deals/server/apply"
-import { canPayBalance } from "@/features/stripe/balance"
+import { canPayBalance, endPayEnabled } from "@/features/stripe/balance"
 import { balanceIntentAmount, TIP_METADATA_KEY } from "@/features/stripe/tips"
 import { cardOnFileFor, cardOnFileParams, cardOnFileUpdate } from "@/features/noShowFees/server/cardOnFile"
 import { bookingTerms } from "@/features/agreements/agreements"
@@ -172,6 +172,8 @@ export const createCheckout = async (
                 }
             }
 
+            if (appointment.paidDeposit) throw new Error('This deposit has already been paid.')
+
             // The deposit was set when the appointment was created.
             const price = Math.round(appointment.depositPrice ?? 0)
             if (price < 50) throw new Error("This appointment doesn't need a deposit.")
@@ -205,6 +207,7 @@ export const createCheckout = async (
         }
 
         if (checkoutType === CheckoutType.EOA) {
+            if (!endPayEnabled(business.accountSettings)) throw new Error('This business isn’t taking online payments for appointments. Please pay them directly.')
             const { data: row, error } = await supabase
                 .from('appointments')
                 .select('service_charge_id')

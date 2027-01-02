@@ -1,6 +1,6 @@
 // What the website's /api/mobile/v1 sends. Keep in step with src/features/mobile there.
 
-export type Action = 'accept' | 'decline' | 'confirm' | 'send-confirmation' | 'payment-link' | 'payment-qr' | 'complete' | 'no-show' | 'reschedule' | 'cancel' | 'refund'
+export type Action = 'accept' | 'decline' | 'confirm' | 'send-confirmation' | 'deposit-paid' | 'payment-link' | 'payment-qr' | 'complete' | 'no-show' | 'reschedule' | 'cancel' | 'refund'
 export type Status = 'PENDING' | 'PROCESSING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' | 'INCOMPLETE' | 'DENIED' | 'REFUNDED'
 
 export type Account = {

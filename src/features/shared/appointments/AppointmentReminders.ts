@@ -23,7 +23,7 @@ export interface ReminderData {
         clientReminders: { email_1: boolean; email_24: boolean };
         businessReminders: { enabled: boolean; email_1: boolean; email_24: boolean };
     };
-    /** Whether the business finished Stripe onboarding. No payment link is sent otherwise. */
+    /** Whether the business finished Stripe onboarding. No payment link is scheduled otherwise. The job checks again, and the End of appointment pay setting, when it sends. */
     canTakeOnlinePayments: boolean;
 }
 

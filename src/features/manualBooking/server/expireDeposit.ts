@@ -17,7 +17,7 @@ export const DEPOSIT_WINDOW_HOURS = 24
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 
 /** Deposit payments in these states may still go through, so the appointment is left alone. */
-const PAYING = new Set(['processing', 'requires_capture', 'succeeded'])
+export const PAYING = new Set(['processing', 'requires_capture', 'succeeded'])
 
 export interface PendingDepositRow {
     status: string | null

@@ -36,13 +36,15 @@ interface Props {
     stripeCustomerId: string | null
     businessId: string
     canTakeOnlinePayments: boolean
+    /** Payment links and QR codes: Monetization finished and End of appointment pay on. */
+    collectsBalances: boolean
     /** For the Day Timeline: the business's availabilities, its default one, and its timezone. */
     timeline?: { availabilities: TimelineAvailability[]; defaultAvailabilityId: string | null; timezone: string }
 }
 
 export function AppointmentsClient({
     events, services, policy, data, planType,
-    monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments, timeline,
+    monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments, collectsBalances, timeline,
 }: Props) {
     const router = useRouter()
     // SSR-safe: always 'list' on first render, switch to saved/desktop preference after mount
@@ -122,7 +124,7 @@ export function AppointmentsClient({
             <AppointmentDetailModal
                 event={selectedEvent}
                 onClose={() => setSelectedEvent(null)}
-                canTakeOnlinePayments={canTakeOnlinePayments}
+                collectsBalances={collectsBalances}
             />
 
             <AppointmentsTour />
