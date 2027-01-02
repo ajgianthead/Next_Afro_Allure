@@ -27,13 +27,15 @@ export function CookieBanner() {
         setVisible(false)
     }
 
+    // Hidden while a dialog is open (they lock scrolling): the page behind can't be
+    // tapped then, and the banner would cover the dialog's own buttons on a phone.
     if (!visible) return null
 
     return (
         <div
             role="region"
             aria-label="Cookie consent"
-            className="fixed bottom-0 left-0 right-0 z-50 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 px-5 py-4"
+            className="[body[data-scroll-locked]_&]:hidden fixed bottom-0 left-0 right-0 z-50 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 px-5 py-4"
             style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF' }}
         >
             <p className="text-sm leading-relaxed flex-1" style={{ color: 'rgba(255,255,255,0.85)' }}>
