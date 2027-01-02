@@ -32,18 +32,31 @@ export function UpdateDialog({ open, onClose, locked = false, eyebrow, title, in
                 className="flex max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-3xl p-0 outline-none"
                 style={{ border: 'none', outline: 'none', backgroundColor: '#FFFFFF' }}
             >
-                <header className="relative shrink-0 overflow-hidden px-6 pb-6 pt-7 sm:px-8" style={{ backgroundColor: '#0F0E0E' }}>
-                    <Sunburst />
-                    <p className="relative text-xs font-medium" style={{ color: '#E0B36B' }}>{eyebrow}</p>
-                    <DialogTitle className="relative mt-2 pr-14 text-balance" style={{ fontFamily: SERIF, fontSize: 28, lineHeight: 1.15, fontWeight: 500, color: '#FAF7F2' }}>{title}</DialogTitle>
-                    <DialogDescription className="relative mt-2 max-w-[40ch] text-sm leading-relaxed" style={{ color: '#CFC8BF' }}>{intro}</DialogDescription>
-                </header>
+                <UpdateHeader eyebrow={eyebrow} title={title} intro={intro} Title={DialogTitle} Description={DialogDescription} />
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5" tabIndex={0} role="region" aria-label={title}>
                     {children}
                 </div>
                 <footer className="shrink-0 px-6 pb-6 pt-4 sm:px-8" style={{ borderTop: '1px solid #F0EBE3' }}>{footer}</footer>
             </DialogContent>
         </Dialog>
+    )
+}
+
+/** The dark top of the window. Inside a dialog the title and intro are the dialog's own, for screen readers. */
+export function UpdateHeader({ eyebrow, title, intro, Title = 'h2', Description = 'p' }: {
+    eyebrow: string
+    title: string
+    intro: string
+    Title?: React.ElementType
+    Description?: React.ElementType
+}) {
+    return (
+        <header className="relative shrink-0 overflow-hidden px-6 pb-6 pt-7 sm:px-8" style={{ backgroundColor: '#0F0E0E' }}>
+            <Sunburst />
+            <p className="relative text-xs font-medium" style={{ color: '#E0B36B' }}>{eyebrow}</p>
+            <Title className="relative mt-2 pr-14 text-balance" style={{ fontFamily: SERIF, fontSize: 28, lineHeight: 1.15, fontWeight: 500, color: '#FAF7F2' }}>{title}</Title>
+            <Description className="relative mt-2 max-w-[40ch] text-sm leading-relaxed" style={{ color: '#CFC8BF' }}>{intro}</Description>
+        </header>
     )
 }
 

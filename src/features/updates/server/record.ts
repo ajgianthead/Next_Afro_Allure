@@ -4,7 +4,7 @@
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { hasColumn } from '@/lib/db/columns'
 import { TERMS_VERSION } from '../terms'
-import { LATEST_RELEASE } from '../releases'
+import { latestRelease } from './queries'
 
 /**
  * Records the agreement (who, which version, when, from where). `newAccount`
@@ -21,9 +21,10 @@ export async function recordTermsAgreement(input: { businessId: string; userId: 
             { onConflict: 'business_id,version', ignoreDuplicates: true },
         )
         if (recordError) throw new Error(recordError.message)
+        const newest = input.newAccount ? await latestRelease() : null
         const { error } = await db.from('business_users').update({
             terms_version: TERMS_VERSION,
-            ...(input.newAccount ? { last_update_seen: LATEST_RELEASE.id } : {}),
+            ...(newest ? { last_update_seen: newest.id } : {}),
         }).eq('business_id', input.businessId)
         if (error) throw new Error(error.message)
         return true

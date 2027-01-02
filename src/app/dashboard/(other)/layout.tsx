@@ -3,6 +3,7 @@ import LayoutComp from "./layoutcomp";
 import { Database } from "../../../../lib/database.types";
 import { fetchUser } from "./actions";
 import { redirect } from "next/navigation";
+import { latestRelease } from "@/features/updates/server/queries";
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function Layout({ children }: any) {
     if (thisUser === null) {
         redirect('/login')
     }
-    const data = await fetchUserData(thisUser?.id!)
-    return <><LayoutComp children={children} businessData={data!} />
+    const [data, release] = await Promise.all([fetchUserData(thisUser?.id!), latestRelease()])
+    return <><LayoutComp children={children} businessData={data!} release={release} />
     </>
 }

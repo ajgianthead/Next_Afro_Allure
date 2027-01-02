@@ -11,6 +11,7 @@ const NAV = [
     { href: '/admin/businesses/new', label: 'New business' },
     { href: '/admin/prospects', label: 'Sites before signup' },
     { href: '/admin/creators', label: 'Creators' },
+    { href: '/admin/updates', label: 'What’s new' },
     { href: '/admin/support', label: 'Support' },
     { href: '/admin/feedback', label: 'Feedback' },
 ]

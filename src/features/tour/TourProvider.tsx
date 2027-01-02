@@ -7,6 +7,7 @@ import { ensureTimezoneAction, markTourComplete } from './actions'
 import { WelcomeSetupModal } from '@/features/welcomeSetup/components/WelcomeSetupModal'
 import { TermsDialog } from '@/features/updates/components/TermsDialog'
 import { WhatsNewDialog } from '@/features/updates/components/WhatsNewDialog'
+import type { Release } from '@/features/updates/releases'
 import { markUpdateSeenAction } from '@/features/updates/server/actions'
 import { LiveSiteDialog } from '@/features/freeSite/components/LiveSiteDialog'
 import { browserTimezone } from '@/lib/timezone'
@@ -34,8 +35,8 @@ interface TourContextValue {
     // The fn may return a Promise — TourProvider waits for it before resuming.
     registerStepSetup: (key: string, fn: () => Promise<void> | void) => void
     unregisterStepSetup: (key: string) => void
-    /** Opens "What's new" again (Help & Tours). */
-    openWhatsNew: () => void
+    /** Opens "What's new" again (Help & Tours). Null when there's no update to show. */
+    openWhatsNew: (() => void) | null
 }
 
 export const TourContext = createContext<TourContextValue>({
@@ -47,7 +48,7 @@ export const TourContext = createContext<TourContextValue>({
     isTourComplete: () => false,
     registerStepSetup: () => {},
     unregisterStepSetup: () => {},
-    openWhatsNew: () => {},
+    openWhatsNew: null,
 })
 
 interface TourProviderProps {
@@ -60,11 +61,13 @@ interface TourProviderProps {
     freeSitePending?: boolean
     /** Updated terms they haven't agreed to yet: nothing else opens until they do. */
     needsTerms?: boolean
-    /** An update they haven't been shown. */
+    /** The newest product update. */
+    release?: Release | null
+    /** They haven't been shown it yet. */
     unseenRelease?: boolean
 }
 
-export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true, freeSitePending = false, needsTerms = false, unseenRelease = false }: TourProviderProps) {
+export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true, freeSitePending = false, needsTerms = false, release: newest = null, unseenRelease = false }: TourProviderProps) {
     const [showLiveSite, setShowLiveSite] = useState(freeSitePending)
     const [toursCompleted, setToursCompleted] = useState<Record<string, boolean>>(initial)
     // New businesses go through the welcome setup (location, hours,
@@ -75,6 +78,8 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
     )
     // One window at a time: terms, then the site going live, the welcome setup, or what's new.
     const [showTerms, setShowTerms] = useState(needsTerms)
+    // Kept as it was when the page opened, so the window never changes while it's being read.
+    const [release] = useState(newest)
     const [showNews, setShowNews] = useState(unseenRelease && !showWelcome && !freeSitePending)
     // Tours wait while any of them is open.
     const holdToursRef = useRef(showWelcome || needsTerms || showNews)
@@ -133,8 +138,8 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
     // Shown once: saved as soon as it's on screen.
     const newsOpen = showNews && !showTerms
     useEffect(() => {
-        if (newsOpen && unseenRelease) markUpdateSeenAction().catch(() => {})
-    }, [newsOpen, unseenRelease])
+        if (newsOpen && unseenRelease && release) markUpdateSeenAction(release.id).catch(() => {})
+    }, [newsOpen, unseenRelease, release])
     const openWhatsNew = useCallback(() => setShowNews(true), [])
 
     const endTour = useCallback((name: string, skipped = false) => {
@@ -234,11 +239,11 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
             isTourComplete,
             registerStepSetup,
             unregisterStepSetup,
-            openWhatsNew,
+            openWhatsNew: release ? openWhatsNew : null,
         }}>
             {children}
             <TermsDialog open={showTerms} onAgreed={() => { setShowTerms(false); if (!showWelcome && !showNews) releaseTours() }} />
-            <WhatsNewDialog open={newsOpen} onClose={() => { setShowNews(false); releaseTours() }} />
+            {release && <WhatsNewDialog release={release} open={newsOpen} onClose={() => { setShowNews(false); releaseTours() }} />}
             <LiveSiteDialog open={showLiveSite && !showTerms} onClose={() => setShowLiveSite(false)} />
             <WelcomeSetupModal
                 open={showWelcome && !showLiveSite && !showTerms}

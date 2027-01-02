@@ -76,16 +76,18 @@ export function HelpSheet({ open, onClose }: HelpSheetProps) {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => { onClose(); openWhatsNew() }}
-                    className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#FAF7F2]"
-                    style={{ border: '1px solid #E8E2D6' }}
-                >
-                    <Sparkles size={18} style={{ color: '#C9974A', flexShrink: 0 }} />
-                    <span className="flex-1 text-sm font-medium" style={{ color: '#1A1818' }}>What’s new</span>
-                    <ChevronRight size={16} style={{ color: '#6F6863' }} />
-                </button>
+                {openWhatsNew && (
+                    <button
+                        type="button"
+                        onClick={() => { onClose(); openWhatsNew() }}
+                        className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#FAF7F2]"
+                        style={{ border: '1px solid #E8E2D6' }}
+                    >
+                        <Sparkles size={18} style={{ color: '#C9974A', flexShrink: 0 }} />
+                        <span className="flex-1 text-sm font-medium" style={{ color: '#1A1818' }}>What’s new</span>
+                        <ChevronRight size={16} style={{ color: '#6F6863' }} />
+                    </button>
+                )}
 
                 <div className="p-4 flex flex-col gap-1">
                     {TOUR_ORDER.map((tourName) => {

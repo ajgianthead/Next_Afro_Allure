@@ -53,7 +53,7 @@ import { signOutAction } from '@/app/(auth)/actions'
 import { useState } from 'react'
 import { TourProvider } from '@/features/tour/TourProvider'
 import { needsTerms } from '@/features/updates/terms'
-import { hasUnseenRelease } from '@/features/updates/releases'
+import { hasUnseenRelease, type Release } from '@/features/updates/releases'
 import { UpgradeProvider } from '@/features/billing/components/UpgradeDialog'
 import { PlanBanner } from '@/features/billing/components/PlanBanner'
 import { HelpSheet } from '@/features/tour/HelpSheet'
@@ -142,7 +142,7 @@ const BOTTOM_ITEMS: NavItem[] = [
     { title: 'Support', url: '/support', icon: IconLifebuoy },
 ]
 
-export default function LayoutComp({ children, businessData }: { children: React.ReactNode; businessData: any }) {
+export default function LayoutComp({ children, businessData, release }: { children: React.ReactNode; businessData: any; release: Release | null }) {
     const pathname = usePathname()
     const router = useRouter()
     const [helpOpen, setHelpOpen] = useState(false)
@@ -161,7 +161,8 @@ export default function LayoutComp({ children, businessData }: { children: React
             hasTimezone={!!businessData?.account_settings?.timezone}
             freeSitePending={!!(businessData?.tours_completed as Record<string, boolean> | null)?.free_site_pending}
             needsTerms={needsTerms(businessData)}
-            unseenRelease={hasUnseenRelease(businessData)}
+            release={release}
+            unseenRelease={hasUnseenRelease(businessData, release)}
         >
         <div lang="en" className="w-full">
             <SidebarProvider

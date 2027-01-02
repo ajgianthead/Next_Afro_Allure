@@ -4,7 +4,8 @@ import { headers } from 'next/headers'
 import { createClient } from '@/app/utils/supabase/server'
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { TERMS_VERSION } from '../terms'
-import { LATEST_RELEASE } from '../releases'
+import { BUILT_IN_RELEASE } from '../releases'
+import { releaseById } from './queries'
 import { recordTermsAgreement } from './record'
 
 async function ownBusiness() {
@@ -33,11 +34,12 @@ export async function agreeToTermsAction(version: string): Promise<{ ok: true } 
     return { ok: true }
 }
 
-/** Remembers that they've been shown the newest update, so it appears once. */
-export async function markUpdateSeenAction(): Promise<void> {
+/** Remembers that they've been shown this update, so it appears once. */
+export async function markUpdateSeenAction(releaseId: string): Promise<void> {
     const own = await ownBusiness()
     if (!own) return
+    if (releaseId !== BUILT_IN_RELEASE.id && !(await releaseById(releaseId).catch(() => null))?.publishedAt) return
     const { error } = await createAdminClient().from('business_users')
-        .update({ last_update_seen: LATEST_RELEASE.id }).eq('business_id', own.businessId)
+        .update({ last_update_seen: releaseId }).eq('business_id', own.businessId)
     if (error) console.error('markUpdateSeenAction:', error.message)
 }
