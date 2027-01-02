@@ -21,7 +21,7 @@ function Section({ label, caption, children }: { label: string; caption?: string
 
 function Steps({ items }: { items: [string, string][] }) {
     return (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3 min-[1180px]:grid-cols-1 min-[1500px]:grid-cols-3">
             {items.map(([app, how]) => (
                 <div key={app} className="rounded-xl p-3 text-xs" style={{ backgroundColor: BRAND.cream, color: BRAND.warm }}>
                     <p className="font-semibold mb-1" style={{ color: BRAND.dark }}>{app}</p>
@@ -70,7 +70,7 @@ export default function CalendarSyncClient({ initial }: { initial: CalendarSetti
     const status = statusText(s)
 
     return (
-        <div className="p-6 max-w-2xl space-y-8" data-testid="calendar-sync">
+        <div className="aa-page space-y-6" data-testid="calendar-sync">
             <div>
                 <h1 className="text-2xl font-semibold" style={{ fontFamily: SERIF, color: BRAND.dark }}>Calendar sync</h1>
                 <p className="text-sm mt-1" style={{ color: BRAND.warm }}>See your bookings in your own calendar, and keep your busy times from being booked</p>
@@ -78,13 +78,13 @@ export default function CalendarSyncClient({ initial }: { initial: CalendarSetti
 
             {error && <p role="alert" className="text-sm rounded-xl px-3 py-2" style={{ color: '#C83737', backgroundColor: 'rgba(200,55,55,0.06)' }}>{error}</p>}
 
+            <div className="aa-split">
             <Section
                 label="Your bookings in your calendar"
                 caption="Subscribe to this private link in Google, Apple or Outlook Calendar. New bookings, changes and cancellations show up on their own (calendar apps check every few hours; Google can take up to a day)."
             >
                 <div className="flex gap-2">
-                    <input readOnly value={s.feedUrl} aria-label="Calendar feed link" onFocus={e => e.currentTarget.select()}
-                        className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs border" style={{ borderColor: BRAND.sand, backgroundColor: '#FAFAFA', color: BRAND.dark }} />
+                    <input readOnly value={s.feedUrl} aria-label="Calendar feed link" onFocus={e => e.currentTarget.select()} className="flex-1 min-w-0" />
                     <button onClick={copy} className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ backgroundColor: BRAND.dark, color: 'white' }}>
                         {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
                     </button>
@@ -128,8 +128,7 @@ export default function CalendarSyncClient({ initial }: { initial: CalendarSetti
                 ) : (
                     <>
                         <div className="flex gap-2">
-                            <input value={url} onChange={e => setUrl(e.target.value)} aria-label="Personal calendar address" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
-                                className="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs border" style={{ borderColor: BRAND.sand, backgroundColor: '#FAFAFA', color: BRAND.dark }} />
+                            <input value={url} onChange={e => setUrl(e.target.value)} aria-label="Personal calendar address" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" className="flex-1 min-w-0" />
                             <button onClick={() => run('save', () => saveImportUrlAction(url))} disabled={!!busy || url.trim() === s.importUrl}
                                 className="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold disabled:opacity-50" style={{ backgroundColor: BRAND.dark, color: 'white' }}>
                                 {busy === 'save' ? 'Connecting…' : s.importUrl && !url.trim() ? 'Disconnect' : 'Connect'}
@@ -156,6 +155,7 @@ export default function CalendarSyncClient({ initial }: { initial: CalendarSetti
                     </>
                 )}
             </Section>
+            </div>
         </div>
     )
 }

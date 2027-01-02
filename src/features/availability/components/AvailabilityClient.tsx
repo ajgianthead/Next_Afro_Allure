@@ -77,9 +77,9 @@ export default function AvailabilityClient({
     const handleUpgrade = () => openUpgrade()
 
     return (
-        <div className="px-6">
+        <div className="aa-page">
             <AvailabilityTour />
-            <div data-tour="availability-default" className="w-full mt-5 flex justify-between items-center gap-6">
+            <div data-tour="availability-default" className="w-full flex justify-between items-center gap-6">
                 <h2 className="text-lg font-semibold">Availability</h2>
 
                 {planType === 'STARTER' ? (
@@ -121,7 +121,7 @@ export default function AvailabilityClient({
 
             <Separator className="my-3" />
 
-            <div data-tour="availability-list" className="flex flex-wrap gap-3 w-full">
+            <div data-tour="availability-list" className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
                 {availabilities.map((element) => (
                     <AvailabilityCard
                         key={element.id}

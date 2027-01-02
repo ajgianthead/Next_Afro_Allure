@@ -155,7 +155,7 @@ export function TimelineView({ currentDate, onSelectEvent, availabilities, defau
                     {availabilities.length > 1 && (
                         <label className="mt-1 flex items-center gap-2 text-xs" style={{ color: MUTED }}>
                             Hours from
-                            <select aria-label="Hours from" value={availabilityId} onChange={e => setAvailabilityId(e.target.value)} className="h-7 rounded-md border px-1.5 text-xs" style={{ borderColor: LINE, color: INK }}>
+                            <select aria-label="Hours from" value={availabilityId} onChange={e => setAvailabilityId(e.target.value)}>
                                 {availabilities.map(a => <option key={a.id} value={a.id}>{a.name || 'Availability'}</option>)}
                             </select>
                         </label>
@@ -201,8 +201,7 @@ export function TimelineView({ currentDate, onSelectEvent, availabilities, defau
                                         <div className="flex h-full items-center gap-2 rounded-lg px-3 text-xs" style={{ background: 'repeating-linear-gradient(45deg,#FAF7F2,#FAF7F2 6px,#F3EFE8 6px,#F3EFE8 12px)', color: MUTED }}>
                                             <Timer size={13} /> Rest {durationLabel(r.minutes)}{r.custom ? '' : ' (default)'}
                                             <select aria-label={`Rest after ${r.event.clientData.firstName}`} disabled={pending} value={r.custom ? String(r.minutes) : 'default'}
-                                                onChange={e => saveRest(r.event, e.target.value === 'default' ? null : Number(e.target.value))}
-                                                className="ml-auto h-7 rounded-md border bg-white px-1.5 text-xs" style={{ borderColor: LINE, color: INK }}>
+                                                onChange={e => saveRest(r.event, e.target.value === 'default' ? null : Number(e.target.value))} className="ml-auto">
                                                 <option value="default">Default ({durationLabel(scheduling.restMinutes) || 'none'})</option>
                                                 {[0, 5, 10, 15, 20, 30, 45, 60, 90].map(m => <option key={m} value={m}>{m ? durationLabel(m) : 'Skip rest'}</option>)}
                                             </select>
@@ -236,22 +235,20 @@ export function TimelineView({ currentDate, onSelectEvent, availabilities, defau
                         <p className="text-sm font-medium" style={{ color: INK }}>Breaks on {day.toFormat('LLL d')} only</p>
                         {editingBreaks.map((b, i) => (
                             <div key={i} className="flex items-center gap-2 text-sm">
-                                <input type="time" aria-label={`Day break ${i + 1} start`} value={hhmm(b.start)} onChange={e => setEditingBreaks(editingBreaks.map((x, j) => (j === i ? { ...x, start: point(e.target.value) } : x)))}
-                                    className="h-8 rounded-lg border px-2" style={{ borderColor: LINE }} />–
-                                <input type="time" aria-label={`Day break ${i + 1} end`} value={hhmm(b.end)} onChange={e => setEditingBreaks(editingBreaks.map((x, j) => (j === i ? { ...x, end: point(e.target.value) } : x)))}
-                                    className="h-8 rounded-lg border px-2" style={{ borderColor: LINE }} />
+                                <input type="time" aria-label={`Day break ${i + 1} start`} value={hhmm(b.start)} onChange={e => setEditingBreaks(editingBreaks.map((x, j) => (j === i ? { ...x, start: point(e.target.value) } : x)))} />–
+                                <input type="time" aria-label={`Day break ${i + 1} end`} value={hhmm(b.end)} onChange={e => setEditingBreaks(editingBreaks.map((x, j) => (j === i ? { ...x, end: point(e.target.value) } : x)))} />
                                 <button type="button" aria-label={`Remove day break ${i + 1}`} onClick={() => setEditingBreaks(editingBreaks.filter((_, j) => j !== i))} style={{ color: MUTED }}><X size={14} /></button>
                             </div>
                         ))}
                         <div className="flex flex-wrap items-center gap-3">
                             <button type="button" className="flex items-center gap-1 text-xs font-medium" style={{ color: INK }}
                                 onClick={() => setEditingBreaks([...editingBreaks, { start: { hour: 12, minute: 0 }, end: { hour: 13, minute: 0 } }])}><Plus size={13} /> Add a break</button>
-                            <button type="button" disabled={pending} onClick={() => saveBreaks(editingBreaks)} className="ml-auto rounded-full px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50" style={{ background: INK }}>Save for this day</button>
-                            <button type="button" onClick={() => setEditingBreaks(null)} className="text-xs" style={{ color: MUTED }}>Cancel</button>
+                            <button type="button" disabled={pending} onClick={() => saveBreaks(editingBreaks)} className="ml-auto min-h-9 rounded-full px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50" style={{ background: INK }}>Save for this day</button>
+                            <button type="button" onClick={() => setEditingBreaks(null)} className="min-h-9 px-2 text-xs" style={{ color: MUTED }}>Cancel</button>
                         </div>
                     </div>
                 ) : (
-                    <button type="button" onClick={() => setEditingBreaks(dayBreaks())} className="flex items-center gap-1.5 self-start text-sm font-medium" style={{ color: INK }}>
+                    <button type="button" onClick={() => setEditingBreaks(dayBreaks())} className="flex min-h-10 items-center gap-1.5 self-start text-sm font-medium" style={{ color: INK }}>
                         <Coffee size={14} /> Edit breaks for this day
                     </button>
                 )
@@ -292,7 +289,7 @@ function OpenGap({ gap, minutes, options, picked, onPick, clientTimes, fmt, onBo
                 <>
                     <div className="flex flex-wrap gap-1.5" aria-label="Fits in this gap">
                         {fits.slice(0, 8).map(({ o, i }) => (
-                            <button key={i} type="button" onClick={() => onPick(i)} className="rounded-full px-2.5 py-0.5 text-[11px]"
+                            <button key={i} type="button" onClick={() => onPick(i)} className="min-h-9 rounded-full px-3 py-1 text-xs sm:min-h-7"
                                 style={{ fontSize: 11, border: `1px solid ${chosen?.i === i ? INK : LINE}`, background: chosen?.i === i ? INK : '#fff', color: chosen?.i === i ? '#fff' : INK }}>
                                 {o.label} · {durationLabel(o.minutes)}
                             </button>
@@ -303,11 +300,11 @@ function OpenGap({ gap, minutes, options, picked, onPick, clientTimes, fmt, onBo
                         {times.length ? (
                             <>Clients see:
                                 {times.map(t => (
-                                    <button key={t} type="button" onClick={() => onBook(t, chosen!.o)} className="rounded-md px-2 py-0.5 font-medium" style={{ fontSize: 11, background: '#F3EFE8', color: INK }}>{fmt(t)}</button>
+                                    <button key={t} type="button" onClick={() => onBook(t, chosen!.o)} className="min-h-9 rounded-md px-3 py-1 text-xs font-medium sm:min-h-7" style={{ background: '#F3EFE8', color: INK }}>{fmt(t)}</button>
                                 ))}
                             </>
                         ) : <>{full ? 'Clients can’t book this day.' : 'Clients aren’t offered a time here for this one.'}</>}
-                        <button type="button" onClick={() => onBook(gap.start, chosen?.o)} className="ml-auto underline" style={{ fontSize: 11 }}>Book at another time</button>
+                        <button type="button" onClick={() => onBook(gap.start, chosen?.o)} className="ml-auto min-h-9 text-xs underline sm:min-h-7">Book at another time</button>
                     </div>
                 </>
             ) : (

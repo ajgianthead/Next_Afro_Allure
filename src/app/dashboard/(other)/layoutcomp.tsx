@@ -58,6 +58,7 @@ import { UpgradeProvider } from '@/features/billing/components/UpgradeDialog'
 import { PlanBanner } from '@/features/billing/components/PlanBanner'
 import { HelpSheet } from '@/features/tour/HelpSheet'
 import './reveal.css'
+import '@/components/ui/controls.css'
 
 interface NavItem {
     title: string
@@ -164,10 +165,10 @@ export default function LayoutComp({ children, businessData, release }: { childr
             release={release}
             unseenRelease={hasUnseenRelease(businessData, release)}
         >
-        <div lang="en" className="w-full">
+        <div lang="en" className="w-full" data-dashboard="">
             <SidebarProvider
                 style={{
-                    '--sidebar-width': 'calc(var(--spacing) * 64)',
+                    '--sidebar-width': 'calc(var(--spacing) * 68)',
                     '--header-height': 'calc(var(--spacing) * 12)',
                     '--sidebar-background': '#FFFFFF',
                     '--sidebar-foreground': '#1A1818',
@@ -214,7 +215,7 @@ export default function LayoutComp({ children, businessData, release }: { childr
                                                             <IconChevronDown size={14} className={`ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
                                                         </SidebarMenuButton>
                                                         {open && (
-                                                            <SidebarMenuSub className="mt-0.5">
+                                                            <SidebarMenuSub className="mt-0.5 mr-0 pr-0">
                                                                 {item.children.map(child => {
                                                                     const active = isActive(child.url)
                                                                     return (
@@ -316,7 +317,7 @@ export default function LayoutComp({ children, businessData, release }: { childr
                         </SidebarFooter>
                     </Sidebar>
 
-                    <SidebarInset className="px-5 min-w-0">
+                    <SidebarInset className="min-w-0">
                         <div className="aa-dash-drop">
                         <SiteHeader
                             businessId={businessData?.business_id ?? ''}

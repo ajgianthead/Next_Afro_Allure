@@ -69,20 +69,19 @@ export function CategoryManager({ categories, onChange, counts, hasKeywords, onR
             {categories.length > 0 && (
                 <ul className="flex flex-col gap-1.5">
                     {categories.map((c, i) => (
-                        <li key={c.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                        <li key={c.id} className="flex items-center rounded-lg border py-1 pl-3 pr-1 text-sm">
                             {editing?.id === c.id ? (
                                 <>
-                                    <Input className="h-8" value={editing.name} maxLength={60} aria-label="Category name" onChange={e => setEditing({ ...editing, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && rename()} />
+                                    <Input className="mr-2" value={editing.name} maxLength={60} aria-label="Category name" onChange={e => setEditing({ ...editing, name: e.target.value })} onKeyDown={e => e.key === 'Enter' && rename()} />
                                     <Button size="sm" onClick={rename} disabled={pending}>Save</Button>
                                 </>
                             ) : (
                                 <>
-                                    <span className="flex-1 font-medium">{c.name}</span>
-                                    <span className="text-xs text-muted-foreground">{counts[c.id] ?? 0} service{(counts[c.id] ?? 0) === 1 ? '' : 's'}</span>
-                                    <button type="button" aria-label={`Move ${c.name} up`} disabled={i === 0 || pending} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30"><ArrowUp size={14} /></button>
-                                    <button type="button" aria-label={`Move ${c.name} down`} disabled={i === categories.length - 1 || pending} onClick={() => move(i, 1)} className="p-1 disabled:opacity-30"><ArrowDown size={14} /></button>
-                                    <button type="button" aria-label={`Rename ${c.name}`} onClick={() => setEditing({ id: c.id, name: c.name })} className="p-1"><Pencil size={14} /></button>
-                                    <button type="button" aria-label={`Remove ${c.name}`} onClick={() => remove(c)} disabled={pending} className="p-1 text-destructive"><Trash2 size={14} /></button>
+                                    <span className="min-w-0 flex-1 truncate font-medium">{c.name} <span className="block text-xs font-normal text-muted-foreground">{counts[c.id] ?? 0} service{(counts[c.id] ?? 0) === 1 ? '' : 's'}</span></span>
+                                    <button type="button" aria-label={`Move ${c.name} up`} disabled={i === 0 || pending} onClick={() => move(i, -1)} className="grid size-9 place-items-center rounded-lg hover:bg-muted disabled:opacity-30"><ArrowUp size={14} /></button>
+                                    <button type="button" aria-label={`Move ${c.name} down`} disabled={i === categories.length - 1 || pending} onClick={() => move(i, 1)} className="grid size-9 place-items-center rounded-lg hover:bg-muted disabled:opacity-30"><ArrowDown size={14} /></button>
+                                    <button type="button" aria-label={`Rename ${c.name}`} onClick={() => setEditing({ id: c.id, name: c.name })} className="grid size-9 place-items-center rounded-lg hover:bg-muted"><Pencil size={14} /></button>
+                                    <button type="button" aria-label={`Remove ${c.name}`} onClick={() => remove(c)} disabled={pending} className="grid size-9 place-items-center rounded-lg text-destructive hover:bg-muted"><Trash2 size={14} /></button>
                                 </>
                             )}
                         </li>
@@ -90,7 +89,7 @@ export function CategoryManager({ categories, onChange, counts, hasKeywords, onR
                 </ul>
             )}
             <div className="flex gap-2">
-                <Input className="h-9" placeholder="New category, e.g. Braids" value={name} maxLength={60} aria-label="New category"
+                <Input placeholder="New category, e.g. Braids" value={name} maxLength={60} aria-label="New category"
                     onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && name.trim() && add()} />
                 <Button onClick={add} disabled={!name.trim() || pending}><Plus className="size-4" /> Add</Button>
             </div>

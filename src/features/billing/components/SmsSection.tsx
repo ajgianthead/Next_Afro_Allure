@@ -90,9 +90,8 @@ export function SmsSection({ onUpgrade }: { onUpgrade: () => void }) {
             </label>
             {businessTexts && (
                 <div>
-                    <label className="text-xs font-medium" style={{ color: INK }} htmlFor="sms-phone">Your mobile number</label>
-                    <input id="sms-phone" type="tel" placeholder="(404) 555-0123" value={phone} onChange={e => setPhone(e.target.value)}
-                        className="w-full mt-1 text-sm px-3 py-2 rounded-xl outline-none" style={{ border: '1px solid #E8E2D6', color: INK }} />
+                    <label className="aa-label" htmlFor="sms-phone">Your mobile number</label>
+                    <input id="sms-phone" type="tel" placeholder="(404) 555-0123" value={phone} onChange={e => setPhone(e.target.value)} className="w-full mt-1" />
                 </div>
             )}
             <Button onClick={save} disabled={saving} className="rounded-xl px-4" style={{ backgroundColor: '#0F0E0E', color: '#FFFFFF', fontSize: '13px' }}>

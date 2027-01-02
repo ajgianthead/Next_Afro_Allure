@@ -82,7 +82,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, requests 
   const demo = isDemoBusiness(businessData.email)
 
   return (
-    <div className={`space-y-6 max-w-5xl ${reveal ? 'aa-dash-reveal' : ''}`}>
+    <div className={`space-y-6 ${reveal ? 'aa-dash-reveal' : ''}`}>
       <DashboardTour />
       {subscriptionSuccess === 'true' && !successDismissed && (
         <div className="flex items-center justify-between px-4 py-3 rounded-xl text-sm" style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#16a34a' }}>
@@ -106,8 +106,10 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, requests 
       <StarterUpgradeCard monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
       <WeekStrip weekAppointments={weekAppointments} />
       {pendingAppointments.length > 0 && <PendingAlert count={pendingAppointments.length} />}
-      <TodaySchedule appointments={todayAppointments} businessData={businessData} />
-      <UpcomingList appointments={upcomingAppointments} businessData={businessData} />
+      <div className="aa-split">
+        <TodaySchedule appointments={todayAppointments} businessData={businessData} />
+        <UpcomingList appointments={upcomingAppointments} businessData={businessData} />
+      </div>
     </div>
   )
 }
@@ -141,7 +143,7 @@ function BookingLinkBar({ url, label }: { url: string; label: string | null }) {
         : <span className="flex-1 truncate" style={{ color: BRAND.warm }}>{url}</span>}
       <button
         onClick={copy}
-        className="flex items-center gap-1 shrink-0 text-xs font-medium px-2 py-1 rounded-lg transition-colors"
+        className="flex min-h-9 items-center gap-1 shrink-0 text-xs font-medium px-3 rounded-lg transition-colors"
         style={{ color: copied ? '#16a34a' : BRAND.dark, backgroundColor: copied ? 'rgba(22,163,74,0.08)' : BRAND.sand }}
       >
         {copied ? <Check size={12} /> : <Copy size={12} />}

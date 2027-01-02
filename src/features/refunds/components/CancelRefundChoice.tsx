@@ -54,8 +54,7 @@ export function CancelRefundChoice({ paidCents, value, onChange }: { paidCents: 
                     value={value.reason}
                     onChange={e => onChange({ ...value, reason: e.target.value })}
                     placeholder="Reason (required)"
-                    className="w-full resize-none rounded-xl border px-3 py-2 text-sm"
-                    style={{ borderColor: LINE, color: INK }}
+                    className="w-full resize-none"
                 />
             )}
         </div>

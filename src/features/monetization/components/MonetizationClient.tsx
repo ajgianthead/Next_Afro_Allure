@@ -56,7 +56,7 @@ export function MonetizationClient({ stripeId }: MonetizationClientProps) {
     const [activeTab, setActiveTab] = useState<Tab>('earnings')
 
     return (
-        <div className="p-4 sm:p-6 max-w-5xl">
+        <div className="aa-page">
             <MonetizationTour />
             {/* Page header */}
             <div data-tour="monetization-stripe" className="mb-6">
@@ -65,7 +65,7 @@ export function MonetizationClient({ stripeId }: MonetizationClientProps) {
                         <h1 className="text-lg font-semibold" style={{ fontFamily: SERIF, color: '#1A1818' }}>
                             Monetization
                         </h1>
-                        <p className="text-sm mt-0.5 max-w-xl" style={{ color: '#6F6863' }}>
+                        <p className="text-sm mt-0.5" style={{ color: '#6F6863' }}>
                             View your earnings, manage payouts, and configure tax and payment settings.
                         </p>
                     </div>

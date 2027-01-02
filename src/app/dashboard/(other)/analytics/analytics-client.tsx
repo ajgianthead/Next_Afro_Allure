@@ -135,7 +135,7 @@ export function AnalyticsClient({ data, business }: AnalyticsClientProps) {
     }, [])
 
     return (
-        <div className="flex gap-6 p-4 sm:p-6 max-w-6xl">
+        <div className="aa-page flex gap-6">
             {/* Sticky left nav — desktop only */}
             <nav className="hidden lg:flex flex-col gap-1 w-44 shrink-0 sticky top-6 self-start">
                 <p

@@ -105,12 +105,12 @@ export function AvailabilityEditor({
     return (
         <>
             <Sheet open onOpenChange={(open) => { if (!open) onClose() }}>
-                <SheetContent className="!w-[min(92vw,900px)] !max-w-none overflow-y-auto">
+                <SheetContent className="!w-full sm:!w-[min(92vw,900px)] !max-w-none overflow-y-auto">
                     <SheetHeader>
                         <SheetTitle>{isEditing ? 'Edit' : 'Create New'} Availability</SheetTitle>
                     </SheetHeader>
 
-                    <div className="flex flex-col gap-4 mt-4 px-1">
+                    <div className="flex flex-col gap-4 px-4 pb-8">
                         {/* Name */}
                         <div className="flex flex-col gap-1.5">
                             <Label>Name</Label>

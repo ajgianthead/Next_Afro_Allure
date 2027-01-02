@@ -37,8 +37,8 @@ export default function RewardsClient({ initial }: { initial: LoyaltyOverview })
     }, [overview.members, query])
 
     return (
-        <div className="px-4 sm:px-6 pb-16">
-            <div className="w-full mt-5 flex justify-between items-center gap-6">
+        <div className="aa-page">
+            <div className="w-full flex justify-between items-center gap-6">
                 <div>
                     <h2 className="text-lg font-semibold">Rewards</h2>
                     <p className="text-sm" style={{ color: C.muted }}>Bring clients back with a loyalty card that fills itself in.</p>
@@ -46,7 +46,7 @@ export default function RewardsClient({ initial }: { initial: LoyaltyOverview })
             </div>
             <Separator className="my-3" />
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <ProgramSettings
                     program={overview.program}
                     allowed={overview.allowed}
@@ -213,7 +213,7 @@ function ProgramSettings({ program, allowed, onSaved, onAfterSave }: {
                     {draft.rebookBonusEnabled && (
                         <div className="flex items-center gap-2 text-sm pl-6" style={{ color: C.text }}>
                             <span>Within</span>
-                            <Input className="w-20 h-8" type="number" min={1} max={365} value={draft.rebookWithinDays || ''} onChange={e => set({ rebookWithinDays: whole(e.target.value) })} />
+                            <Input className="w-20" type="number" min={1} max={365} value={draft.rebookWithinDays || ''} onChange={e => set({ rebookWithinDays: whole(e.target.value) })} />
                             <span>days of their last visit</span>
                         </div>
                     )}
@@ -331,8 +331,7 @@ function MemberRow({ member, program, onChanged }: { member: LoyaltyMember; prog
                     )}
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Input
-                            className="w-24 h-8 bg-white"
+                        <Input className="w-24"
                             type="number"
                             min={1}
                             placeholder={spendProgram ? '$' : '1'}

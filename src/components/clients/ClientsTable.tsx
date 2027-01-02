@@ -27,7 +27,7 @@ const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
     return (
-        <label className="text-xs font-medium" style={{ color: '#6F6863' }}>
+        <label className="aa-label">
             {children}
         </label>
     )
@@ -56,14 +56,7 @@ function BrandInput({
             placeholder={placeholder}
             required={required}
             autoFocus={autoFocus}
-            className="w-full rounded-xl px-3 py-2 text-sm outline-none transition-shadow"
-            style={{
-                border: '1px solid #E8E2D6',
-                color: '#1A1818',
-                backgroundColor: '#FAFAFA',
-            }}
-            onFocus={e => (e.currentTarget.style.boxShadow = '0 0 0 2px rgba(201,151,74,0.3)')}
-            onBlur={e => (e.currentTarget.style.boxShadow = 'none')}
+            className="w-full"
         />
     )
 }
@@ -228,7 +221,7 @@ export const ClientsTable = ({
     }
 
     return (
-        <div className="p-4 sm:p-5 flex flex-col gap-5 sm:gap-6">
+        <div className="aa-page flex flex-col gap-5 sm:gap-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>

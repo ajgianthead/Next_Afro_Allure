@@ -39,7 +39,7 @@ export function TimeRangeRow({
     return (
         <div className="flex items-center gap-2 mt-2">
             {canAdd ? (
-                <Button variant="ghost" size="sm" className="px-2" onClick={onAdd}>
+                <Button variant="ghost" size="sm" className="px-2" aria-label="Add another time range" onClick={onAdd}>
                     <Plus className="size-4" />
                 </Button>
             ) : (
@@ -51,7 +51,7 @@ export function TimeRangeRow({
                 value={startStr}
                 min={startMin}
                 max="23:58"
-                className="min-w-0 flex-1 max-w-36 px-2 text-sm sm:flex-none sm:w-32"
+                className="min-w-0 flex-1 max-w-36 sm:flex-none sm:w-32"
                 onChange={(e) => onStartChange(e.target.value)}
             />
             <span className="text-sm text-muted-foreground">–</span>
@@ -60,12 +60,12 @@ export function TimeRangeRow({
                 value={endStr}
                 min={endMin}
                 max="23:59"
-                className="min-w-0 flex-1 max-w-36 px-2 text-sm sm:flex-none sm:w-32"
+                className="min-w-0 flex-1 max-w-36 sm:flex-none sm:w-32"
                 onChange={(e) => onEndChange(e.target.value)}
             />
 
             {totalRanges > 1 && (
-                <Button variant="ghost" size="sm" className="px-2" onClick={onRemove}>
+                <Button variant="ghost" size="sm" className="px-2" aria-label="Remove this time range" onClick={onRemove}>
                     <X className="size-4" />
                 </Button>
             )}

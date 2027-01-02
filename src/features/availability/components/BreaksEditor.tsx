@@ -28,11 +28,9 @@ export function BreaksEditor({ breaks, onChange, label = 'Breaks' }: {
                 <div key={i} className="flex items-center gap-2">
                     <Coffee className="size-3.5 flex-none text-muted-foreground" aria-hidden />
                     <span className="w-12 text-xs text-muted-foreground">Break</span>
-                    <Input type="time" aria-label={`${label} ${i + 1} start`} value={toTimeString(b.start)} onChange={e => update(i, 'start', e.target.value)}
-                        className="min-w-0 max-w-32 flex-1 px-2 text-sm sm:w-28 sm:flex-none" />
+                    <Input type="time" aria-label={`${label} ${i + 1} start`} value={toTimeString(b.start)} onChange={e => update(i, 'start', e.target.value)} className="min-w-0 max-w-32 flex-1 sm:w-28 sm:flex-none" />
                     <span className="text-sm text-muted-foreground">–</span>
-                    <Input type="time" aria-label={`${label} ${i + 1} end`} value={toTimeString(b.end)} onChange={e => update(i, 'end', e.target.value)}
-                        className="min-w-0 max-w-32 flex-1 px-2 text-sm sm:w-28 sm:flex-none" />
+                    <Input type="time" aria-label={`${label} ${i + 1} end`} value={toTimeString(b.end)} onChange={e => update(i, 'end', e.target.value)} className="min-w-0 max-w-32 flex-1 sm:w-28 sm:flex-none" />
                     <Button variant="ghost" size="sm" className="px-2" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(breaks.filter((_, j) => j !== i))}>
                         <X className="size-4" />
                     </Button>
@@ -40,7 +38,7 @@ export function BreaksEditor({ breaks, onChange, label = 'Breaks' }: {
                 </div>
             ))}
             <button type="button" onClick={() => onChange([...breaks, { ...DEFAULT_BREAK }])}
-                className="flex items-center gap-1 self-start text-xs font-medium text-muted-foreground hover:text-foreground">
+                className="flex min-h-9 items-center gap-1 self-start text-xs font-medium text-muted-foreground hover:text-foreground">
                 <Plus className="size-3.5" /> Add a break
             </button>
         </div>

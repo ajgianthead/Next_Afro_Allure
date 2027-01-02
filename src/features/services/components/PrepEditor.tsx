@@ -39,17 +39,17 @@ export function PrepEditor({ value, onChange }: { value: ServicePrep; onChange: 
             />
 
             <div className="flex flex-col gap-1.5">
-                <Label className="text-xs">Checklist</Label>
+                <Label>Checklist</Label>
                 {value.checklist.length > 0 && (
                     <ul className="flex flex-col gap-1">
                         {value.checklist.map((item, i) => (
                             <li key={i} className="flex items-center gap-2 rounded-md border px-2 py-1">
-                                <input
+                                <input data-bare=""
                                     aria-label={`Checklist item ${i + 1}`}
                                     value={item}
                                     maxLength={200}
                                     onChange={(e) => onChange({ ...value, checklist: value.checklist.map((c, j) => (j === i ? e.target.value : c)) })}
-                                    className="flex-1 min-w-0 bg-transparent text-sm outline-none"
+                                    className="flex-1 min-w-0 bg-transparent outline-none"
                                 />
                                 <button
                                     type="button"
@@ -70,7 +70,6 @@ export function PrepEditor({ value, onChange }: { value: ServicePrep; onChange: 
                         onChange={(e) => setDraft(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
                         placeholder="e.g. Hair washed and fully dry"
-                        className="h-8 text-sm"
                     />
                     <Button type="button" variant="outline" size="sm" onClick={add} disabled={!draft.trim()}>
                         <Plus className="size-3.5" /> Add
@@ -85,7 +84,7 @@ export function PrepEditor({ value, onChange }: { value: ServicePrep; onChange: 
                         checked={value.requireAgreement}
                         onCheckedChange={(checked) => onChange({ ...value, requireAgreement: checked === true })}
                     />
-                    <label htmlFor="prep-require-agreement" className="text-xs cursor-pointer select-none leading-snug">
+                    <label htmlFor="prep-require-agreement" className="aa-label cursor-pointer select-none leading-snug">
                         Client must confirm they&apos;ve read this before booking
                     </label>
                 </div>

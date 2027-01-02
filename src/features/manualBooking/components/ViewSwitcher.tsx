@@ -31,9 +31,11 @@ export function ViewSwitcher({ active, onChange }: Props) {
                     <button
                         key={id}
                         onClick={() => onChange(id)}
+                        aria-label={label}
+                        aria-pressed={isActive}
                         className={cn(
                             'flex items-center gap-1.5 rounded-lg transition-all duration-150 font-medium',
-                            'px-2.5 py-1.5 md:px-3 md:py-2',
+                            'min-h-10 flex-1 justify-center px-2 sm:min-h-0 sm:flex-none sm:py-2 md:px-3',
                         )}
                         style={{
                             backgroundColor: isActive ? '#FFFFFF' : 'transparent',
@@ -43,7 +45,7 @@ export function ViewSwitcher({ active, onChange }: Props) {
                         }}
                     >
                         <Icon size={14} />
-                        <span className="hidden md:block">{label}</span>
+                        <span className={isActive ? undefined : 'hidden md:block'}>{label}</span>
                     </button>
                 )
             })}

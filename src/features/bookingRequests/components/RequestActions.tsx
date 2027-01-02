@@ -38,7 +38,7 @@ export function RequestActions({ appointmentId, clientName, onAnswered }: {
             )}
             {declining ? (
                 <>
-                    <label className="flex flex-col gap-1.5 text-sm" style={{ color: '#1A1818' }}>
+                    <label className="aa-field">
                         <span>Add a note for {clientName} <span style={{ color: '#6F6863' }}>(optional)</span></span>
                         <textarea
                             value={note}
@@ -46,8 +46,7 @@ export function RequestActions({ appointmentId, clientName, onAnswered }: {
                             maxLength={500}
                             rows={3}
                             placeholder="Sorry, I’m fully booked that day. Saturday is open!"
-                            className="w-full resize-none rounded-xl px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#C9974A] sm:text-sm"
-                            style={{ border: '1px solid #E8E2D6', backgroundColor: '#FAF7F2' }}
+                            className="w-full resize-none"
                         />
                     </label>
                     <div className="flex gap-2">

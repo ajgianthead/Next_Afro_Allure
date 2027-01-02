@@ -203,16 +203,16 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
     const marked = mode !== 'windows' && serviceIds.length > 1 && serviceIds.length <= SERVICE_MARKS.length
     const months = [0, 1].map(i => DateTime.now().plus({ months: i }))
     return (
-        <div className="px-4 pb-16 sm:px-6" style={{ fontFamily: SANS }}>
-            <div className="mt-5">
+        <div className="aa-page" style={{ fontFamily: SANS }}>
+            <div>
                 <h2 className="text-lg font-semibold">Share Openings</h2>
-                <p className="max-w-xl text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     A post-ready graphic of your real open times, in your colors and fonts. Download it for Instagram and paste the caption.
                 </p>
             </div>
             <Separator className="my-3" />
 
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(360px,5fr)_minmax(0,6fr)]">
                 <div className="flex flex-col gap-5">
                     <section className="flex flex-col gap-2">
                         <p className="text-sm font-medium">Look</p>
@@ -264,11 +264,11 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                         </fieldset>
                     ) : (
                         <div className="grid gap-3">
-                            <label className="flex flex-col gap-1.5 text-sm font-medium">Headline
-                                <input value={announce.title} maxLength={40} onChange={e => setAnnounce(a => ({ ...a, title: e.target.value }))} className="h-10 rounded-md border px-3 text-sm" />
+                            <label className="aa-field">Headline
+                                <input value={announce.title} maxLength={40} onChange={e => setAnnounce(a => ({ ...a, title: e.target.value }))} />
                             </label>
-                            <label className="flex flex-col gap-1.5 text-sm font-medium">When
-                                <input value={announce.when} maxLength={50} onChange={e => setAnnounce(a => ({ ...a, when: e.target.value }))} className="h-10 rounded-md border px-3 text-sm" />
+                            <label className="aa-field">When
+                                <input value={announce.when} maxLength={50} onChange={e => setAnnounce(a => ({ ...a, when: e.target.value }))} />
                             </label>
                         </div>
                     )}
@@ -288,7 +288,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                         </section>
                     )}
                     {look === 'month' && (
-                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                        <label className="aa-field">
                             Month
                             <Select value={month} onValueChange={setMonth}>
                                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -361,7 +361,7 @@ export default function OpeningsClient({ services, businessName, bookingLink, br
                         {pages > 1 && <Button variant="outline" onClick={() => download(page)} disabled={!days || loading}>Just this one</Button>}
                         <Button variant="outline" onClick={copyCaption} disabled={!days}><Copy className="size-4" /> Copy caption</Button>
                     </div>
-                    <textarea readOnly value={fullCaption} aria-label="Caption" className="h-36 resize-none rounded-md border p-2 text-xs" />
+                    <textarea readOnly value={fullCaption} aria-label="Caption" className="resize-none" />
                     {fullCaption.length > CAPTION_LIMIT && <p className="text-xs" style={{ color: '#B45309' }}>This caption is longer than Instagram allows ({CAPTION_LIMIT.toLocaleString()} characters). Open windows is shorter.</p>}
                 </div>
 

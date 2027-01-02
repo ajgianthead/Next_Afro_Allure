@@ -91,7 +91,7 @@ function ProgramCard({ initial }: { initial: ReferralProgram }) {
                             options={[{ value: 'amount_off', label: '$ off' }, { value: 'percent_off', label: '% off' }]} />
                         <label className="flex h-11 items-center gap-1 rounded-xl px-3" style={{ border: `1px solid ${B.border}` }}>
                             {p.rewardType === 'amount_off' && <span style={{ color: B.warm }}>$</span>}
-                            <input
+                            <input data-bare=""
                                 type="number"
                                 inputMode="decimal"
                                 min={1}
@@ -99,8 +99,7 @@ function ProgramCard({ initial }: { initial: ReferralProgram }) {
                                 onChange={e => {
                                     const n = parseFloat(e.target.value)
                                     set({ rewardValue: Number.isFinite(n) ? Math.round(p.rewardType === 'amount_off' ? n * 100 : n) : 0 })
-                                }}
-                                className="w-20 bg-transparent text-base outline-none"
+                                }} className="w-20 bg-transparent outline-none"
                                 aria-label="Reward amount"
                             />
                             {p.rewardType === 'percent_off' && <span style={{ color: B.warm }}>%</span>}
@@ -118,24 +117,20 @@ function ProgramCard({ initial }: { initial: ReferralProgram }) {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="flex flex-col gap-1.5">
+                    <label className="aa-field">
                         <span className="text-sm font-semibold" style={{ color: B.ink }}>Codes last</span>
                         <select
                             value={p.rewardExpiryDays ?? 'never'}
                             onChange={e => set({ rewardExpiryDays: e.target.value === 'never' ? null : Number(e.target.value) })}
-                            className="h-11 rounded-xl px-3 text-base sm:text-sm"
-                            style={{ border: `1px solid ${B.border}`, backgroundColor: B.card }}
                         >
                             {EXPIRY_OPTIONS.map(o => <option key={o.label} value={o.value ?? 'never'}>{o.label}</option>)}
                         </select>
                     </label>
-                    <label className="flex flex-col gap-1.5">
+                    <label className="aa-field">
                         <span className="text-sm font-semibold" style={{ color: B.ink }}>Rewards per client</span>
                         <select
                             value={p.maxRewardsPerReferrer ?? 'none'}
                             onChange={e => set({ maxRewardsPerReferrer: e.target.value === 'none' ? null : Number(e.target.value) })}
-                            className="h-11 rounded-xl px-3 text-base sm:text-sm"
-                            style={{ border: `1px solid ${B.border}`, backgroundColor: B.card }}
                         >
                             <option value="none">No limit</option>
                             {[1, 3, 5, 10, 20].map(n => <option key={n} value={n}>Up to {n}</option>)}
@@ -209,7 +204,7 @@ function ShareLinks({ clients, enabled }: { clients: ReferralOverview['clients']
             <p className="mt-1 text-sm" style={{ color: B.warm }}>Each client gets their own link. Email it, or copy it to text or DM.</p>
             <label className="mt-4 flex h-11 items-center gap-2 rounded-xl px-3" style={{ border: `1px solid ${B.border}` }}>
                 <Search size={15} color={B.warm} />
-                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
+                <input data-bare="" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent outline-none" />
             </label>
             {clients.length === 0 ? (
                 <p className="mt-4 text-sm" style={{ color: B.warm }}>Your clients appear here once they&apos;ve booked or been added.</p>
@@ -250,14 +245,14 @@ export default function ReferralsClient({ overview, gatable }: { overview: Refer
     const s = overview.stats
     if (!overview.allowed) {
         return (
-            <div className="mx-auto max-w-md px-4 py-10">
+            <div className="aa-page">
                 <PlanGateCard featureName="Referrals" description="Turn happy clients into new bookings: give them a personal link, and reward them when friends come in. Available on Growth." businessData={gatable} />
             </div>
         )
     }
     return (
-        <div className="min-h-screen px-4 pb-16 pt-6 sm:px-6" style={{ backgroundColor: B.bg }}>
-            <div className="mx-auto flex max-w-5xl flex-col gap-5">
+        <div className="aa-page min-h-screen" style={{ backgroundColor: B.bg }}>
+            <div className="flex flex-col gap-5">
                 <header>
                     <h1 className="text-2xl sm:text-3xl" style={{ fontFamily: SERIF, color: B.ink }}>Referrals</h1>
                     <p className="mt-1 text-sm" style={{ color: B.warm }}>New clients from the clients you already have.</p>
@@ -267,7 +262,7 @@ export default function ReferralsClient({ overview, gatable }: { overview: Refer
 
                 <Card>
                     <h2 className="text-lg" style={{ fontFamily: SERIF, color: B.ink }}>How it&apos;s going</h2>
-                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 min-[1500px]:grid-cols-8">
                         <Stat label="Referred clients" value={String(s.referredClients)} />
                         <Stat label="Referred bookings" value={String(s.referredBookings)} />
                         <Stat label="Came in" value={String(s.completedReferrals)} hint={`${Math.round(s.conversionRate * 100)}% of bookings`} />

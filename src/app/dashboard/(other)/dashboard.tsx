@@ -64,7 +64,7 @@ export default async function Dashboard() {
     return (
         <div>
             <main>
-                <div className="p-6">
+                <div className="aa-page">
                     <SmartSchedulingNotice />
                     <StackedCards
                         weekAppointments={weekRes.data ?? []}

@@ -11,7 +11,7 @@ interface LockedAnalyticsProps {
 
 export function LockedAnalytics({ business }: LockedAnalyticsProps) {
     return (
-        <div className="p-4 sm:p-6 max-w-5xl">
+        <div className="aa-page">
             <div className="mb-6">
                 <h1
                     className="text-lg font-semibold"

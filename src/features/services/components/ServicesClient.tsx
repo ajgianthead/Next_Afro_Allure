@@ -131,11 +131,11 @@ export default function ServicesClient({
     }
 
     return (
-        <div className="px-6">
+        <div className="aa-page">
             <ServicesTour />
             <AddonsTour />
             {/* Header */}
-            <div data-tour="services-header" className="w-full mt-5 flex flex-wrap justify-between items-center gap-x-6 gap-y-3">
+            <div data-tour="services-header" className="w-full flex flex-wrap justify-between items-center gap-x-6 gap-y-3">
                 <h2 className="text-lg font-semibold">Services</h2>
                 <div className="flex flex-wrap items-center gap-2">
                     <div data-tour="addons-create">
@@ -171,7 +171,7 @@ export default function ServicesClient({
                         <p className="text-xs mt-1">Create your first service to get started.</p>
                     </div>
                 ) : (
-                    <div className="flex flex-wrap gap-3">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">
                         {services.map((service) => (
                             <ServiceCard
                                 key={service.id}

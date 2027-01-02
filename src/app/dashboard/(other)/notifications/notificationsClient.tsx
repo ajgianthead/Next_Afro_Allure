@@ -166,7 +166,7 @@ const NotificationsClient = ({ notifications: initial, businessId }: PageProps) 
     }
 
     return (
-        <div className="p-5" style={{ maxWidth: 680 }}>
+        <div className="aa-page">
             <div className="flex items-center justify-between mb-5">
                 <h1 style={{ fontSize: 22, fontWeight: 700, color: '#1A1818' }}>Notifications</h1>
                 <div className="flex items-center gap-2">
@@ -357,7 +357,7 @@ const DetailView = ({ noti, onBack }: { noti: AppointmentNotification; onBack: (
         : null
 
     return (
-        <div className="p-5" style={{ maxWidth: 680 }}>
+        <div className="aa-page">
             <button
                 onClick={onBack}
                 style={{

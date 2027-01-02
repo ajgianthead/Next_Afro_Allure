@@ -13,7 +13,7 @@ export function ServiceCard({ service, onClick }: ServiceCardProps) {
     return (
         <div
             onClick={onClick}
-            className="rounded-lg border bg-card p-4 w-[240px] min-h-[140px] cursor-pointer hover:bg-accent/50 transition-colors flex flex-col gap-2"
+            className="rounded-lg border bg-card p-4 min-w-0 sm:min-h-[140px] cursor-pointer hover:bg-accent/50 transition-colors flex flex-col gap-2"
         >
             {service.photo_url && (
                 <div className="relative w-full h-28 rounded-md overflow-hidden">

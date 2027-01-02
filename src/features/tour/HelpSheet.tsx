@@ -46,7 +46,7 @@ export function HelpSheet({ open, onClose }: HelpSheetProps) {
 
     return (
         <Sheet open={open} onOpenChange={o => { if (!o) onClose() }}>
-            <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto p-0">
+            <SheetContent side="right" className="!w-full sm:!max-w-md overflow-y-auto p-0">
                 <div className="p-6 border-b" style={{ borderColor: '#E8E2D6' }}>
                     <SheetHeader>
                         <SheetTitle

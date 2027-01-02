@@ -127,7 +127,7 @@ export function AppointmentsClient({
 
             <AppointmentsTour />
             <ManualBookingTour />
-            <div className="flex flex-col gap-4">
+            <div className="aa-page flex flex-col gap-4">
                 {/* Header: view switcher + date nav */}
                 <div data-tour="appointments-view-switcher" className="flex flex-col sm:flex-row sm:items-center gap-3">
                     <ViewSwitcher active={view} onChange={handleViewChange} />

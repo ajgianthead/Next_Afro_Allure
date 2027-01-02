@@ -23,6 +23,7 @@ import { ServicesStep } from '@/features/welcomeSetup/components/steps/ServicesS
 import { PoliciesStep } from '@/features/welcomeSetup/components/steps/PoliciesStep'
 import { StepsOutsideDialog } from '@/features/welcomeSetup/components/shared'
 import { getDepositAction, getSchedulingAction, saveDepositAction, saveSchedulingAction, type AdminSchedulingData, type DepositSetting } from '@/features/admin/server/actions'
+import '@/components/ui/controls.css'
 import { SchedulingSettings } from '@/features/availability/components/SchedulingSettings'
 import { ADMIN, buttonStyle } from '../../ui'
 
@@ -181,7 +182,7 @@ export function AdminSetup({ businessId, done }: { businessId: string; done: Par
     }
 
     return (
-        <div className="flex flex-col gap-3">
+        <div data-controls="" className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Setup sections">
                 {SECTIONS.map(s => (
                     <button key={s.key} type="button" role="tab" aria-selected={section === s.key} onClick={() => { setSection(s.key); setMsg(null) }}

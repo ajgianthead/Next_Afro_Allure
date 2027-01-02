@@ -9,7 +9,6 @@ const LINE = '#E8E2D6'
 const GOLD = '#C9974A'
 const SOFT = '#FAF7F2'
 
-const inputStyle = { borderColor: LINE, color: INK, backgroundColor: SOFT } as const
 
 function GrowthBadge() {
     return (
@@ -104,26 +103,23 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                                 <div key={i} className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
                                     <span>At least</span>
                                     <input type="number" min={1} aria-label={`Window ${i + 1} notice`} value={n}
-                                        onChange={e => setTier(i, Math.max(1, Number(e.target.value) || 1) * (unit === 'days' ? 24 : 1), t.percent)}
-                                        className="w-16 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
-                                    <select aria-label={`Window ${i + 1} unit`} value={unit} onChange={e => setTier(i, n * (e.target.value === 'days' ? 24 : 1), t.percent)}
-                                        className="rounded-lg border px-2 py-1" style={inputStyle}>
+                                        onChange={e => setTier(i, Math.max(1, Number(e.target.value) || 1) * (unit === 'days' ? 24 : 1), t.percent)} className="w-[72px] text-center" />
+                                    <select aria-label={`Window ${i + 1} unit`} value={unit} onChange={e => setTier(i, n * (e.target.value === 'days' ? 24 : 1), t.percent)}>
                                         <option value="hours">hours</option>
                                         <option value="days">days</option>
                                     </select>
                                     <span>before:</span>
                                     <input type="number" min={1} max={100} aria-label={`Window ${i + 1} percent`} value={t.percent}
-                                        onChange={e => setTier(i, t.hours, Math.min(100, Math.max(1, Number(e.target.value) || 1)))}
-                                        className="w-16 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
+                                        onChange={e => setTier(i, t.hours, Math.min(100, Math.max(1, Number(e.target.value) || 1)))} className="w-[72px] text-center" />
                                     <span>% back</span>
-                                    <button type="button" aria-label={`Remove window ${i + 1}`} onClick={() => edit({ tiers: value.tiers.filter((_, j) => j !== i) })} className="p-1" style={{ color: MUTED }}>
+                                    <button type="button" aria-label={`Remove window ${i + 1}`} onClick={() => edit({ tiers: value.tiers.filter((_, j) => j !== i) })} className="grid size-9 place-items-center" style={{ color: MUTED }}>
                                         <X size={14} />
                                     </button>
                                 </div>
                             )
                         })}
                         {value.tiers.length < 4 && (
-                            <button type="button" className="flex items-center gap-1 self-start text-xs font-medium" style={{ color: INK }}
+                            <button type="button" className="flex min-h-10 items-center gap-1 self-start text-sm font-medium" style={{ color: INK }}
                                 onClick={value.tiers.length === 0 ? () => edit({ tiers: [{ hours: 48, percent: 100 }] }) : needsGrowth(() => {
                                     const last = value.tiers[value.tiers.length - 1]
                                     edit({ tiers: [...value.tiers, { hours: Math.max(1, Math.floor(last.hours / 2)), percent: Math.max(1, Math.floor(last.percent / 2)) }] })
@@ -153,8 +149,7 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                             {value.payout === 'credit' && (
                                 <label className="flex items-center gap-2 text-sm" style={{ color: INK }}>
                                     Credit can be used for
-                                    <input type="number" min={7} max={365} aria-label="Credit days" value={value.creditDays} onChange={e => edit({ creditDays: Math.min(365, Math.max(7, Number(e.target.value) || 60)) })}
-                                        className="w-16 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
+                                    <input type="number" min={7} max={365} aria-label="Credit days" value={value.creditDays} onChange={e => edit({ creditDays: Math.min(365, Math.max(7, Number(e.target.value) || 60)) })} className="w-[72px] text-center" />
                                     days
                                 </label>
                             )}
@@ -167,8 +162,7 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest" style={{ color: MUTED }}>Keep a processing fee {!growth && <GrowthBadge />}</p>
                             <div className="flex flex-wrap items-center gap-3 text-sm" style={{ color: INK }}>
                                 <select aria-label="Processing fee" value={value.keepFee.kind}
-                                    onChange={e => (growth ? edit({ keepFee: { kind: e.target.value as RefundPolicy['keepFee']['kind'], value: e.target.value === 'flat' ? 300 : e.target.value === 'percent' ? 3 : 0 } }) : onUpgrade())}
-                                    className="rounded-lg border px-2 py-1" style={inputStyle}>
+                                    onChange={e => (growth ? edit({ keepFee: { kind: e.target.value as RefundPolicy['keepFee']['kind'], value: e.target.value === 'flat' ? 300 : e.target.value === 'percent' ? 3 : 0 } }) : onUpgrade())}>
                                     <option value="none">Refund in full</option>
                                     <option value="flat">Keep a flat amount</option>
                                     <option value="percent">Keep a percent</option>
@@ -176,15 +170,13 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                                 {value.keepFee.kind === 'flat' && (
                                     <label className="flex items-center gap-1">$
                                         <input type="number" min={0} max={50} step="0.01" aria-label="Fee dollars" value={value.keepFee.value / 100}
-                                            onChange={e => edit({ keepFee: { kind: 'flat', value: Math.min(5000, Math.max(0, Math.round(Number(e.target.value) * 100) || 0)) } })}
-                                            className="w-20 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
+                                            onChange={e => edit({ keepFee: { kind: 'flat', value: Math.min(5000, Math.max(0, Math.round(Number(e.target.value) * 100) || 0)) } })} className="w-20 text-center" />
                                     </label>
                                 )}
                                 {value.keepFee.kind === 'percent' && (
                                     <label className="flex items-center gap-1">
                                         <input type="number" min={0} max={20} aria-label="Fee percent" value={value.keepFee.value}
-                                            onChange={e => edit({ keepFee: { kind: 'percent', value: Math.min(20, Math.max(0, Number(e.target.value) || 0)) } })}
-                                            className="w-16 rounded-lg border px-2 py-1 text-center" style={inputStyle} />%
+                                            onChange={e => edit({ keepFee: { kind: 'percent', value: Math.min(20, Math.max(0, Number(e.target.value) || 0)) } })} className="w-[72px] text-center" />%
                                     </label>
                                 )}
                             </div>
@@ -201,8 +193,7 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                                     onChange={e => (growth ? edit({ lateCancelPercent: e.target.checked ? 50 : 0 }) : onUpgrade())} style={{ accentColor: GOLD }} />
                                 Charge
                                 <input type="number" min={1} max={100} aria-label="Late cancellation percent" disabled={!value.lateCancelPercent} value={value.lateCancelPercent || 50}
-                                    onChange={e => edit({ lateCancelPercent: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })}
-                                    className="w-16 rounded-lg border px-2 py-1 text-center disabled:opacity-50" style={inputStyle} />
+                                    onChange={e => edit({ lateCancelPercent: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} className="w-[72px] text-center disabled:opacity-50" />
                                 % of the service price for late cancellations
                             </label>
                             <p className="text-xs" style={{ color: MUTED }}>Clients agree to it and their card is saved securely when they book, even without a deposit. It’s charged automatically when they cancel late.</p>
@@ -215,22 +206,19 @@ export function RefundPolicySettings({ value, onChange, growth, saved, depositCe
                         <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
                             Up to
                             <input type="number" min={0} max={10} aria-label="Reschedules allowed" value={value.reschedules.max}
-                                onChange={e => edit({ reschedules: { ...value.reschedules, max: Math.min(10, Math.max(0, Number(e.target.value) || 0)) } })}
-                                className="w-14 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
+                                onChange={e => edit({ reschedules: { ...value.reschedules, max: Math.min(10, Math.max(0, Number(e.target.value) || 0)) } })} className="w-16 text-center" />
                             times, at least
                             <input type="number" min={0} max={30} aria-label="Reschedule notice days" value={Math.ceil(value.reschedules.minHours / 24)}
-                                onChange={e => edit({ reschedules: { ...value.reschedules, minHours: Math.min(30, Math.max(0, Number(e.target.value) || 0)) * 24 } })}
-                                className="w-14 rounded-lg border px-2 py-1 text-center" style={inputStyle} />
+                                onChange={e => edit({ reschedules: { ...value.reschedules, minHours: Math.min(30, Math.max(0, Number(e.target.value) || 0)) * 24 } })} className="w-16 text-center" />
                             days before. The deposit moves with the booking.
                         </div>
                     </div>
 
                     {/* Notes */}
-                    <label className="flex flex-col gap-1">
+                    <label className="aa-field">
                         <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: MUTED }}>Anything else clients should know</span>
                         <textarea rows={3} maxLength={1000} value={value.notes} onChange={e => onChange({ ...value, notes: e.target.value })}
-                            placeholder="e.g. Emergencies? Message me and I’ll work with you."
-                            className="w-full resize-none rounded-xl border px-3 py-2 text-sm" style={inputStyle} />
+                            placeholder="e.g. Emergencies? Message me and I’ll work with you." className="w-full resize-none" />
                     </label>
 
                     {problem ? (

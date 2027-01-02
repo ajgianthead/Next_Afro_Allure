@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { DateTime } from 'luxon'
 import { useManualBooking } from '../../hooks/useManualBooking'
 import { AppointmentEvent } from '../../types'
@@ -48,12 +48,21 @@ export function WeekView({ currentDate, onSelectEvent }: Props) {
 
     const today = DateTime.now().startOf('day')
 
+    // On a phone the week is wider than the screen: start at the chosen day, not always Monday.
+    const scroller = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const el = scroller.current
+        if (!el) return
+        const column = el.scrollWidth / 7
+        el.scrollLeft = column * (DateTime.fromJSDate(currentDate).weekday - 1) - (el.clientWidth - column) / 2
+    }, [currentDate])
+
     return (
         <div
             className="rounded-2xl overflow-hidden"
             style={{ border: '1px solid #E8E2D6', backgroundColor: '#FFFFFF' }}
         >
-            <div className="overflow-x-auto">
+            <div ref={scroller} className="overflow-x-auto">
                 <div className="flex" style={{ minWidth: 560 }}>
                     {weekDays.map((day, idx) => {
                         const isToday = day.hasSame(today, 'day')

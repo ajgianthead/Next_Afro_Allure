@@ -47,11 +47,10 @@ export function AgreementSettingsEditor({ value, onChange }: { value: AgreementS
                 help="Recommended: no surprises if the size, length or add-ons change at the appointment."
             />
             {value.priceChange.enabled && (
-                <label className="ml-7 flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                <label className="aa-field ml-7">
                     In your words (optional; {'{business}'} becomes your business name)
                     <textarea rows={3} maxLength={600} value={value.priceChange.text} onChange={e => onChange({ ...value, priceChange: { ...value.priceChange, text: e.target.value } })}
-                        placeholder={DEFAULT_PRICE_CHANGE_TEXT}
-                        className="w-full resize-none rounded-lg border px-2 py-1.5 text-sm" style={{ borderColor: LINE, color: INK, background: '#fff' }} />
+                        placeholder={DEFAULT_PRICE_CHANGE_TEXT} className="w-full resize-none" />
                 </label>
             )}
             <Toggle
@@ -74,16 +73,14 @@ export function AgreementSettingsEditor({ value, onChange }: { value: AgreementS
             />
             {value.waiver.enabled && (
                 <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: SOFT }}>
-                    <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    <label className="aa-field">
                         Title
-                        <input value={value.waiver.title} maxLength={80} onChange={e => onChange({ ...value, waiver: { ...value.waiver, title: e.target.value } })}
-                            className="h-9 rounded-lg border px-2 text-sm" style={{ borderColor: LINE, color: INK, background: '#fff' }} />
+                        <input value={value.waiver.title} maxLength={80} onChange={e => onChange({ ...value, waiver: { ...value.waiver, title: e.target.value } })} />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    <label className="aa-field">
                         Waiver text
                         <textarea rows={5} maxLength={4000} value={value.waiver.text} onChange={e => onChange({ ...value, waiver: { ...value.waiver, text: e.target.value } })}
-                            placeholder="e.g. I’ve told my stylist about any allergies or scalp conditions. I understand relaxers and color can cause irritation…"
-                            className="w-full resize-none rounded-lg border px-2 py-1.5 text-sm" style={{ borderColor: LINE, color: INK, background: '#fff' }} />
+                            placeholder="e.g. I’ve told my stylist about any allergies or scalp conditions. I understand relaxers and color can cause irritation…" className="w-full resize-none" />
                     </label>
                     {!value.waiver.text.trim() && <p className="text-xs" style={{ color: '#C83737' }}>Add the waiver text, or turn the waiver off.</p>}
                 </div>
