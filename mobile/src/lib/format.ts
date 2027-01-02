@@ -85,3 +85,15 @@ export function isOlder(version: string, than: string) {
 /** The address for every appointment between two moments. */
 export const rangePath = (from: DateTime, to: DateTime) =>
   `/appointments?from=${encodeURIComponent(from.toUTC().toISO()!)}&to=${encodeURIComponent(to.toUTC().toISO()!)}`
+
+/** The lowest price someone could pay for a service. */
+export function priceFrom(s: Service) {
+  const open = Object.values(s.styleOptions?.grid ?? {}).filter(c => c.available).map(c => c.price)
+  return open.length ? Math.min(...open) : s.priceCents
+}
+
+/** "$85.50" or "85.5" to 8550. Null when it isn't an amount. */
+export function toCents(text: string) {
+  const clean = text.replace(/[$,\s]/g, '')
+  return /^\d+(\.\d{0,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : null
+}

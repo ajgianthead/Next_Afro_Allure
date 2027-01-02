@@ -7,6 +7,14 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 25_000
+/** With no connection, renewing an old sign-in can keep trying for half a minute. Nobody should wait that long to see they're offline. */
+const SIGN_IN_MS = 10_000
+const OFFLINE = 'Couldn’t reach AfroAllure. Check your connection and try again.'
+
+const currentSession = () => new Promise<Awaited<ReturnType<typeof supabase.auth.getSession>>>((resolve, reject) => {
+  const timer = setTimeout(() => reject(new ApiError(OFFLINE, 'offline')), SIGN_IN_MS)
+  supabase.auth.getSession().then(resolve, () => reject(new ApiError(OFFLINE, 'offline'))).finally(() => clearTimeout(timer))
+})
 
 async function call(path: string, init: RequestInit, token: string) {
   const stop = new AbortController()
@@ -21,16 +29,16 @@ async function call(path: string, init: RequestInit, token: string) {
     throw new ApiError('AfroAllure isn’t answering right now. Try again in a minute.', 'server', res.status)
   } catch (e) {
     if (e instanceof ApiError) throw e
-    throw new ApiError('Couldn’t reach AfroAllure. Check your connection and try again.', 'offline')
+    throw new ApiError(OFFLINE, 'offline')
   } finally {
     clearTimeout(timer)
   }
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { data: { session }, error } = await supabase.auth.getSession()
+  const { data: { session }, error } = await currentSession()
   // A failed refresh without a connection isn't a sign-out.
-  if (!session) throw new ApiError(error ? 'Couldn’t reach AfroAllure. Check your connection and try again.' : 'Please sign in again.', error ? 'offline' : 'signed_out', error ? 0 : 401)
+  if (!session) throw new ApiError(error ? OFFLINE : 'Please sign in again.', error ? 'offline' : 'signed_out', error ? 0 : 401)
   try {
     return await call(path, init, session.access_token)
   } catch (e) {

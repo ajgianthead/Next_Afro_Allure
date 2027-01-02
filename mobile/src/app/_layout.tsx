@@ -56,6 +56,14 @@ function Screens() {
         <Stack.Screen name="appointment/[id]/refund" />
         <Stack.Screen name="client/[id]" />
         <Stack.Screen name="client/new" />
+        <Stack.Screen name="block-time" />
+        <Stack.Screen name="availability/index" />
+        <Stack.Screen name="availability/[day]" />
+        <Stack.Screen name="services" />
+        <Stack.Screen name="service/[id]" />
+        <Stack.Screen name="openings/index" />
+        <Stack.Screen name="openings/preview" />
+        <Stack.Screen name="earnings" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}><Stack.Screen name="sign-in" options={{ animation: 'fade' }} /></Stack.Protected>
     </Stack>

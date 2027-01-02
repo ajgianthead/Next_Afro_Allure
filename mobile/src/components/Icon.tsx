@@ -26,6 +26,11 @@ const PATHS = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.2"/>',
   doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="m3.500 17 5-4.500 4 3.500 3-2.500 5 4"/>',
+  coffee: '<path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v2.500M12 3v2.500"/>',
+  copy: '<rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15.500 5.500v-2h-12v12h2"/>',
+  cloud: '<path d="M3 3l18 18M8 7.500A6 6 0 0 1 17.500 11 4 4 0 0 1 20 17M15 18.500H7a4 4 0 0 1-1-7.800"/>',
+  lock: '<rect x="4.500" y="10.500" width="15" height="10" rx="3"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>',
 } as const
 
 export type IconName = keyof typeof PATHS

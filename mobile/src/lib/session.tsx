@@ -2,7 +2,8 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Reac
 import { AppState } from 'react-native'
 import { ApiError, get } from './api'
 import { forgetEverything } from './data'
-import { supabase } from './supabase'
+import { forgetSaved, keepAccount, savedAccount } from './saved'
+import { savedUserId, signOutHere, supabase } from './supabase'
 import type { Account } from './types'
 
 type State =
@@ -22,30 +23,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Supabase warns against waiting on its own calls in here, so this only notes who it is.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') setUserId(session?.user.id ?? null)
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && session)) setUserId(session?.user.id ?? null)
+      // Opening with no connection also gives nobody here, but the sign-in is still saved.
+      else if (event === 'INITIAL_SESSION') void savedUserId().then(setUserId)
     })
+    // Don't wait for the connection to find out who this is.
+    void savedUserId().then(id => { if (id) setUserId(now => (now === undefined ? id : now)) })
     return () => data.subscription.unsubscribe()
   }, [])
 
   const load = useCallback(async () => {
+    if (!userId) return
     const mine = ++latest.current
     try {
       const account = await get<Account>('/me')
-      if (mine === latest.current) setState({ at: 'ready', account })
+      if (mine !== latest.current) return
+      keepAccount(userId, account)
+      setState({ at: 'ready', account })
     } catch (e) {
       if (mine !== latest.current) return
       const err = e as ApiError
       // Already in and just lost the connection: stay where they are.
       setState(s => (s.at === 'ready' && err.code !== 'no_business' ? s : { at: 'problem', message: err.message, noBusiness: err.code === 'no_business' }))
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     if (userId === undefined) return
     latest.current++
     forgetEverything()
-    if (userId === null) { setState({ at: 'signedOut' }); return }
-    setState({ at: 'loading' })
+    if (userId === null) { forgetSaved(); setState({ at: 'signedOut' }); return }
+    // Opens straight away with what was saved for this person, then checks for changes.
+    const account = savedAccount(userId)
+    if (!account) forgetSaved()
+    setState(account ? { at: 'ready', account } : { at: 'loading' })
     void load()
   }, [userId, load])
 
@@ -57,8 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [userId, load])
 
   const retry = useCallback(() => { setState(s => (s.at === 'ready' ? s : { at: 'loading' })); void load() }, [load])
-  // This phone only: signing out here shouldn't sign out the website.
-  const signOut = useCallback(async () => { await supabase.auth.signOut({ scope: 'local' }) }, [])
+  const signOut = useCallback(async () => { await signOutHere(); setUserId(null) }, [])
 
   return <Ctx value={{ state, retry, signOut }}>{children}</Ctx>
 }

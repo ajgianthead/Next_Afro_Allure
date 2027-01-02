@@ -15,7 +15,7 @@ type BarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar
 function Bar({ state, emitter, navigateToTab }: BarProps) {
   const inset = useSafeAreaInsets()
   const [adding, setAdding] = useState(false)
-  const go = (path: '/new-appointment' | '/client/new') => { setAdding(false); router.push(path) }
+  const go = (path: '/new-appointment' | '/client/new' | '/block-time' | '/openings') => { setAdding(false); router.push(path) }
 
   const tab = (name: string) => {
     const i = state.routes.findIndex(r => r.name === name), route = state.routes[i], on = state.index === i, t = TABS[name]
@@ -42,7 +42,9 @@ function Bar({ state, emitter, navigateToTab }: BarProps) {
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add">
         <Card style={{ paddingVertical: 3 }}>
           <Item icon="cal" label="Appointment" sub="Book a client yourself" onPress={() => go('/new-appointment')} /><Line inset={50} />
-          <Item icon="users" label="Client" sub="Save someone new" onPress={() => go('/client/new')} />
+          <Item icon="coffee" label="Blocked time" sub="A break, errand or day off" onPress={() => go('/block-time')} /><Line inset={50} />
+          <Item icon="users" label="Client" sub="Save someone new" onPress={() => go('/client/new')} /><Line inset={50} />
+          <Item icon="image" label="Openings post" sub="Share your free times" onPress={() => go('/openings')} />
         </Card>
         <Button label="Close" kind="line" onPress={() => setAdding(false)} />
       </Sheet>

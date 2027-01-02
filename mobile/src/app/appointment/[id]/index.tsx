@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { call, text } from '@/components/appointments'
 import { Button, Card, Field, Line, LinkButton, Muted, Num, Pair, Pill, Problem, Row, Screen, Section, Segments, Sheet, T, Tan, Title, Waiting } from '@/components/ui'
+import { OfflineNote } from '@/components/Offline'
 import { useLoad, useSend } from '@/lib/data'
+import { savedAppointment } from '@/lib/saved'
 import { at, dayName, fullName, isOff, money, statusPill, timeRange, untilStart } from '@/lib/format'
 import { useAccount } from '@/lib/session'
 import { C } from '@/lib/theme'
@@ -23,7 +25,21 @@ export default function AppointmentScreen() {
   const [money_, setMoney] = useState<'return' | 'keep'>('return')
   const [done, setDone] = useState<string | null>(null)
 
-  if (!a) return <Screen refreshing={refreshing} onRefresh={refresh}><Waiting error={error} retry={refresh} /></Screen>
+  if (!a) {
+    // No connection: what Today and the calendar know about it is still worth showing.
+    const saved = error?.code === 'offline' ? savedAppointment(id) : undefined
+    return (
+      <Screen refreshing={refreshing} onRefresh={refresh}>
+        {saved ? (
+          <>
+            <Tan><Title size={27}>{fullName(saved.client)}</Title><T style={{ marginTop: 5 }}>{`${saved.service}, ${dayName(at(saved.start, tz))}`}</T><T>{timeRange(saved, tz)}</T></Tan>
+            <Card><Pair label="Still to pay" value={money(saved.balanceCents)} /></Card>
+            <OfflineNote /><Button label="Try again" kind="line" busy={refreshing} onPress={refresh} />
+          </>
+        ) : <Waiting error={error} retry={refresh} />}
+      </Screen>
+    )
+  }
 
   const can = (x: Action) => a.actions.includes(x)
   const name = a.client.firstName || 'the client', start = at(a.start, tz), pill = statusPill(a)

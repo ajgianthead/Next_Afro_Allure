@@ -1,7 +1,6 @@
-// Clients and services for the companion app.
+// Clients for the companion app.
 
 import { addCreateNewClient, getBusinessClients, type Client } from '@/app/dashboard/(other)/clients/actions'
-import { parseStyleOptions } from '@/features/services/pricing'
 import { appointmentSummary } from '../appointments'
 import { isUuid } from './appointments'
 import { MobileError, notFound, type MobileContext } from './route'
@@ -45,24 +44,4 @@ export async function addClient({ business, body }: MobileContext) {
     // Problems come back as plain words.
     if (typeof res === 'string') throw new MobileError(res)
     return toClient(res as Client)
-}
-
-export async function listServices({ supabase, business }: MobileContext) {
-    const [services, addons] = await Promise.all([
-        supabase.from('services').select('*').eq('business', business.business_id).order('name'),
-        supabase.from('service_addons').select('id, name, price').eq('business_id', business.business_id),
-    ])
-    if (services.error) throw new Error(services.error.message)
-    if (addons.error) throw new Error(addons.error.message)
-    const byId = new Map(addons.data.map(a => [a.id, { id: a.id, name: a.name, priceCents: a.price }]))
-    return services.data.map(s => ({
-        id: s.id,
-        name: s.name,
-        priceCents: s.price,
-        minutes: s.length,
-        photoUrl: s.photo_url,
-        addons: ((s.addons ?? []) as string[]).flatMap(id => byId.get(id) ?? []),
-        /** Size, length and hair choices, as in src/features/services/pricing.ts. */
-        styleOptions: parseStyleOptions(s.style_options),
-    }))
 }

@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#FAF7F2",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Saves the openings picture you made to your photos."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -29,7 +32,11 @@
       "expo-web-browser",
       [
         "expo-splash-screen",
-        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#FAF7F2" }
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#FAF7F2"
+        }
       ]
     ],
     "experiments": {

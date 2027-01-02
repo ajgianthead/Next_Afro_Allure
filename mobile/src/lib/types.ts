@@ -52,11 +52,42 @@ export type StyleOptions = {
 export type Service = {
   id: string
   name: string
+  description: string
+  category: string | null
   priceCents: number
   minutes: number
   photoUrl: string | null
   addons: { id: string; name: string; priceCents: number }[]
   styleOptions: StyleOptions | null
+}
+
+/** [start, end] in minutes from midnight; an end of 1440 is midnight. */
+export type Span = [number, number]
+export type Hours = {
+  id: string
+  name: string
+  /** Monday first. */
+  week: { working: boolean; hours: Span[]; breaks: Span[] }[]
+  /** Dates that differ. Null means the usual; no hours means a day off. */
+  dates: { date: string; hours: Span[] | null; breaks: Span[] | null }[]
+}
+
+export type Openings = {
+  days: { date: string; times: string[] }[]
+  services: string
+  link: string
+  caption: string
+  look: { background: string; text: string; accent: string; logoUrl: string | null }
+}
+
+export type Earnings = {
+  availableCents: number
+  pendingCents: number
+  monthCents: number
+  monthIsMore: boolean
+  nextPayout: { date: string; cents: number } | null
+  payments: { id: string; appointmentId: string | null; name: string; what: string; at: string; cents: number; refundedCents: number }[]
+  payouts: { id: string; date: string; cents: number; status: 'paid' | 'pending' | 'in_transit' | 'canceled' | 'failed'; last4: string | null }[]
 }
 
 export type PaymentQr = { paid: true } | { paid: false; url: string; amountCents: number }

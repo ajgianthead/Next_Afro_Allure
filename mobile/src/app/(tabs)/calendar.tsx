@@ -5,11 +5,13 @@ import { Pressable, View } from 'react-native'
 import { openAppointment } from '@/components/appointments'
 import { Icon } from '@/components/Icon'
 import { Button, Card, Grow, IconButton, Line, Muted, Num, Problem, Row, Screen, Segments, T, Title, Waiting } from '@/components/ui'
-import { useLoad } from '@/lib/data'
-import { at, clock, duration, fullName, isBooked, isOff, money, rangePath, timeRange } from '@/lib/format'
+import { OfflineBanner } from '@/components/Offline'
+import { useLoad, useSchedule } from '@/lib/data'
+import { at, clock, duration, fullName, isBooked, isOff, money, timeRange } from '@/lib/format'
+import { planFor, spanText } from '@/lib/hours'
 import { useAccount } from '@/lib/session'
 import { C, TONES } from '@/lib/theme'
-import type { Appointment } from '@/lib/types'
+import type { Appointment, Hours, Span } from '@/lib/types'
 import { useNow } from '@/lib/useNow'
 
 const HOUR = 56
@@ -31,7 +33,10 @@ export default function Calendar() {
   const chosen = picked ? DateTime.fromISO(picked, { zone: tz }) : now
   const day = (chosen.isValid ? chosen : now).startOf('day'), week = day.startOf('week')
   const days = Array.from({ length: 7 }, (_, i) => week.plus({ days: i }))
-  const list = useLoad<Appointment[]>(rangePath(week, week.plus({ weeks: 1 })))
+  const list = useSchedule(week, week.plus({ weeks: 1 }))
+  // The main schedule's breaks and days off. The calendar works without it.
+  const hours = useLoad<Hours[]>('/hours').data?.[0]
+  const plan = hours && planFor(hours, day)
   const all = (list.data ?? []).filter(a => !isOff(a))
   const on = (d: DateTime) => all.filter(a => at(a.start, tz).hasSame(d, 'day'))
   const shown = (view === 'day' ? on(day) : all).filter(isBooked)
@@ -64,14 +69,15 @@ export default function Calendar() {
       )}
       {!list.data ? <Waiting error={list.error} retry={list.refresh} /> : (
         <>
-          <Problem message={list.error?.message} />
+          {list.offline && list.savedAt ? <OfflineBanner at={list.savedAt} tz={tz} /> : <Problem message={list.error?.message} />}
           <Row gap={8} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.sand, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 }}>
             <Icon name="clock" size={16} color={C.goldText} />
             <T size={14} w={600}>{shown.length ? `${duration(minutes)} booked` : 'Nothing booked'}</T>
             <Grow>{shown.length > 0 && <Muted lines={1}>{`${shown.length} ${shown.length === 1 ? 'appt' : 'appts'}`}</Muted>}</Grow>
             {owed > 0 && <Num size={14}>{`${money(owed)} due`}</Num>}
           </Row>
-          {view === 'day' ? <DayView items={on(day)} day={day} now={now} tz={tz} /> : (
+          {view === 'day' && plan?.off && <Muted style={{ textAlign: 'center' }}>Day off</Muted>}
+          {view === 'day' ? <DayView items={on(day)} breaks={plan && !plan.off ? plan.breaks : []} day={day} now={now} tz={tz} /> : (
             <Card style={{ paddingVertical: 2, paddingHorizontal: 12 }}>
               {days.map((d, i) => <WeekRow key={d.toISODate()} d={d} items={on(d)} first={i === 0} today={d.hasSame(now, 'day')} tz={tz} open={() => { setPicked(d.toISODate()); setView('day') }} />)}
             </Card>
@@ -108,7 +114,7 @@ function WeekRow({ d, items, first, today, tz, open }: { d: DateTime; items: App
   )
 }
 
-function DayView({ items, day, now, tz }: { items: Appointment[]; day: DateTime; now: DateTime; tz: string }) {
+function DayView({ items, breaks, day, now, tz }: { items: Appointment[]; breaks: { span: Span; blocked: boolean }[]; day: DateTime; now: DateTime; tz: string }) {
   // Where each sits on the day, in hours. Past midnight stops at the bottom.
   const blocks = items.map((a, i) => {
     const s = at(a.start, tz), e = at(a.end, tz)
@@ -130,6 +136,14 @@ function DayView({ items, day, now, tz }: { items: Appointment[]; day: DateTime;
         <View key={h} style={{ position: 'absolute', left: 0, right: 0, top: (h - first) * HOUR, borderTopWidth: 1, borderTopColor: C.sand }}>{h < last && <Muted size={12.5} style={{ marginTop: 3 }}>{`${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`}</Muted>}</View>
       ))}
       <View style={{ position: 'absolute', left: 52, right: 0, top: 0, bottom: 0 }}>
+        {/* Under the appointments, so one booked over a break still shows. */}
+        {breaks.map(({ span, blocked }) => ({ a: Math.max(span[0] / 60, first), b: Math.min(span[1] / 60, last), span, name: blocked ? 'Blocked' : 'Break' })).filter(({ a, b }) => b > a).map(({ a, b, span, name }) => (
+          <Pressable key={span.join('-')} onPress={() => router.push('/availability')} accessibilityRole="button" accessibilityLabel={`${name}, ${spanText(span)}`}
+            style={{ position: 'absolute', left: 0, right: 0, top: (a - first) * HOUR + 2, height: (b - a) * HOUR - 4, borderRadius: 8, overflow: 'hidden', paddingLeft: 15, paddingRight: 10, paddingVertical: b - a < 0.8 ? 2 : 7, backgroundColor: GREY.fill }}>
+            <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: GREY.bar }} />
+            <Row gap={8}><Grow><T size={14} w={600} color={C.warm} lines={1}>{name}</T></Grow><T size={13} color={C.warm} lines={1}>{spanText(span)}</T></Row>
+          </Pressable>
+        ))}
         {blocks.map(({ a, i, from, to, lane, lanes }) => {
           const tall = (to - from) * HOUR - 4
           return (
