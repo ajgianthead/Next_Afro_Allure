@@ -5,6 +5,7 @@ import { createClient } from "@/app/utils/supabase/server";
 import { BookingSettings, PaymentConfig } from "./bookingSettingsClient";
 import { stripe } from "@/lib/stripe/stripeClient";
 import { registerPaymentMethodDomains } from "@/lib/stripe/paymentMethodDomains";
+import { paymentConfigId, paymentMethodChanges } from "@/lib/stripe/paymentMethodChoices";
 import { effectivePlanType, type PlanType } from "@/lib/beta";
 import { NO_SHOW_FEE_OFF, parseNoShowFee } from "@/features/noShowFees/noShowFee";
 import { parseLateFee } from "@/features/lateFees/lateFee";
@@ -17,22 +18,15 @@ import { onlyExistingColumns } from '@/lib/db/columns'
 export const handleBookingSettings = async (
     bookingSettings: any,
     businessId: string,
-    paymentConfigId: string,
-    paymentConfig: PaymentConfig,
-    ogPaymentConfig: any
+    paymentConfig: PaymentConfig | null,
+    /** The payment methods as last saved. */
+    savedPaymentConfig: PaymentConfig | null
 ) => {
     const supabase = await createClient()
 
-    const oldPayConfig = JSON.stringify({
-        google_pay: { display_preference: { preference: ogPaymentConfig.google_pay?.display_preference.preference } },
-        apple_pay: { display_preference: { preference: ogPaymentConfig.apple_pay?.display_preference.preference } },
-        amazon_pay: { display_preference: { preference: ogPaymentConfig.amazon_pay?.display_preference.preference } },
-        cashapp: { display_preference: { preference: ogPaymentConfig.cashapp?.display_preference.preference } },
-    })
-
     const { data: bizData } = await supabase
         .from('business_users')
-        .select('completed_stripe_onboarding, stripe_acc_id, url_name, plan_type, account_settings')
+        .select('completed_stripe_onboarding, stripe_acc_id, url_name, plan_type, account_settings, payment_method_config_id')
         .eq('business_id', businessId)
         .maybeSingle()
 
@@ -44,27 +38,8 @@ export const handleBookingSettings = async (
     // (locked in the page on Starter); the server enforces it too.
     if (effectivePlanType(bizData?.plan_type as PlanType | null) === 'STARTER') {
         const off = { display_preference: { preference: 'off' as const } }
-        paymentConfig = { ...paymentConfig, apple_pay: off, google_pay: off, cashapp: off, amazon_pay: off }
+        paymentConfig = { ...paymentConfig!, apple_pay: off, google_pay: off, cashapp: off, amazon_pay: off }
     }
-
-    // Only call Stripe API when the payment config actually changed
-    if (JSON.stringify(paymentConfig) !== oldPayConfig) {
-        await stripe.paymentMethodConfigurations.update(
-            paymentConfigId,
-            {
-                google_pay: { display_preference: { preference: paymentConfig.google_pay.display_preference.preference } },
-                apple_pay: { display_preference: { preference: paymentConfig.apple_pay.display_preference.preference } },
-                amazon_pay: { display_preference: { preference: paymentConfig.amazon_pay.display_preference.preference } },
-                cashapp: { display_preference: { preference: paymentConfig.cashapp.display_preference.preference } },
-            },
-            { stripeAccount: bizData?.stripe_acc_id! }
-        )
-    }
-    // Apple Pay / Google Pay only show on addresses registered on the
-    // business's Stripe account. Checked on every save, so businesses set up
-    // before registration existed get theirs too (already-registered ones are skipped).
-    const walletOn = [paymentConfig.apple_pay, paymentConfig.google_pay].some(m => m?.display_preference.preference === 'on')
-    if (walletOn && bizData?.completed_stripe_onboarding) await registerPaymentMethodDomains(bizData.stripe_acc_id, bizData.url_name)
 
     // Refund policy and agreements. Growth options are checked here too; a
     // policy already saved with them keeps working unchanged on Starter.
@@ -141,5 +116,26 @@ export const handleBookingSettings = async (
         .select('booking_policies')
 
     if (error) return error
+
+    // Stripe last, and never in the way: a business without payments set up, or
+    // whose Stripe account can't be reached, still saves everything above.
+    if (bizData?.completed_stripe_onboarding) {
+        const changes = paymentMethodChanges(paymentConfig, savedPaymentConfig)
+        if (changes) {
+            try {
+                const configId = paymentConfigId(bizData.payment_method_config_id)
+                if (!configId || !bizData.stripe_acc_id) throw new Error('no payment method configuration')
+                await stripe.paymentMethodConfigurations.update(configId, changes, { stripeAccount: bizData.stripe_acc_id })
+            } catch (err) {
+                console.error(`Could not update payment methods for business ${businessId}:`, err)
+                return { warning: 'Your settings are saved, but your payment methods couldn’t be updated. Check your payments setup under Monetization, then try again.' }
+            }
+        }
+        // Apple Pay / Google Pay only show on addresses registered on the
+        // business's Stripe account. Checked on every save, so businesses set up
+        // before registration existed get theirs too (already-registered ones are skipped).
+        const walletOn = [paymentConfig?.apple_pay, paymentConfig?.google_pay].some(m => m?.display_preference.preference === 'on')
+        if (walletOn) await registerPaymentMethodDomains(bizData.stripe_acc_id, bizData.url_name)
+    }
     return data
 }

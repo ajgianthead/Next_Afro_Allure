@@ -1,5 +1,6 @@
 'use server'
 
+import { paymentConfigId } from '@/lib/stripe/paymentMethodChoices'
 import { stripe } from "@/lib/stripe/stripeClient"
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { calculateApplicationFee } from "@/lib/fees"
@@ -98,7 +99,7 @@ export const createCheckoutAction = async (params: {
             type: appointmentType ?? '',
             ...(isBalance ? { [TIP_METADATA_KEY]: '0' } : {}),
         },
-        payment_method_configuration: data.payment_method_config_id || undefined,
+        payment_method_configuration: paymentConfigId(data.payment_method_config_id) ?? undefined,
         application_fee_amount: calculateApplicationFee(price, tier),
     }, { stripeAccount })
 
