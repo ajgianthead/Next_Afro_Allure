@@ -96,7 +96,6 @@ interface PageProps {
         reschedule_limit: number | null;
         updated_at: string;
     },
-    paymentConfigId?: string,
     paymentConfig?: any
     /** Services and availabilities, for the Scheduling options and preview. */
     schedulingData?: { services: (BookableService & { availability?: string | null })[]; availabilities: PreviewAvailability[] }
@@ -118,7 +117,7 @@ const SECTION_TITLES: Record<BookingSettingsSection, { title: string; caption: s
     policies: { title: 'Policies & agreements', caption: 'Refunds, cancellations, reschedules and what clients agree to' },
 }
 
-export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, paymentConfigId, schedulingData, section }: PageProps & { section?: BookingSettingsSection }) {
+export default function BookingSettingsClient({ businessUser, policyData, paymentConfig, schedulingData, section }: PageProps & { section?: BookingSettingsSection }) {
     // One page per sidebar item; no section = everything (tours use this).
     const show = (s: BookingSettingsSection) => !section || section === s
     const [bookingPolicy, setBookingPolicy] = useState<BookingSettings>({
@@ -158,6 +157,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         } : null
     )
 
+    const [savedPaymentMethods, setSavedPaymentMethods] = useState(paymentMethodConfig)
     const [isLoading, setIsLoading] = useState(false)
     const [saveMessage, setSaveMessage] = useState<{ ok: boolean; text: string } | null>(null)
     const growth = effectivePlanType(businessUser.plan_type) === 'GROWTH'
@@ -764,13 +764,17 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                     setSaveMessage(null)
                     const clone = { ...bookingPolicy, bookAheadValue: `${bookingAdvanceValue} ${unitOfTime}` }
                     try {
-                        const res: any = await handleBookingSettings(clone, businessUser.business_id, paymentConfigId!, paymentMethodConfig!, { ...paymentConfig })
+                        const res: any = await handleBookingSettings(clone, businessUser.business_id, paymentMethodConfig, savedPaymentMethods)
                         if (res && !Array.isArray(res) && (res.error || res.message)) setSaveMessage({ ok: false, text: res.error ?? res.message })
                         else if (res === false) setSaveMessage({ ok: false, text: 'Finish payments setup before turning on deposits.' })
                         else {
                             setSavedRefundPolicy(bookingPolicy.refundPolicy)
                             setSavedScheduling(bookingPolicy.scheduling)
-                            setSaveMessage({ ok: true, text: 'Saved.' })
+                            if (res?.warning) setSaveMessage({ ok: false, text: res.warning })
+                            else {
+                                setSavedPaymentMethods(paymentMethodConfig)
+                                setSaveMessage({ ok: true, text: 'Saved.' })
+                            }
                         }
                     } catch {
                         setSaveMessage({ ok: false, text: 'Something went wrong. Please try again.' })

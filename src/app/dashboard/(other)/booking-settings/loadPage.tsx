@@ -3,6 +3,7 @@ import { createClient } from "@/app/utils/supabase/server";
 import { fetchBusinessUser, fetchUser } from "../actions";
 import BookingSettingsClient, { type BookingSettingsSection } from "./bookingSettingsClient";
 import { stripe } from "@/lib/stripe/stripeClient";
+import { paymentConfigId } from "@/lib/stripe/paymentMethodChoices";
 
 
 /** Everything the Booking Settings pages need (the active policy, payment methods, services). */
@@ -58,12 +59,15 @@ export async function BookingSettingsPage({ section }: { section?: BookingSettin
         }
     }
 
+    // The page still opens (and saves) when Stripe can't be reached for this account.
     let paymentConfig;
-    if (businessUser.completed_stripe_onboarding) {
-        paymentConfig = await stripe.paymentMethodConfigurations.retrieve(
-            businessUser.payment_method_config_id,
-            { stripeAccount: businessUser.stripe_acc_id! }
-        )
+    const configId = paymentConfigId(businessUser.payment_method_config_id)
+    if (businessUser.completed_stripe_onboarding && configId) {
+        try {
+            paymentConfig = await stripe.paymentMethodConfigurations.retrieve(configId, { stripeAccount: businessUser.stripe_acc_id! })
+        } catch (err) {
+            console.error(`Could not load payment methods for business ${businessUser.business_id}:`, err)
+        }
     }
 
     // For the Scheduling section's options and live preview.
@@ -77,7 +81,6 @@ export async function BookingSettingsPage({ section }: { section?: BookingSettin
             <BookingSettingsClient
                 schedulingData={{ services: (services ?? []) as any, availabilities: (availabilities ?? []) as any }}
                 paymentConfig={{ ...paymentConfig }}
-                paymentConfigId={businessUser.payment_method_config_id}
                 policyData={data}
                 businessUser={businessUser}
                 section={section}
