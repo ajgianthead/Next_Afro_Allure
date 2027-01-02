@@ -5,6 +5,10 @@ import { Joyride, EVENTS, STATUS, ACTIONS } from 'react-joyride'
 import type { Step, EventData } from 'react-joyride'
 import { ensureTimezoneAction, markTourComplete } from './actions'
 import { WelcomeSetupModal } from '@/features/welcomeSetup/components/WelcomeSetupModal'
+import { TermsDialog } from '@/features/updates/components/TermsDialog'
+import { WhatsNewDialog } from '@/features/updates/components/WhatsNewDialog'
+import type { Release } from '@/features/updates/releases'
+import { markUpdateSeenAction } from '@/features/updates/server/actions'
 import { LiveSiteDialog } from '@/features/freeSite/components/LiveSiteDialog'
 import { browserTimezone } from '@/lib/timezone'
 import { TOUR_STEPS } from './tourSteps'
@@ -31,6 +35,8 @@ interface TourContextValue {
     // The fn may return a Promise — TourProvider waits for it before resuming.
     registerStepSetup: (key: string, fn: () => Promise<void> | void) => void
     unregisterStepSetup: (key: string) => void
+    /** Opens "What's new" again (Help & Tours). Null when there's no update to show. */
+    openWhatsNew: (() => void) | null
 }
 
 export const TourContext = createContext<TourContextValue>({
@@ -42,6 +48,7 @@ export const TourContext = createContext<TourContextValue>({
     isTourComplete: () => false,
     registerStepSetup: () => {},
     unregisterStepSetup: () => {},
+    openWhatsNew: null,
 })
 
 interface TourProviderProps {
@@ -52,9 +59,15 @@ interface TourProviderProps {
     hasTimezone?: boolean
     /** Signed up at /free-booking and the site isn't live yet: it goes live first, then the welcome setup. */
     freeSitePending?: boolean
+    /** Updated terms they haven't agreed to yet: nothing else opens until they do. */
+    needsTerms?: boolean
+    /** The newest product update. */
+    release?: Release | null
+    /** They haven't been shown it yet. */
+    unseenRelease?: boolean
 }
 
-export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true, freeSitePending = false }: TourProviderProps) {
+export function TourProvider({ children, toursCompleted: initial, businessId, isOnboarded, hasTimezone = true, freeSitePending = false, needsTerms = false, release: newest = null, unseenRelease = false }: TourProviderProps) {
     const [showLiveSite, setShowLiveSite] = useState(freeSitePending)
     const [toursCompleted, setToursCompleted] = useState<Record<string, boolean>>(initial)
     // New businesses go through the welcome setup (location, hours,
@@ -63,7 +76,13 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
     const [showWelcome, setShowWelcome] = useState(
         isOnboarded && !initial?.welcome && !initial?.dashboard
     )
-    const showWelcomeRef = useRef(showWelcome)
+    // One window at a time: terms, then the site going live, the welcome setup, or what's new.
+    const [showTerms, setShowTerms] = useState(needsTerms)
+    // Kept as it was when the page opened, so the window never changes while it's being read.
+    const [release] = useState(newest)
+    const [showNews, setShowNews] = useState(unseenRelease && !showWelcome && !freeSitePending)
+    // Tours wait while any of them is open.
+    const holdToursRef = useRef(showWelcome || needsTerms || showNews)
     const pendingTourRef = useRef<string | null>(null)
 
     // Save the business's timezone once so emails/reminders show local times.
@@ -94,8 +113,8 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
     const startTour = useCallback((name: string) => {
         const tourSteps = TOUR_STEPS[name]
         if (!tourSteps || tourSteps.length === 0) return
-        // Page tours fire on mount; hold them until the welcome modal is done.
-        if (showWelcomeRef.current) {
+        // Page tours fire on mount; hold them until the windows above are done.
+        if (holdToursRef.current) {
             pendingTourRef.current = name
             return
         }
@@ -108,6 +127,20 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
             setRun(true)
         }, 50)
     }, [])
+
+    const releaseTours = () => {
+        holdToursRef.current = false
+        const pending = pendingTourRef.current
+        pendingTourRef.current = null
+        if (pending) setTimeout(() => startTour(pending), 400)
+    }
+
+    // Shown once: saved as soon as it's on screen.
+    const newsOpen = showNews && !showTerms
+    useEffect(() => {
+        if (newsOpen && unseenRelease && release) markUpdateSeenAction(release.id).catch(() => {})
+    }, [newsOpen, unseenRelease, release])
+    const openWhatsNew = useCallback(() => setShowNews(true), [])
 
     const endTour = useCallback((name: string, skipped = false) => {
         setRun(false)
@@ -206,18 +239,18 @@ export function TourProvider({ children, toursCompleted: initial, businessId, is
             isTourComplete,
             registerStepSetup,
             unregisterStepSetup,
+            openWhatsNew: release ? openWhatsNew : null,
         }}>
             {children}
-            <LiveSiteDialog open={showLiveSite} onClose={() => setShowLiveSite(false)} />
+            <TermsDialog open={showTerms} onAgreed={() => { setShowTerms(false); if (!showWelcome && !showNews) releaseTours() }} />
+            {release && <WhatsNewDialog release={release} open={newsOpen} onClose={() => { setShowNews(false); releaseTours() }} />}
+            <LiveSiteDialog open={showLiveSite && !showTerms} onClose={() => setShowLiveSite(false)} />
             <WelcomeSetupModal
-                open={showWelcome && !showLiveSite}
+                open={showWelcome && !showLiveSite && !showTerms}
                 onComplete={() => {
-                    showWelcomeRef.current = false
                     setShowWelcome(false)
                     setToursCompleted(prev => ({ ...prev, welcome: true }))
-                    const pending = pendingTourRef.current
-                    pendingTourRef.current = null
-                    if (pending) setTimeout(() => startTour(pending), 400)
+                    releaseTours()
                 }}
             />
             <Joyride

@@ -38,7 +38,7 @@ const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 // 16px text stops iOS Safari from zooming into focused inputs; min-w-0 +
 // appearance-none stop native time inputs from forcing their intrinsic
 // width and overflowing the modal on iPhones.
-const INPUT_CLASS = "h-10 w-full min-w-0 max-w-full appearance-none text-base sm:text-sm [&::-webkit-date-and-time-value]:text-left"
+const INPUT_CLASS = "w-full min-w-0 max-w-full"
 
 export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial, stripeCustomerId, businessId, canTakeOnlinePayments, schedules }: {
     planType: 'STARTER' | 'GROWTH';
@@ -316,7 +316,7 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
                                     size={'sm'}
                                     variant="outline"
                                     data-empty={!form?.date}
-                                    className="h-10 w-full sm:w-70 justify-start text-left font-normal data-[empty=true]:text-muted-foreground"
+                                    className="h-[var(--aa-control)] w-full sm:w-70 justify-start rounded-[10px] border-[#DCD4C6] focus-visible:border-[#1A1818] focus-visible:ring-[#1A1818]/10 text-left font-normal data-[empty=true]:text-muted-foreground"
                                 >
                                     <CalendarIcon />
                                     {form?.date
@@ -376,7 +376,7 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
                     <div className="flex flex-col gap-2 min-w-0">
                         <Caption className="font-semibold">Service</Caption>
                         <Select value={form?.serviceId || undefined} onValueChange={handleServiceChange}>
-                            <SelectTrigger data-testid='select-service-btn' size="sm" className="h-10 w-full sm:w-60 text-base sm:text-sm">
+                            <SelectTrigger data-testid='select-service-btn' size="sm" className="w-full sm:w-60">
                                 <SelectValue placeholder='Select a service' className="text-sm" />
                             </SelectTrigger>
                             <SelectContent data-testid='service-name' className="z-9999">
@@ -435,11 +435,11 @@ export const CreateAppointmentModal = ({ planType, monthlyBookingCount, hadTrial
 
                     <div className="flex flex-col gap-2 min-w-0">
                         <Caption className="font-semibold">Client Information</Caption>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
-                            <Input data-testid={'first-name'} autoComplete="off" value={form?.clientData.firstName ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, firstName: e.target.value } })} className={INPUT_CLASS} placeholder='First Name' />
-                            <Input data-testid={'last-name'} autoComplete="off" value={form?.clientData.lastName ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, lastName: e.target.value } })} className={INPUT_CLASS} placeholder='Last Name' />
-                            <Input data-testid={'email'} type="email" inputMode="email" autoComplete="off" value={form?.clientData.email ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, email: e.target.value } })} className={INPUT_CLASS} placeholder="Email" />
-                            <Input data-testid={'phone-number'} type="tel" inputMode="tel" autoComplete="off" value={form?.clientData.phoneNumber ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, phoneNumber: e.target.value } })} className={INPUT_CLASS} placeholder="Phone Number" />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                            <label className="aa-field">First name<Input data-testid={'first-name'} autoComplete="off" value={form?.clientData.firstName ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, firstName: e.target.value } })} className={INPUT_CLASS} /></label>
+                            <label className="aa-field">Last name<Input data-testid={'last-name'} autoComplete="off" value={form?.clientData.lastName ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, lastName: e.target.value } })} className={INPUT_CLASS} /></label>
+                            <label className="aa-field">Email<Input data-testid={'email'} type="email" inputMode="email" autoComplete="off" value={form?.clientData.email ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, email: e.target.value } })} className={INPUT_CLASS} /></label>
+                            <label className="aa-field">Phone number<Input data-testid={'phone-number'} type="tel" inputMode="tel" autoComplete="off" value={form?.clientData.phoneNumber ?? ''} onChange={(e) => updateForm({ clientData: { ...form!.clientData, phoneNumber: e.target.value } })} className={INPUT_CLASS} /></label>
                         </div>
                     </div>
                     <div>

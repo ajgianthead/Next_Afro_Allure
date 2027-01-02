@@ -39,7 +39,7 @@ export function BookingWindowSettings({ value, onChange, bookAhead, timezone, ro
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid gap-2" role="radiogroup" aria-label="When clients can book">
+            <div className="grid gap-2 lg:grid-cols-3" role="radiogroup" aria-label="When clients can book">
                 {modes.map(m => {
                     const on = value.mode === m.mode
                     return (
@@ -61,19 +61,19 @@ export function BookingWindowSettings({ value, onChange, bookAhead, timezone, ro
 
             {value.mode === 'monthly' && (
                 <div className="grid gap-3 rounded-xl p-3 sm:grid-cols-3" style={{ background: '#FAF7F2' }}>
-                    <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    <label className="aa-field">
                         Release day
-                        <select value={value.day} onChange={e => onChange({ ...value, day: Number(e.target.value) })} className="h-10 rounded-lg border px-2 text-sm" style={{ borderColor: LINE, color: INK }}>
+                        <select value={value.day} onChange={e => onChange({ ...value, day: Number(e.target.value) })}>
                             {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{ordinal(d)} of the month</option>)}
                         </select>
                     </label>
-                    <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    <label className="aa-field">
                         Opening time
-                        <input type="time" value={value.time} step={900} onChange={e => onChange({ ...value, time: e.target.value || '09:00' })} className="h-10 rounded-lg border px-2 text-sm" style={{ borderColor: LINE, color: INK }} />
+                        <input type="time" value={value.time} step={900} onChange={e => onChange({ ...value, time: e.target.value || '09:00' })} />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                    <label className="aa-field">
                         Opens
-                        <select value={value.months} onChange={e => onChange({ ...value, months: Number(e.target.value) })} className="h-10 rounded-lg border px-2 text-sm" style={{ borderColor: LINE, color: INK }}>
+                        <select value={value.months} onChange={e => onChange({ ...value, months: Number(e.target.value) })}>
                             <option value={1}>Next month</option>
                             <option value={2}>The next 2 months</option>
                             <option value={3}>The next 3 months</option>
@@ -83,10 +83,9 @@ export function BookingWindowSettings({ value, onChange, bookAhead, timezone, ro
             )}
 
             {value.mode === 'until' && (
-                <label className="flex flex-col gap-1 text-xs" style={{ color: MUTED }}>
+                <label className="aa-field">
                     Clients can book through
-                    <input type="date" value={value.date} min={now.toISODate()!} onChange={e => onChange({ mode: 'until', date: e.target.value })}
-                        className="h-10 max-w-[220px] rounded-lg border px-2 text-sm" style={{ borderColor: LINE, color: INK }} />
+                    <input type="date" value={value.date} min={now.toISODate()!} onChange={e => onChange({ mode: 'until', date: e.target.value })} className="max-w-[220px]" />
                 </label>
             )}
 

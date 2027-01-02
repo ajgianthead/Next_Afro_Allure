@@ -15,7 +15,7 @@ const STATUS_MESSAGES = {
 
 export function OnboardingGate({ onboardingLink, status }: OnboardingGateProps) {
     return (
-        <div className="p-4 sm:p-6 max-w-xl">
+        <div className="aa-page">
             <div className="mb-6">
                 <h1 className="text-lg font-semibold" style={{ fontFamily: SERIF, color: '#1A1818' }}>
                     Monetization

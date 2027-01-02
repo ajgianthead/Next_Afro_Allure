@@ -236,14 +236,14 @@ export function RefundPanel({ appointmentId, onBack, onRefunded }: Props) {
                                 <div className="flex flex-col gap-1">
                                     <div className="flex items-center rounded-xl px-3 h-10" style={{ border: '1px solid #E8E2D6' }}>
                                         <span className="text-sm mr-1" style={{ color: '#6F6863' }}>$</span>
-                                        <input
+                                        <input data-bare=""
                                             inputMode="decimal"
                                             autoFocus
                                             value={customAmount}
                                             disabled={submitting}
                                             onChange={(e) => { setCustomAmount(e.target.value); setConfirming(false) }}
                                             placeholder="0.00"
-                                            className="flex-1 text-sm outline-none bg-transparent"
+                                            className="flex-1 outline-none bg-transparent"
                                             style={{ color: '#1A1818' }}
                                         />
                                     </div>
@@ -254,7 +254,7 @@ export function RefundPanel({ appointmentId, onBack, onRefunded }: Props) {
 
                         {/* Reason + note */}
                         <div className="flex flex-col gap-2">
-                            <label htmlFor="refund-reason" className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#6F6863' }}>
+                            <label htmlFor="refund-reason" className="aa-label">
                                 Reason
                             </label>
                             <select
@@ -262,8 +262,6 @@ export function RefundPanel({ appointmentId, onBack, onRefunded }: Props) {
                                 value={reason}
                                 disabled={submitting}
                                 onChange={(e) => setReason(e.target.value as RefundReason)}
-                                className="rounded-xl px-3 h-10 text-sm bg-transparent outline-none"
-                                style={{ border: '1px solid #E8E2D6', color: '#1A1818' }}
                             >
                                 {REFUND_REASONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                             </select>
@@ -274,8 +272,7 @@ export function RefundPanel({ appointmentId, onBack, onRefunded }: Props) {
                                 onChange={(e) => setNote(e.target.value)}
                                 rows={2}
                                 placeholder="Internal note (optional)"
-                                className="rounded-xl px-3 py-2 text-sm outline-none resize-none bg-transparent"
-                                style={{ border: '1px solid #E8E2D6', color: '#1A1818' }}
+                                className="resize-none"
                             />
                         </div>
 

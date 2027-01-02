@@ -1,0 +1,121 @@
+/* One look for every form control and label in the dashboard.
+
+   Applies to the whole page under [data-dashboard] (dialogs render outside the
+   layout, hence body:has), and inside [data-controls] for dashboard pieces
+   reused elsewhere. Left alone: the website builder (.bld has its own
+   controls) and inputs marked data-bare, which sit in a box that already
+   draws the border. So inputs here need only layout classes (width, margin). */
+@layer theme, base, components, utilities;
+
+:root { --aa-control: 40px; --aa-control-text: 14px; }
+@media (pointer: coarse), (max-width: 639px) {
+    /* Big enough to tap; 16px text stops iPhones zooming in on focus. */
+    :root { --aa-control: 44px; --aa-control-text: 16px; }
+}
+
+@layer components {
+    :is(body:has([data-dashboard]), [data-controls]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):not([data-bare], .bld :not([data-controls] *)) {
+        padding-inline: 12px;
+    }
+    :is(body:has([data-dashboard]), [data-controls]) textarea:not([data-bare], .bld :not([data-controls] *)) { padding-block: 10px; }
+
+    /* A label above its control: <label className="aa-field">Name <input /></label> */
+    .aa-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .aa-field :is(input, select, textarea) { width: 100%; }
+
+    /* Every dashboard page: the full width, one set of margins. */
+    .aa-page { width: 100%; padding: 16px 16px 64px; }
+    @media (min-width: 640px) { .aa-page { padding: 24px 24px 64px; } }
+    /* Two stacks of settings cards side by side once there's room. */
+    .aa-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (min-width: 1180px) { .aa-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* Save stays in reach on long pages. */
+    .aa-savebar { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #E8E2D6; background: #fff; }
+    @media (min-width: 640px) { .aa-savebar { margin-inline: -24px; padding-inline: 24px; } }
+    .aa-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+}
+
+/* Mantine's reset (outside any layer) makes every button inherit its text size
+   and weight, which beats Tailwind's text-sm, font-medium… Undo it here. */
+body:has([data-dashboard]) button:not([class*="Mui"], [class*="mantine-"], .bld *) { font: revert-layer; }
+
+/* Zero-specificity colors, so a class can still change them. */
+:where(body:has([data-dashboard]), [data-controls]) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, [data-slot="select-trigger"]):where(:not([data-bare], .bld :not([data-controls] *))) {
+    border: 1px solid #DCD4C6;
+    background-color: #fff;
+    color: #1A1818;
+}
+
+:is(body:has([data-dashboard]), [data-controls]) {
+    & :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, [data-slot="select-trigger"]):not([data-bare], .bld :not([data-controls] *)) {
+        border-radius: 10px;
+        font-size: var(--aa-control-text);
+        font-weight: 400;
+        line-height: 1.4;
+        letter-spacing: normal;
+        text-transform: none;
+        box-shadow: none;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        &:not(textarea) { height: var(--aa-control); }
+        &:focus-visible { border-color: #1A1818; box-shadow: 0 0 0 3px rgba(26, 24, 24, 0.1); }
+        &[aria-invalid="true"] { border-color: #C83737; }
+        &::placeholder { color: #8F867D; opacity: 1; }
+        &:disabled { background-color: #FAF7F2; }
+    }
+    & :is(input, textarea)[data-bare] { font-size: var(--aa-control-text); font-weight: 400; }
+    & select:not(.bld :not([data-controls] *)) {
+        max-width: 100%;
+        cursor: pointer;
+        appearance: none;
+        padding-right: 34px;
+        text-overflow: ellipsis;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236F6863' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center / 16px no-repeat;
+    }
+    /* Text boxes grow with what's written (browsers that can't keep the rows). */
+    & textarea:not(.bld :not([data-controls] *)) { field-sizing: content; min-height: 92px; max-height: 360px; }
+    /* iPhones center dates and times, and let them outgrow their box. */
+    & input:is([type="date"], [type="time"], [type="month"]) { appearance: none; min-width: 0; }
+    & input::-webkit-date-and-time-value { text-align: left; }
+    /* One checkbox and one radio, whether plain HTML or the Checkbox component. */
+    & :is(input:is([type="checkbox"], [type="radio"]), [data-slot="checkbox"]):not(.bld :not([data-controls] *)) {
+        appearance: none;
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        border: 1.5px solid #B8AFA6;
+        border-radius: 6px;
+        background: #fff center / 14px no-repeat;
+        cursor: pointer;
+        &:is(:checked, [data-state="checked"]) { background-color: #1A1818; border-color: #1A1818; color: #fff; }
+        &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(26, 24, 24, 0.15); }
+        &:disabled { opacity: 0.45; cursor: not-allowed; }
+    }
+    & input[type="checkbox"]:checked:not(.bld :not([data-controls] *)) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+    & input[type="radio"]:not(.bld :not([data-controls] *)) { border-radius: 50%; }
+    & input[type="radio"]:checked:not(.bld :not([data-controls] *)) { background-color: #fff; box-shadow: inset 0 0 0 3.5px #fff, inset 0 0 0 12px #1A1818; }
+
+    & :is([data-slot="label"], [data-slot="field-label"], .aa-label, .aa-field):not(.bld :not([data-controls] *)) {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.35;
+        letter-spacing: normal;
+        text-transform: none;
+        color: #1A1818;
+    }
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+    /* The clock icon would cover the time in a narrow box: the whole box opens the picker instead. */
+    :is(body:has([data-dashboard]), [data-controls]) input:is([type="date"], [type="time"], [type="month"]) {
+        position: relative;
+        &::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; }
+    }
+    /* Days and arrows in the date picker. */
+    body:has([data-dashboard]) [data-slot="calendar"] { --cell-size: 40px !important; }
+    body:has([data-dashboard]) .rmdp-arrow-container { width: 36px; height: 36px; display: grid; place-items: center; }
+    body:has([data-dashboard]) [data-slot="button"]:not(.bld *, [data-variant="link"]) { min-height: 40px; }
+    body:has([data-dashboard]) :is([data-slot="button"][data-size^="icon"], [data-slot="sidebar-trigger"]):not(.bld *) { min-width: 40px; min-height: 40px; }
+    body:has([data-dashboard]) [data-slot="tabs-list"]:not(.bld *) { height: 44px; }
+}

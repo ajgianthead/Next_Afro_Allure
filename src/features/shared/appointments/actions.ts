@@ -14,7 +14,6 @@ import { DateTime } from "luxon"
 import { getBusyIntervals } from "./busyIntervals"
 import { isSlotOpen } from "@/features/availability/server/slotCheck"
 import { loadSlotSetup, loadSlotSetupVia, restForService } from "@/features/availability/server/slotData"
-import { onlyExistingColumns } from "@/lib/db/columns"
 import { guardPublicAction } from "@/lib/abuse/guard"
 import { quoteFromDb } from "@/features/services/server/quote"
 import { parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing"
@@ -26,6 +25,14 @@ import { applyRewardCore } from '@/features/loyalty/server/applyReward'
 import { consentForBooking } from '@/features/agreements/server/consent'
 import { previewClientCancellation, settleCancellation, type CancellationRecord } from '@/features/refunds/server/cancellation'
 import { verifiedCardSetup } from '@/features/noShowFees/server/cardSetupCheck'
+import { needsApproval, requestExpiry } from '@/features/bookingRequests/requests'
+import { sendRequestEmail } from '@/features/bookingRequests/server/notify'
+import { hasColumn, onlyExistingColumns } from '@/lib/db/columns'
+import { Resend } from 'resend'
+import { sendSms } from '@/lib/sms/send'
+import { formatWhen, smsTemplates } from '@/lib/sms/templates'
+import { expireBookingRequestTask } from 'trigger/expireBookingRequest'
+import { notifyBusiness } from "@/lib/notifications/notify"
 
 export const getAppointmentByIdAction = async (id: string) => {
     const supabase = createAdminClient()
@@ -94,10 +101,9 @@ export const cancelClientAppointmentAction = async (
 
     await AppointmentEmails.sendCancelled(emailData).catch(console.error)
 
-    const { error: notifError } = await supabase.from('notifications').insert({
+    const { error: notifError } = await notifyBusiness(supabase, {
         body: `${client_metadata?.firstName} just cancelled their appointment on ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toFormat('LLLL dd, yyyy')} @ ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}`,
         title: "‼️Cancelled Appointment Alert‼️",
-        read: false,
         business_id: data.business,
         type: NotificationType.CancelledBooking,
         appointment_id: data.id,
@@ -311,6 +317,11 @@ export const createAppointmentAction = async (body: {
             : { processing_fee_cents: listFeeCents }
         : {}
 
+    // The business accepts bookings itself: hold the time as a request.
+    const requestExpiresAt = needsApproval(policy as any) && await hasColumn('appointments', 'approval_expires_at')
+        ? requestExpiry(Date.now(), body.start)
+        : null
+
     const { data, error } = await supabase
         .from('appointments')
         .insert([await onlyExistingColumns('appointments', {
@@ -318,7 +329,8 @@ export const createAppointmentAction = async (body: {
             client_metadata: clientMetadata,
             start: start.toUTC().toISO()!,
             end: end.toUTC().toISO()!,
-            status: 'CONFIRMED',
+            status: requestExpiresAt ? 'PENDING' : 'CONFIRMED',
+            ...(requestExpiresAt ? { approval_expires_at: requestExpiresAt } : {}),
             service_data: service,
             policy_id: policy?.id ?? null,
             require_deposit: false,
@@ -392,12 +404,26 @@ export const createAppointmentAction = async (body: {
     }
 
     try {
-        if (data.status === 'PENDING') {
-            await AppointmentEmails.sendPendingConfirmation(emailData)
-            const { error: notifError } = await supabase.from('notifications').insert({
-                body: `${client_metadata?.firstName} ${client_metadata?.lastName} just booked ${service_data?.name} on ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toFormat('LLLL dd, yyyy')} at ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}.`,
+        if (requestExpiresAt) {
+            const when = formatWhen(data.start, resolveTimezone(settings?.timezone))
+            await expireBookingRequestTask.trigger({ appointmentId: data.id }, { delay: new Date(requestExpiresAt) })
+                .catch(err => console.error('Failed to schedule request expiry:', err))
+            const mail = { supabase, resend: new Resend(process.env.RESEND_API_KEY) }
+            await Promise.all([
+                sendRequestEmail(mail, 'received', data, data.business_users),
+                // Sent even with booking alerts off: an unanswered request expires.
+                sendRequestEmail(mail, 'new', data, data.business_users),
+                sendSms(supabase, {
+                    businessId: data.business,
+                    audience: 'business',
+                    body: smsTemplates.businessBookingRequest({
+                        client: `${client_metadata?.firstName} ${client_metadata?.lastName}`.trim(), service: service_data?.name, when,
+                    }),
+                }),
+            ])
+            const { error: notifError } = await notifyBusiness(supabase, {
+                body: `${client_metadata?.firstName} ${client_metadata?.lastName} would like to book ${service_data?.name} on ${when}. Accept or decline it before it expires.`,
                 title: 'New Booking Request',
-                read: false,
                 business_id: data.business,
                 type: NotificationType.NewBooking,
                 appointment_id: data.id,
@@ -405,10 +431,9 @@ export const createAppointmentAction = async (body: {
             if (notifError) console.error('Failed to insert new-booking notification:', notifError)
         } else if (data.status === 'CONFIRMED') {
             await AppointmentEmails.sendConfirmed(emailData)
-            const { error: notifError } = await supabase.from('notifications').insert({
+            const { error: notifError } = await notifyBusiness(supabase, {
                 body: `${client_metadata?.firstName} ${client_metadata?.lastName} just booked ${service_data?.name} on ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toFormat('LLLL dd, yyyy')} at ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}.`,
                 title: 'New Booking',
-                read: false,
                 business_id: data.business,
                 type: NotificationType.NewBooking,
                 appointment_id: data.id,
@@ -453,14 +478,16 @@ export const createAppointmentAction = async (body: {
     }).catch(console.error)
 
     // Public booking path — no business session, so use the service-role helper.
-    await upsertBusinessClientAsAdmin({
+    // Someone whose request isn't accepted yet joins the client list when it is.
+    if (!requestExpiresAt) await upsertBusinessClientAsAdmin({
         first_name: client_metadata?.firstName,
         last_name: client_metadata?.lastName,
         email: client_metadata?.email,
         phone_number: client_metadata?.phoneNumber,
     }, data.business)
 
-    return data
+    // Only what the booking page needs (this is a public endpoint).
+    return { id: data.id as string, requested: !!requestExpiresAt }
 }
 
 /**

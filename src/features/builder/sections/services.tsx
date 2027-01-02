@@ -91,7 +91,7 @@ function Duration({ c, s, className }: { c: ServicesContent; s: SiteService; cla
 
 function Desc({ c, s, className, clamp }: { c: ServicesContent; s: SiteService; className?: string; clamp?: boolean }) {
     if (!c.showDescriptions || !s.description) return null
-    return <Txt role="description" defaults={{ size: 14.5, leading: 1.6 }} className={cx('!text-[color:var(--s-muted)]', clamp && 'line-clamp-3', className)}>{s.description}</Txt>
+    return <Txt role="description" defaults={{ size: 14.5, leading: 1.6 }} className={cx('whitespace-pre-line !text-[color:var(--s-muted)]', clamp && 'line-clamp-3', className)}>{s.description}</Txt>
 }
 
 function Book({ c, s, className, quiet }: { c: ServicesContent; s: SiteService; className?: string; quiet?: boolean }) {

@@ -124,7 +124,7 @@ export function AppointmentCard({ event, onSelect }: Props) {
                 >
                     {status === 'PENDING' && (
                         <button
-                            className="rounded-full text-xs font-medium px-3 h-7 flex items-center transition-opacity hover:opacity-80"
+                            className="rounded-full text-xs font-medium px-3 h-9 sm:h-8 flex items-center transition-opacity hover:opacity-80"
                             style={{ backgroundColor: '#FC6161', color: '#FFFFFF' }}
                             onClick={() => onSelect(event)}
                         >
@@ -132,7 +132,7 @@ export function AppointmentCard({ event, onSelect }: Props) {
                         </button>
                     )}
                     <button
-                        className="rounded-full text-xs font-medium px-3 h-7 flex items-center transition-colors hover:bg-[#F0EBE3]"
+                        className="rounded-full text-xs font-medium px-3 h-9 sm:h-8 flex items-center transition-colors hover:bg-[#F0EBE3]"
                         style={{ border: '1px solid #E8E2D6', color: '#1A1818', backgroundColor: 'transparent' }}
                         onClick={() => onSelect(event)}
                     >

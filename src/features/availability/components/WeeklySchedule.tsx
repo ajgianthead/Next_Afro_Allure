@@ -39,7 +39,7 @@ export function WeeklySchedule({ week, onChange }: WeeklyScheduleProps) {
                                     })
                                 }}
                             />
-                            <Label className="font-medium">{day}</Label>
+                            <Label>{day}</Label>
                         </div>
 
                         {dayData.isChecked && dayData.timeRanges.map((range, rangeIndex) => {

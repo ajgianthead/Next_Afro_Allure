@@ -5,6 +5,7 @@ import { AlarmClock, Ban, CalendarClock, CalendarX, Check, ChevronDown, Clipboar
 import { useBuilder } from '../render/context'
 import { cx, Item, Txt } from '../render/primitives'
 import { EditorNote, Header } from './shared'
+import { applyPolicyEdits, prepLines, settingsPolicies, type Policy as PolicyCard, type PolicyEdits, type PolicyIcon } from './policyCards'
 import type { LayoutProps, SectionDefinition } from './types'
 
 export interface PoliciesContent {
@@ -16,6 +17,11 @@ export interface PoliciesContent {
     dos: string
     donts: string
     extra: { title: string; text: string }[]
+    /** Wording changes and removals on the cards that come from Booking Settings. */
+    edits: PolicyEdits
+    showCards: boolean
+    showPrep: boolean
+    prepHeading: string
 }
 
 const DEFAULT: PoliciesContent = {
@@ -26,30 +32,28 @@ const DEFAULT: PoliciesContent = {
     dos: '',
     donts: '',
     extra: [],
+    edits: {},
+    showCards: true,
+    showPrep: true,
+    prepHeading: 'Before your appointment',
 }
 
-interface Policy { id: string; title: string; text: string; icon: typeof Check; short: string; amount?: string }
+type Policy = Omit<PolicyCard, 'icon'> & { icon: typeof Check }
+const ICONS: Record<PolicyIcon, typeof Check> = { deposit: CreditCard, cancel: CalendarX, reschedule: CalendarClock, late: AlarmClock, noshow: Ban, info: Info, extra: ShieldCheck }
 
 const lines = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean)
-const sentences = (s: string) => s.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean)
 
-/** The business's booking rules in plain words, plus any the business added. */
+/** The business's booking rules in plain words (with its own wording and removals), plus any it added. */
 function usePolicies(c: PoliciesContent) {
     const { info } = useBuilder()
     const p = info.policies
-    const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
-    const list: Policy[] = [
-        ...(p.deposit ? [{ id: 'deposit', title: 'Deposit', text: `A ${p.deposit.replace(/ to book$/, '')} holds your spot and goes toward your total.`, icon: CreditCard, short: 'Deposit to book', amount: p.deposit.split(' ')[0] }] : []),
-        { id: 'cancel', title: 'Cancellations', ...(p.cancellation ? { text: p.cancellation.text, icon: CalendarX, short: p.cancellation.short } : { text: p.cancelDays > 0 ? `Cancel at least ${days(p.cancelDays)} before your appointment.` : 'Cancel online any time before your appointment.', icon: CalendarX, short: p.cancelDays > 0 ? `Cancel ${days(p.cancelDays)} ahead` : 'Free cancellation' }) },
-        { id: 'reschedule', title: 'Rescheduling', ...(p.reschedule ? { text: p.reschedule.text, icon: CalendarClock, short: p.reschedule.short } : { text: p.rescheduleDays > 0 ? `Reschedule at least ${days(p.rescheduleDays)} before your appointment.` : 'Reschedule online any time before your appointment.', icon: CalendarClock, short: p.rescheduleDays > 0 ? `Reschedule ${days(p.rescheduleDays)} ahead` : 'Easy rescheduling' }) },
-        ...(p.lateFee ? [{ id: 'late', title: 'Running late', text: `There’s a fee of ${p.lateFee}.`, icon: AlarmClock, short: 'Late fee', amount: p.lateFee.split(' ')[0] }] : []),
-        ...(p.lateCancel ? [{ id: 'latecancel', title: 'Late cancellations', text: p.lateCancel.text, icon: CalendarX, short: 'Late cancellation fee', amount: p.lateCancel.amount }] : []),
-        ...(p.noShowFee ? [{ id: 'noshow', title: 'No-shows', text: `There’s a fee of ${p.noShowFee}.`, icon: Ban, short: 'No-show fee', amount: p.noShowFee.split(' ')[0] }] : []),
-        ...(p.refundNotes ? [{ id: 'refund-notes', title: 'Good to know', text: p.refundNotes, icon: Info, short: 'Good to know' }] : []),
-        ...c.extra.filter(x => x.title).map((x, i) => ({ id: `extra-${i}`, title: x.title, text: x.text, icon: ShieldCheck, short: x.title })),
+    const cards: PolicyCard[] = [
+        ...applyPolicyEdits(settingsPolicies(p), c.edits),
+        ...c.extra.filter(x => x.title).map((x, i) => ({ id: `extra-${i}`, title: x.title, text: x.text, icon: 'extra' as const, short: x.title })),
     ]
-    const prep = c.prep ? lines(c.prep) : sentences(p.readBeforeBooking)
-    return { list, prep, read: p.readBeforeBooking, info }
+    const all: Policy[] = cards.map(x => ({ ...x, icon: ICONS[x.icon] }))
+    const prep = prepLines(c.prep, p.readBeforeBooking)
+    return { all, list: c.showCards ? all : [], prep, shownPrep: c.showPrep ? prep : [], read: p.readBeforeBooking, info }
 }
 
 const Title = ({ children, size = 18 }: { children: React.ReactNode; size?: number }) =>
@@ -68,16 +72,17 @@ const CardsGrid = ({ content: c }: LayoutProps<PoliciesContent>) => {
     return (
         <div className="flex flex-col gap-10">
             <Head c={c} center />
-            <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
+            {t.list.length > 0 && <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
                 {t.list.map(p => <Item key={p.id} card className="flex flex-col gap-3 p-6"><IconDot icon={p.icon} /><Title>{p.title}</Title><Body>{p.text}</Body></Item>)}
-            </div>
+            </div>}
+            <Prep c={c} items={t.shownPrep} className="mx-auto w-full max-w-2xl" />
         </div>
     )
 }
 
 const Accordion = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
-    const items = [...t.list, ...(t.read ? [{ id: 'read', title: 'Read before booking', text: t.read, icon: ClipboardList, short: '' }] : [])]
+    const items = [...t.list, ...(t.shownPrep.length ? [{ id: 'read', title: c.prepHeading || DEFAULT.prepHeading, text: t.shownPrep.join('\n'), icon: ClipboardList, short: '' }] : [])]
     return (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
             <Head c={c} center />
@@ -108,6 +113,17 @@ function CheckList({ items, className }: { items: string[]; className?: string }
     )
 }
 
+/** "Before your appointment", under (or beside) the policy cards. */
+function Prep({ c, items, className, plain }: { c: PoliciesContent; items: string[]; className?: string; plain?: boolean }) {
+    if (!items.length) return null
+    return (
+        <div className={cx('flex flex-col gap-5', className)} data-testid="policies-prep">
+            <Title size={20}>{c.prepHeading || DEFAULT.prepHeading}</Title>
+            {plain ? <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15.5px]">{items.map((x, i) => <li key={i}>{x}</li>)}</ul> : <CheckList items={items} />}
+        </div>
+    )
+}
+
 const Checklist = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
     return (
@@ -123,12 +139,12 @@ const TwoColumns = ({ content: c }: LayoutProps<PoliciesContent>) => {
     return (
         <div className="flex flex-col gap-10">
             <Head c={c} />
-            <div className="grid gap-10 @3xl:grid-cols-2">
-                <div className="flex flex-col gap-5">
+            <div className={cx('grid gap-10', t.list.length > 0 && t.shownPrep.length > 0 && '@3xl:grid-cols-2')}>
+                {t.list.length > 0 && <div className="flex flex-col gap-5">
                     <Title size={20}>Policies</Title>
                     {t.list.map(p => <div key={p.id} className="flex flex-col gap-1" data-enter="item"><Title size={16}>{p.title}</Title><Body>{p.text}</Body></div>)}
-                </div>
-                <div className="flex flex-col gap-5"><Title size={20}>Before you come</Title>{t.prep.length ? <CheckList items={t.prep} /> : <Body>Nothing special: just come as you are.</Body>}</div>
+                </div>}
+                <Prep c={c} items={t.shownPrep} />
             </div>
         </div>
     )
@@ -142,6 +158,7 @@ const IconList = ({ content: c }: LayoutProps<PoliciesContent>) => {
             <ul className="flex flex-col gap-6">
                 {t.list.map(p => <Item as="li" key={p.id} className="flex gap-4"><IconDot icon={p.icon} /><div className="flex flex-col gap-1"><Title>{p.title}</Title><Body>{p.text}</Body></div></Item>)}
             </ul>
+            <Prep c={c} items={t.shownPrep} />
         </div>
     )
 }
@@ -159,18 +176,20 @@ const HighlightBox = ({ content: c }: LayoutProps<PoliciesContent>) => {
                 </Item>
             )}
             <ul className="flex flex-col gap-3 px-1">{rest.map(p => <li key={p.id} data-enter="item"><span className="font-semibold">{p.title}.</span> <span style={{ color: 'var(--s-muted)' }}>{p.text}</span></li>)}</ul>
+            <Prep c={c} items={t.shownPrep} />
         </div>
     )
 }
 
 const Steps = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
-    const deposit = t.list.find(p => p.id === 'deposit')
+    const deposit = t.all.find(p => p.id === 'deposit')
+    const cancel = t.all.find(p => p.id === 'cancel')
     const steps = [
         { title: 'Book online', text: 'Pick your service and a time that works.' },
         ...(deposit ? [{ title: 'Pay the deposit', text: deposit.text }] : []),
         { title: 'Arrive prepped', text: t.prep[0] ?? 'Come a few minutes early.' },
-        ...(t.info.policies.cancellation ? [{ title: 'Plans change?', text: t.info.policies.cancellation.text }] : []),
+        ...(cancel ? [{ title: 'Plans change?', text: cancel.text }] : []),
     ]
     return (
         <div className="flex flex-col gap-10">
@@ -202,6 +221,7 @@ const Table = ({ content: c }: LayoutProps<PoliciesContent>) => {
                     ))}
                 </tbody>
             </table>
+            <Prep c={c} items={t.shownPrep} />
         </div>
     )
 }
@@ -212,6 +232,7 @@ const Minimal = ({ content: c }: LayoutProps<PoliciesContent>) => {
         <div className="flex flex-col gap-4">
             <Header eyebrow={c.eyebrow} heading={c.heading} size={28} />
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15.5px]">{t.list.map(p => <li key={p.id}>{p.text}</li>)}</ul>
+            <Prep c={c} items={t.shownPrep} plain />
         </div>
     )
 }
@@ -221,17 +242,20 @@ const Split = ({ content: c }: LayoutProps<PoliciesContent>) => {
     return (
         <div className="grid gap-10 @3xl:grid-cols-[1fr_1.6fr] @3xl:gap-16">
             <Head c={c} />
-            <ul className="flex flex-col">{t.list.map(p => <Item as="li" key={p.id} className="flex flex-col gap-1 border-t py-5" style={{ borderColor: 'var(--s-border)' }}><Title>{p.title}</Title><Body>{p.text}</Body></Item>)}</ul>
+            <div className="flex flex-col gap-10">
+                <ul className="flex flex-col">{t.list.map(p => <Item as="li" key={p.id} className="flex flex-col gap-1 border-t py-5" style={{ borderColor: 'var(--s-border)' }}><Title>{p.title}</Title><Body>{p.text}</Body></Item>)}</ul>
+                <Prep c={c} items={t.shownPrep} />
+            </div>
         </div>
     )
 }
 
 const Timeline = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
-    const before = [...t.list.filter(p => ['deposit', 'cancel', 'reschedule'].includes(p.id)).map(p => p.text), ...t.prep]
+    const before = [...t.list.filter(p => ['deposit', 'cancel', 'reschedule'].includes(p.id)).map(p => p.text), ...t.shownPrep]
     const during = t.list.filter(p => p.id === 'late').map(p => p.text)
     const after = t.list.filter(p => ['latecancel', 'noshow', 'refund-notes'].includes(p.id) || p.id.startsWith('extra')).map(p => p.text)
-    const stages = [{ title: 'Before', items: before }, { title: 'On the day', items: during.length ? during : ['Arrive a few minutes early.'] }, ...(after.length ? [{ title: 'Good to know', items: after }] : [])]
+    const stages = [...(before.length ? [{ title: 'Before', items: before }] : []), { title: 'On the day', items: during.length ? during : ['Arrive a few minutes early.'] }, ...(after.length ? [{ title: 'Good to know', items: after }] : [])]
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
             <Head c={c} />
@@ -253,7 +277,7 @@ const Tabs = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const tabs = [
         ...(t.list.some(p => p.id === 'deposit') ? [{ title: 'Deposits', items: t.list.filter(p => p.id === 'deposit') }] : []),
         { title: 'Cancellations', items: t.list.filter(p => ['cancel', 'reschedule', 'latecancel', 'late', 'noshow', 'refund-notes'].includes(p.id)) },
-        { title: 'Prep', items: t.prep.map((x, i) => ({ id: `p${i}`, title: '', text: x, icon: Check, short: '' })) },
+        { title: 'Prep', items: t.shownPrep.map((x, i) => ({ id: `p${i}`, title: '', text: x, icon: Check, short: '' })) },
         ...(t.list.some(p => p.id.startsWith('extra')) ? [{ title: 'More', items: t.list.filter(p => p.id.startsWith('extra')) }] : []),
     ].filter(x => x.items.length)
     const [active, setActive] = useState(0)
@@ -285,6 +309,7 @@ const Numbered = ({ content: c }: LayoutProps<PoliciesContent>) => {
                     </Item>
                 ))}
             </ol>
+            <Prep c={c} items={t.shownPrep} />
         </div>
     )
 }
@@ -293,7 +318,7 @@ const Banner = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
     const key = t.list[0]
     const [open, setOpen] = useState(false)
-    if (!key) return null
+    if (!key) return <Prep c={c} items={t.shownPrep} />
     return (
         <div className="flex flex-col gap-4">
             <div className="flex flex-col items-center justify-between gap-3 px-5 py-4 text-center @3xl:flex-row @3xl:text-left" style={{ background: 'var(--s-surface)', border: '1px solid var(--s-border)', borderRadius: 'var(--s-radius)' }} data-enter="item">
@@ -301,6 +326,7 @@ const Banner = ({ content: c }: LayoutProps<PoliciesContent>) => {
                 <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex-none text-sm font-semibold underline underline-offset-4">{open ? 'Hide' : 'Read all policies'}</button>
             </div>
             {open && <ul className="flex flex-col gap-3 px-2">{t.list.slice(1).map(p => <li key={p.id}><span className="font-semibold">{p.title}.</span> <span style={{ color: 'var(--s-muted)' }}>{p.text}</span></li>)}</ul>}
+            {open && <Prep c={c} items={t.shownPrep} className="px-2 pt-2" />}
         </div>
     )
 }
@@ -310,13 +336,14 @@ const BorderedRows = ({ content: c }: LayoutProps<PoliciesContent>) => {
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
             <Head c={c} center />
-            <ul style={{ border: '1px solid var(--s-border)', borderRadius: 'var(--s-radius)' }}>
+            {t.list.length > 0 && <ul style={{ border: '1px solid var(--s-border)', borderRadius: 'var(--s-radius)' }}>
                 {t.list.map((p, i) => (
                     <Item as="li" key={p.id} className="flex flex-col gap-1 p-5 @3xl:flex-row @3xl:gap-8" style={i ? { borderTop: '1px solid var(--s-border)' } : undefined}>
                         <span className="font-semibold @3xl:w-44 @3xl:flex-none">{p.title}</span><Body>{p.text}</Body>
                     </Item>
                 ))}
-            </ul>
+            </ul>}
+            <Prep c={c} items={t.shownPrep} />
         </div>
     )
 }
@@ -347,14 +374,14 @@ const StickyHeading = ({ content: c }: LayoutProps<PoliciesContent>) => {
     return (
         <div className="grid gap-10 @3xl:grid-cols-[1fr_1.6fr] @3xl:gap-16">
             <div className="@3xl:sticky @3xl:top-24 @3xl:self-start"><Head c={c} /></div>
-            <div className="flex flex-col gap-4">{t.list.map(p => <Item key={p.id} card className="flex gap-4 p-6"><IconDot icon={p.icon} /><div className="flex flex-col gap-1"><Title>{p.title}</Title><Body>{p.text}</Body></div></Item>)}</div>
+            <div className="flex flex-col gap-4">{t.list.map(p => <Item key={p.id} card className="flex gap-4 p-6"><IconDot icon={p.icon} /><div className="flex flex-col gap-1"><Title>{p.title}</Title><Body>{p.text}</Body></div></Item>)}<Prep c={c} items={t.shownPrep} className="pt-4" /></div>
         </div>
     )
 }
 
 const FeeCards = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
-    const fees = t.list.filter(p => p.amount)
+    const fees = t.all.filter(p => p.amount)
     return (
         <div className="flex flex-col gap-10">
             <Head c={c} center />
@@ -368,6 +395,7 @@ const FeeCards = ({ content: c }: LayoutProps<PoliciesContent>) => {
                     ))}
                 </div>
             ) : <Body className="text-center">No deposit or fees: just book.</Body>}
+            <Prep c={c} items={t.shownPrep} className="mx-auto w-full max-w-2xl" />
         </div>
     )
 }
@@ -388,7 +416,7 @@ const CompactStrip = ({ content: c }: LayoutProps<PoliciesContent>) => {
     const t = usePolicies(c)
     return (
         <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-            {t.list.map(p => <Item as="li" key={p.id} className="flex items-center gap-2 text-[14.5px] font-medium"><p.icon size={17} style={{ color: 'var(--s-accent)' }} aria-hidden />{p.short}</Item>)}
+            {t.all.map(p => <Item as="li" key={p.id} className="flex items-center gap-2 text-[14.5px] font-medium"><p.icon size={17} style={{ color: 'var(--s-accent)' }} aria-hidden />{p.short}</Item>)}
         </ul>
     )
 }
@@ -417,11 +445,15 @@ export const PoliciesSection: SectionDefinition<PoliciesContent> = {
     fields: [
         { kind: 'text', key: 'eyebrow', label: 'Small label', placeholder: 'Good to know', max: 40 },
         { kind: 'text', key: 'heading', label: 'Heading', placeholder: 'Policies', max: 100 },
-        { kind: 'textarea', key: 'intro', label: 'Intro (optional)', rows: 2, max: 300, help: 'Deposits, refunds, cancellations and fees come from Booking Settings and stay up to date.' },
+        { kind: 'textarea', key: 'intro', label: 'Intro (optional)', rows: 2, max: 300 },
+        { kind: 'policyCards', key: 'edits', label: 'Your policy cards', help: 'These follow Booking Settings until you change the words. What we charge and refund always follows Booking Settings.' },
+        { kind: 'toggle', key: 'showCards', label: 'Show policy cards' },
+        { kind: 'toggle', key: 'showPrep', label: 'Show “Before your appointment”' },
+        { kind: 'text', key: 'prepHeading', label: 'Title for that list', placeholder: 'Before your appointment', max: 60 },
         { kind: 'textarea', key: 'prep', label: 'Before your appointment', rows: 4, max: 800, help: 'One step per line. Empty uses your Read-before-booking note.' },
         { kind: 'textarea', key: 'dos', label: 'Please do (Do / Don’t)', rows: 3, max: 600, help: 'One per line.' },
         { kind: 'textarea', key: 'donts', label: 'Please don’t (Do / Don’t)', rows: 3, max: 600, help: 'One per line.' },
-        { kind: 'list', key: 'extra', label: 'More policies', itemLabel: 'Policy', max: 6, empty: { title: '', text: '' },
+        { kind: 'list', key: 'extra', label: 'Cards you added', itemLabel: 'Policy', max: 12, empty: { title: '', text: '' },
             fields: [{ kind: 'text', key: 'title', label: 'Title', placeholder: 'Guests', max: 40 }, { kind: 'textarea', key: 'text', label: 'Details', rows: 2, max: 300, placeholder: 'Please come alone; there’s limited seating.' }] },
     ],
     defaultContent: DEFAULT,

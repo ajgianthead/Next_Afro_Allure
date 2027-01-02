@@ -52,10 +52,13 @@ import {
 import { signOutAction } from '@/app/(auth)/actions'
 import { useState } from 'react'
 import { TourProvider } from '@/features/tour/TourProvider'
+import { needsTerms } from '@/features/updates/terms'
+import { hasUnseenRelease, type Release } from '@/features/updates/releases'
 import { UpgradeProvider } from '@/features/billing/components/UpgradeDialog'
 import { PlanBanner } from '@/features/billing/components/PlanBanner'
 import { HelpSheet } from '@/features/tour/HelpSheet'
 import './reveal.css'
+import '@/components/ui/controls.css'
 
 interface NavItem {
     title: string
@@ -140,7 +143,7 @@ const BOTTOM_ITEMS: NavItem[] = [
     { title: 'Support', url: '/support', icon: IconLifebuoy },
 ]
 
-export default function LayoutComp({ children, businessData }: { children: React.ReactNode; businessData: any }) {
+export default function LayoutComp({ children, businessData, release }: { children: React.ReactNode; businessData: any; release: Release | null }) {
     const pathname = usePathname()
     const router = useRouter()
     const [helpOpen, setHelpOpen] = useState(false)
@@ -158,11 +161,14 @@ export default function LayoutComp({ children, businessData }: { children: React
             isOnboarded={businessData?.is_onboarded ?? true}
             hasTimezone={!!businessData?.account_settings?.timezone}
             freeSitePending={!!(businessData?.tours_completed as Record<string, boolean> | null)?.free_site_pending}
+            needsTerms={needsTerms(businessData)}
+            release={release}
+            unseenRelease={hasUnseenRelease(businessData, release)}
         >
-        <div lang="en" className="w-full">
+        <div lang="en" className="w-full" data-dashboard="">
             <SidebarProvider
                 style={{
-                    '--sidebar-width': 'calc(var(--spacing) * 64)',
+                    '--sidebar-width': 'calc(var(--spacing) * 68)',
                     '--header-height': 'calc(var(--spacing) * 12)',
                     '--sidebar-background': '#FFFFFF',
                     '--sidebar-foreground': '#1A1818',
@@ -209,7 +215,7 @@ export default function LayoutComp({ children, businessData }: { children: React
                                                             <IconChevronDown size={14} className={`ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
                                                         </SidebarMenuButton>
                                                         {open && (
-                                                            <SidebarMenuSub className="mt-0.5">
+                                                            <SidebarMenuSub className="mt-0.5 mr-0 pr-0">
                                                                 {item.children.map(child => {
                                                                     const active = isActive(child.url)
                                                                     return (
@@ -311,7 +317,7 @@ export default function LayoutComp({ children, businessData }: { children: React
                         </SidebarFooter>
                     </Sidebar>
 
-                    <SidebarInset className="px-5 min-w-0">
+                    <SidebarInset className="min-w-0">
                         <div className="aa-dash-drop">
                         <SiteHeader
                             businessId={businessData?.business_id ?? ''}

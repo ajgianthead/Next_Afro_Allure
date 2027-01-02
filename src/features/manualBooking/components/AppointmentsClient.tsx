@@ -59,6 +59,15 @@ export function AppointmentsClient({
         if (window.innerWidth >= 1024) setView('day')
     }, [])
 
+    // The link in a booking request email opens that request.
+    useEffect(() => {
+        const id = new URLSearchParams(window.location.search).get('request')
+        if (!id) return
+        const event = events.find(e => e.id === id)
+        if (event) setSelectedEvent(event)
+        window.history.replaceState(null, '', window.location.pathname)
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
     // Pick up changes made outside this tab (e.g. a client confirming or
     // cancelling from their email) when the business comes back to the page,
     // and periodically while it's open.
@@ -118,7 +127,7 @@ export function AppointmentsClient({
 
             <AppointmentsTour />
             <ManualBookingTour />
-            <div className="flex flex-col gap-4">
+            <div className="aa-page flex flex-col gap-4">
                 {/* Header: view switcher + date nav */}
                 <div data-tour="appointments-view-switcher" className="flex flex-col sm:flex-row sm:items-center gap-3">
                     <ViewSwitcher active={view} onChange={handleViewChange} />

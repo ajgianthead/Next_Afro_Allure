@@ -24,7 +24,7 @@ export function AvailabilityCard({ availability, isDefault, onClick }: Availabil
     return (
         <div
             onClick={onClick}
-            className="rounded-lg border bg-card p-4 pr-20 min-w-max cursor-pointer hover:bg-accent/50 transition-colors"
+            className="rounded-lg border bg-card p-4 min-w-0 cursor-pointer hover:bg-accent/50 transition-colors"
         >
             <div className="flex items-center gap-2 mb-1">
                 <p className="font-medium text-sm">{data.name}</p>

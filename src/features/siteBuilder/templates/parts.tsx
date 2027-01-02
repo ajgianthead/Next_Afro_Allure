@@ -336,7 +336,7 @@ export function ServicesSection({ variant = 'list', eyebrow = 'Services', title 
                                     {s.price && <span className="shrink-0 font-semibold">{s.wasPrice && <s className="mr-1.5 font-normal" style={{ color: 'var(--s-muted)' }}>{s.wasPrice}</s>}{s.price}</span>}
                                 </div>
                                 <DealBadge deal={s.deal} />
-                                {s.description && <p className="line-clamp-3 text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
+                                {s.description && <p className="line-clamp-3 whitespace-pre-line text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
                                 <div className="mt-auto flex items-center justify-between pt-1 text-sm">
                                     <span style={{ color: 'var(--s-muted)' }}>{s.duration}</span>
                                     <span className="font-semibold" style={{ color: 'var(--s-accent)' }}>Book →</span>
@@ -357,7 +357,7 @@ export function ServicesSection({ variant = 'list', eyebrow = 'Services', title 
                                     <div className="min-w-0 flex-1">
                                         <Heading as="h3" className="text-lg @3xl:text-2xl">{s.name}</Heading>
                                         {s.deal && <div className="mt-1.5"><DealBadge deal={s.deal} /></div>}
-                                        {s.description && <p className="mt-1 line-clamp-2 text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
+                                        {s.description && <p className="mt-1 line-clamp-2 whitespace-pre-line text-[15px] leading-relaxed" style={{ color: 'var(--s-muted)' }}>{s.description}</p>}
                                         {s.duration && <p className="mt-1 text-sm @3xl:hidden" style={{ color: 'var(--s-muted)' }}>{s.duration}</p>}
                                     </div>
                                     <span className="hidden text-sm @3xl:block" style={{ color: 'var(--s-muted)' }}>{s.duration}</span>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Circle, RotateCcw } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Circle, RotateCcw, Sparkles } from 'lucide-react'
 import {
     Sheet,
     SheetContent,
@@ -31,7 +31,7 @@ interface HelpSheetProps {
 
 export function HelpSheet({ open, onClose }: HelpSheetProps) {
     const router = useRouter()
-    const { toursCompleted, startTour } = useTour()
+    const { toursCompleted, startTour, openWhatsNew } = useTour()
 
     const handleReplay = (tourName: string) => {
         onClose()
@@ -46,7 +46,7 @@ export function HelpSheet({ open, onClose }: HelpSheetProps) {
 
     return (
         <Sheet open={open} onOpenChange={o => { if (!o) onClose() }}>
-            <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto p-0">
+            <SheetContent side="right" className="!w-full sm:!max-w-md overflow-y-auto p-0">
                 <div className="p-6 border-b" style={{ borderColor: '#E8E2D6' }}>
                     <SheetHeader>
                         <SheetTitle
@@ -75,6 +75,19 @@ export function HelpSheet({ open, onClose }: HelpSheetProps) {
                         />
                     </div>
                 </div>
+
+                {openWhatsNew && (
+                    <button
+                        type="button"
+                        onClick={() => { onClose(); openWhatsNew() }}
+                        className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#FAF7F2]"
+                        style={{ border: '1px solid #E8E2D6' }}
+                    >
+                        <Sparkles size={18} style={{ color: '#C9974A', flexShrink: 0 }} />
+                        <span className="flex-1 text-sm font-medium" style={{ color: '#1A1818' }}>What’s new</span>
+                        <ChevronRight size={16} style={{ color: '#6F6863' }} />
+                    </button>
+                )}
 
                 <div className="p-4 flex flex-col gap-1">
                     {TOUR_ORDER.map((tourName) => {

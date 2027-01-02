@@ -119,8 +119,10 @@ export const handleBookingSettings = async (
             // Each save is a new policy row, so the window is written every time.
             booking_window: parseBookingWindow(bookingSettings.bookingWindow) as any,
             // Kept as it was when the page didn't send it (column missing when loaded).
+            // Approving bookings yourself only works without a deposit.
+            manual_approval: !bookingSettings.deposit?.enabled && (bookingSettings.manualApproval ?? (currentPolicy as any)?.manual_approval) === true,
             processing_fee: (bookingSettings.processingFee !== undefined ? parseProcessingFee(bookingSettings.processingFee) : (currentPolicy as any)?.processing_fee ?? null) as any,
-        } as Record<string, any>, ['refund_policy', 'agreements', 'scheduling', 'booking_window', 'no_show_fee', 'processing_fee']) as any)
+        } as Record<string, any>, ['refund_policy', 'agreements', 'scheduling', 'booking_window', 'no_show_fee', 'processing_fee', 'manual_approval']) as any)
         .select('id')
 
     if (policyError) return policyError

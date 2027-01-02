@@ -134,8 +134,7 @@ export function AppointmentRewards({ appointmentId, onBalanceChange }: {
                                     value={code}
                                     onChange={e => setCode(e.target.value)}
                                     placeholder="AA-XXXXXX"
-                                    className="flex-1 h-8 rounded-lg px-2 text-sm font-mono uppercase"
-                                    style={{ border: '1px solid #E8E2D6' }}
+                                    className="flex-1 font-mono uppercase"
                                 />
                                 <button
                                     type="button"

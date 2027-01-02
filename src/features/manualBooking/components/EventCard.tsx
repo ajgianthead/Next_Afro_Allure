@@ -233,7 +233,7 @@ export default function EventCard({ event }: EventProps) {
                             <p>Date: {DateTime.fromJSDate(event.start).toFormat('DDDD')}</p>
                             <p>Time: {DateTime.fromJSDate(event.start).toFormat('t')} - {DateTime.fromJSDate(event.end).toFormat('t')}</p>
                             <p>Status: <Badge style={{ backgroundColor: `${statusColor()}20`, color: statusColor() }}>{event.status}</Badge></p>
-                            <Label className="mt-2 text-xs font-bold mb-1">General</Label>
+                            <Label className="mt-2 mb-1">General</Label>
                             <p className="flex items-center gap-2">Requires Deposit: {event.requiresDeposit ? <Check size={16} color="green" /> : <X size={16} color="red" />}</p>
                             {event.requiresDeposit && (
                                 <div>
@@ -241,10 +241,10 @@ export default function EventCard({ event }: EventProps) {
                                     <p className="flex items-center gap-2">Paid Deposit: {event.paidDeposit ? <Check size={16} color="green" /> : <X size={16} color="red" />}</p>
                                 </div>
                             )}
-                            <Label className="mt-2 text-xs font-bold mb-1">Service</Label>
+                            <Label className="mt-2 mb-1">Service</Label>
                             <p>Name: {event.serviceData.name}</p>
                             <p>Amount Due: ${(event.amountDue) / 100}</p>
-                            <Label className="mt-2 text-xs font-bold mb-1">Client</Label>
+                            <Label className="mt-2 mb-1">Client</Label>
                             <p>Name: {event.clientData.firstName} {event.clientData.lastName}</p>
                             <p>Email: {event.clientData.email}</p>
                             <p>Phone Number: {event.clientData.phoneNumber}</p>

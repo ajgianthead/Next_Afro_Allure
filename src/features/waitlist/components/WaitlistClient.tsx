@@ -44,11 +44,11 @@ export default function WaitlistClient({ enabled: initialEnabled, entries: initi
     }
 
     return (
-        <div className="px-4 sm:px-6 pb-16">
-            <div className="w-full mt-5 flex justify-between items-start gap-4 flex-wrap">
+        <div className="aa-page">
+            <div className="w-full flex justify-between items-start gap-4 flex-wrap">
                 <div>
                     <h2 className="text-lg font-semibold">Waitlist</h2>
-                    <p className="text-sm max-w-xl" style={{ color: C.muted }}>
+                    <p className="text-sm" style={{ color: C.muted }}>
                         Clients who couldn&apos;t find a time can join from your booking page. When an appointment is cancelled,
                         the first few whose dates fit get an email with a link to book it.
                     </p>

@@ -4,11 +4,12 @@
 // onChange out. Styling lives in editor.css (.bld-*).
 
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ImagePlus, Loader2, Lock, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Lock, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { isHexColor } from '@/features/siteBuilder/themes'
 import { uploadSiteMedia, UploadError } from '@/features/siteBuilder/uploads'
 import type { SiteMedia } from '@/features/siteBuilder/siteData'
 import type { FieldSpec, LinkValue, ServicePick } from '../sections/types'
+import { settingsPolicies, type PolicyEdit, type PolicyEdits } from '../sections/policyCards'
 import { useEditor } from './EditorContext'
 
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif'
@@ -281,6 +282,51 @@ export function ServicesInput({ label, value, onChange, help }: { label: string;
     )
 }
 
+// ─── Policy cards (from Booking Settings, with the business's own wording) ───
+
+export function PolicyCardsInput({ label, value, onChange, help }: { label: string; value: PolicyEdits; onChange: (v: PolicyEdits) => void; help?: string }) {
+    const { info } = useEditor()
+    const edits = value ?? {}
+    const set = (id: string, patch: PolicyEdit | null) => {
+        const next = { ...edits }
+        if (patch) next[id] = { ...next[id], ...patch }
+        else delete next[id]
+        onChange(next)
+    }
+    return (
+        <div className="bld-field" data-testid="policy-cards">
+            <span className="bld-label">{label}</span>
+            {settingsPolicies(info.policies).map(card => {
+                const e = edits[card.id]
+                if (e?.hidden) {
+                    return (
+                        <div key={card.id} className="flex items-center justify-between gap-2 rounded-lg p-2.5" style={{ border: '1px dashed var(--b-line)' }}>
+                            <span className="text-[13px]" style={{ color: 'var(--b-muted)' }}>{e.title || card.title} (removed)</span>
+                            <button type="button" className="bld-btn" onClick={() => set(card.id, { hidden: false })}><RotateCcw size={13} /> Put back</button>
+                        </div>
+                    )
+                }
+                const changed = e?.title !== undefined || e?.text !== undefined
+                return (
+                    <div key={card.id} className="grid gap-2 rounded-lg p-2.5" style={{ border: '1px solid var(--b-line)', background: '#fff' }}>
+                        <div className="flex items-center justify-between">
+                            <span className="text-[12px] font-semibold" style={{ color: 'var(--b-muted)' }}>{card.title}{changed ? ' · your words' : ''}</span>
+                            <span className="flex">
+                                {changed && <button type="button" className="bld-icon-btn" aria-label={`Use the Booking Settings wording for ${card.title}`} title="Use the Booking Settings wording" onClick={() => set(card.id, null)}><RotateCcw size={14} /></button>}
+                                <button type="button" className="bld-icon-btn" aria-label={`Remove ${card.title}`} onClick={() => set(card.id, { hidden: true })}><Trash2 size={14} /></button>
+                            </span>
+                        </div>
+                        <TextInput label="Title" value={e?.title ?? card.title} max={60} onChange={title => set(card.id, { title })} />
+                        <TextArea label="Details" value={e?.text ?? card.text} rows={3} max={600} onChange={text => set(card.id, { text })}
+                            help={e?.text !== undefined ? 'Your words won’t change when Booking Settings do.' : undefined} />
+                    </div>
+                )
+            })}
+            {help && <p className="bld-help">{help}</p>}
+        </div>
+    )
+}
+
 // ─── Lists (stats, FAQs, team…) ──────────────────────────────────────────────
 
 export function ListInput({ spec, value, onChange }: { spec: Extract<FieldSpec, { kind: 'list' }>; value: Record<string, unknown>[]; onChange: (v: Record<string, unknown>[]) => void }) {
@@ -332,6 +378,7 @@ export function ContentFields({ fields, content, onChange }: { fields: FieldSpec
                     case 'select': return <Select key={f.key} label={f.label} value={v ?? f.options[0]?.value} options={f.options} onChange={set} help={f.help} />
                     case 'number': return <Slider key={f.key} label={f.label} value={Number(v ?? f.min)} min={f.min} max={f.max} step={f.step} onChange={set} help={f.help} />
                     case 'list': return <ListInput key={f.key} spec={f} value={v ?? []} onChange={set} />
+                    case 'policyCards': return <PolicyCardsInput key={f.key} label={f.label} value={v ?? {}} onChange={set} help={f.help} />
                     case 'services': return <ServicesInput key={f.key} label={f.label} value={v} onChange={set} help={f.help} />
                 }
             })}

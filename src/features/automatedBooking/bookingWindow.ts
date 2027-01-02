@@ -98,6 +98,12 @@ export function windowState(w: BookingWindow, bookAhead: string | null | undefin
     return { lastDay: now.startOf('day').plus(aheadDuration(bookAhead)).endOf('day'), nextRelease: null }
 }
 
+/** "2 months" → { value: 2, unit: 'month' }, for editing. Anything unreadable becomes 1 month. */
+export function bookAheadParts(bookAhead: string | null | undefined): { value: number; unit: 'month' | 'week' | 'day' } {
+    const m = /^(\d+) (month|week|day)s?$/.exec(String(bookAhead ?? '').trim())
+    return m && Number(m[1]) > 0 ? { value: Number(m[1]), unit: m[2] as 'month' | 'week' | 'day' } : { value: 1, unit: 'month' }
+}
+
 /** Whether a booking may start at `startISO` now (not in the past, not past the window). */
 export function isWithinWindow(startISO: string, w: BookingWindow, bookAhead: string | null | undefined, now: DateTime): boolean {
     const start = DateTime.fromISO(startISO, { setZone: true })

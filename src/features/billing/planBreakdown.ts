@@ -20,6 +20,7 @@ export const PLAN_BREAKDOWN: PlanGroup[] = [
             { feature: 'Booking page and website builder', starter: true, growth: true },
             { feature: 'Every website layout and animation', starter: false, growth: true },
             { feature: 'Services priced by options (size, length…), supplies, add-ons and categories', starter: true, growth: true },
+            { feature: 'Accept or decline each booking yourself (without a deposit)', starter: true, growth: true },
             { feature: 'Booking agreements, with a record of what each client agreed to', starter: true, growth: true },
         ],
     },

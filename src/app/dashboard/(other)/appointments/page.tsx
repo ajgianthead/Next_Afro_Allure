@@ -62,6 +62,7 @@ export default async function Page() {
                 tipCents: appointment.tipCents,
                 selectedOptions: appointment.selectedOptions,
                 restMinutes: restById.get(appointment.id) ?? null,
+                requestExpiresAt: appointment.status === 'PENDING' && !appointment.approvalOutcome ? appointment.approvalExpiresAt : null,
                 hasOnlinePayment: (appointment.paidDeposit && !!appointment.depositChargeId)
                     || (appointment.servicePaid && appointment.servicePaidType === 'PLATFORM' && !!appointment.serviceChargeId),
             }

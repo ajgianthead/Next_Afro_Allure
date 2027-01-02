@@ -98,18 +98,18 @@ export function RateCheck({ price, minutes, styleOptions, onStyleOptionsChange, 
                         What you take home per hour of chair time after supplies{hairIncluded ? ' and hair' : ''}. Long styles often pay less than they look.
                     </p>
                     <div className="grid grid-cols-3 gap-2">
-                        <label className="flex flex-col gap-1 text-xs">
+                        <label className="aa-field">
                             Your hourly goal ($)
-                            <Input type="number" min="0" className="h-8" value={inputs.target} onChange={e => update({ target: e.target.value })} />
+                            <Input type="number" min="0" value={inputs.target} onChange={e => update({ target: e.target.value })} />
                         </label>
-                        <label className="flex flex-col gap-1 text-xs">
+                        <label className="aa-field">
                             Supplies per visit ($)
-                            <Input type="number" min="0" className="h-8" value={inputs.supplies} onChange={e => update({ supplies: e.target.value })} />
+                            <Input type="number" min="0" value={inputs.supplies} onChange={e => update({ supplies: e.target.value })} />
                         </label>
                         {hairIncluded && (
-                            <label className="flex flex-col gap-1 text-xs">
+                            <label className="aa-field">
                                 Hair cost ($)
-                                <Input type="number" min="0" className="h-8" value={inputs.hair} onChange={e => update({ hair: e.target.value })} />
+                                <Input type="number" min="0" value={inputs.hair} onChange={e => update({ hair: e.target.value })} />
                             </label>
                         )}
                     </div>

@@ -17,6 +17,6 @@ export default defineConfig({
         ],
     },
     test: {
-        exclude: ['**/node_modules/**', '**/.git/**', '**/.next/**', 'tests/**', 'playwright-report/**'],
+        exclude: ['**/node_modules/**', '**/.git/**', '**/.next/**', 'tests/**', 'mobile/**', 'playwright-report/**'],
     },
 })

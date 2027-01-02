@@ -5,7 +5,7 @@ import { feeTierFor } from '@/lib/fees'
 import { effectivePlanType } from '@/lib/beta'
 import { parseNoShowFee, type NoShowFee } from '@/features/noShowFees/noShowFee'
 import { describeLateFee, parseLateFee, type LateFee } from '@/features/lateFees/lateFee'
-import { CircularProgress, CssVarsProvider, Divider, FormControl, FormHelperText, Input as JoyInput, Option, Select } from '@mui/joy'
+import { CircularProgress, CssVarsProvider } from '@mui/joy'
 import { Info, Check, Lock } from 'lucide-react'
 import { BookingSettingsTour } from '@/features/tour/tours/BookingSettingsTour'
 import React, { useState } from 'react'
@@ -18,7 +18,7 @@ import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import { useRouter } from 'next/navigation'
 import { dollars, GROWTH_MONTHLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans'
 import { BookingWindowSettings } from '@/features/automatedBooking/components/BookingWindowSettings'
-import { bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
+import { bookAheadParts, bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { DateTime } from 'luxon'
 import { RefundPolicySettings } from '@/features/refunds/components/RefundPolicySettings'
 import { parseRefundPolicy, refundPolicySaveProblem, type RefundPolicy } from '@/features/refunds/policy'
@@ -67,6 +67,8 @@ export interface BookingSettings {
     bookingWindow?: BookingWindow
     /** Optional processing fee (src/features/deals/processingFee.ts). Undefined until the database has the column. */
     processingFee?: ProcessingFee
+    /** Accept or decline each online booking. Undefined until the database has the column. */
+    manualApproval?: boolean
 }
 
 interface PageProps {
@@ -132,6 +134,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         bookAheadValue: policyData.book_ahead_value,
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
         ...('processing_fee' in policyData ? { processingFee: parseProcessingFee(policyData.processing_fee) } : {}),
+        ...('manual_approval' in policyData ? { manualApproval: policyData.manual_approval === true } : {}),
     })
 
     enum PaymentValue {
@@ -163,8 +166,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
     const sampleDepositCents = bookingPolicy.deposit.enabled ? calculateDeposit(bookingPolicy.deposit as any, 10000) : null
     const [open, setOpen] = useState(false)
     const [upgradeLoading, setUpgradeLoading] = useState(false)
-    const [unitOfTime, setUnitOfTime] = useState(policyData.book_ahead_value.split(' ')[1])
-    const [bookingAdvanceValue, setBookingAdvanceValue] = useState(Number(policyData.book_ahead_value.split(' ')[0]))
+    const [unitOfTime, setUnitOfTime] = useState<string>(bookAheadParts(policyData.book_ahead_value).unit)
+    const [bookingAdvanceValue, setBookingAdvanceValue] = useState(bookAheadParts(policyData.book_ahead_value).value)
     const [bookingAdvanceError, setBookingAdvanceError] = useState(false)
 
     const router = useRouter()
@@ -195,7 +198,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
     const isOnboarded = businessUser.completed_stripe_onboarding
 
     return (
-        <div className="p-6 max-w-2xl space-y-8">
+        <div className="aa-page space-y-6">
             <BookingSettingsTour />
 
             {/* Upgrade Dialog */}
@@ -237,7 +240,9 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 <p className="text-sm mt-1" style={{ color: BRAND.warm }}>{section ? SECTION_TITLES[section].caption : 'Customize how clients book with you'}</p>
             </div>
 
-            {show('payments') && (<>
+            {show('payments') && (
+            <div className="aa-split">
+            <div className="aa-stack">
             {/* Deposits */}
             <div data-tour="settings-deposit">
             <Section label="Deposits">
@@ -254,7 +259,12 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                     <Checkbox
                         checked={bookingPolicy.deposit.enabled}
                         disabled={!isOnboarded}
-                        onCheckedChange={(checked: boolean) => setBookingPolicy({ ...bookingPolicy, deposit: { ...bookingPolicy.deposit, enabled: checked } })}
+                        onCheckedChange={(checked: boolean) => setBookingPolicy({
+                            ...bookingPolicy,
+                            deposit: { ...bookingPolicy.deposit, enabled: checked },
+                            // The two don't go together: a paid deposit books the time.
+                            ...(checked && bookingPolicy.manualApproval ? { manualApproval: false } : {}),
+                        })}
                     />
                 </SettingRow>
 
@@ -312,6 +322,31 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 )}
             </Section>
             </div>
+
+            {/* Accept or decline each booking: only without a deposit */}
+            {bookingPolicy.manualApproval !== undefined && (
+            <Section label="Booking Requests">
+                <SettingRow
+                    label="Approve each online booking myself"
+                    description={bookingPolicy.deposit.enabled
+                        ? 'Only available without a deposit. Turn deposits off to approve bookings yourself.'
+                        : 'Clients send a request instead of booking right away. The time is held while you accept or decline. Requests you don’t answer within 24 hours expire.'}
+                >
+                    <Checkbox
+                        aria-label="Approve each online booking myself"
+                        checked={bookingPolicy.manualApproval}
+                        disabled={bookingPolicy.deposit.enabled}
+                        onCheckedChange={(checked: boolean) => setBookingPolicy({ ...bookingPolicy, manualApproval: checked })}
+                    />
+                </SettingRow>
+                {bookingPolicy.manualApproval && (
+                    <p className="flex items-start gap-2 text-xs px-3 py-2 rounded-lg mt-3" style={{ backgroundColor: 'rgba(201,151,74,0.08)', color: BRAND.dark }}>
+                        <Info size={13} className="shrink-0 mt-0.5" style={{ color: BRAND.gold }} />
+                        We email you about every request, even if booking alerts are off. Requests also show at the top of your dashboard.
+                    </p>
+                )}
+            </Section>
+            )}
 
             {/* No-show fee: the card is saved with the deposit, or on its own on Growth */}
             {bookingPolicy.noShowFee && (
@@ -430,6 +465,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 )}
             </Section>
 
+            </div>
+            <div className="aa-stack">
             {/* Processing fee — a booking fee on every booking, capped at real card fees */}
             {bookingPolicy.processingFee && (() => {
                 const fee = bookingPolicy.processingFee
@@ -539,8 +576,64 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 </div>
             </Section>
 
-            </>)}
-            {show('scheduling') && (<>
+            </div>
+            </div>
+            )}
+            {show('scheduling') && (
+            <div className="aa-stack">
+            <div data-tour="settings-booking-window">
+            <Section label="When Clients Can Book">
+                    <div>
+                        <FieldCaption>Keep a rolling window, or open your calendar a month at a time</FieldCaption>
+                        <div className="mt-2">
+                            <BookingWindowSettings
+                                value={bookingPolicy.bookingWindow ?? { mode: 'rolling' }}
+                                onChange={bookingWindow => setBookingPolicy({ ...bookingPolicy, bookingWindow })}
+                                bookAhead={`${bookingAdvanceValue} ${unitOfTime}`}
+                                timezone={(businessUser as any)?.account_settings?.timezone || 'America/New_York'}
+                                rollingField={
+                                    <div className="flex flex-col gap-1.5">
+                                        <div className="grid max-w-[280px] grid-cols-2 gap-2">
+                                            <input
+                                                type="number"
+                                                aria-label="How far ahead clients can book"
+                                                aria-invalid={bookingAdvanceError}
+                                                min={unitOfTime === 'month' ? 1 : unitOfTime === 'week' ? 4 : 28}
+                                                value={bookingAdvanceValue}
+                                                onChange={(e) => {
+                                                    const v = Number(e.target.value)
+                                                    const min = unitOfTime === 'month' ? 1 : unitOfTime === 'week' ? 4 : 28
+                                                    setBookingAdvanceError(v < min)
+                                                    setBookingAdvanceValue(v)
+                                                }}
+                                            />
+                                            <select
+                                                aria-label="Days, weeks or months"
+                                                value={unitOfTime}
+                                                onChange={(e) => {
+                                                    const unit = e.target.value
+                                                    setUnitOfTime(unit)
+                                                    setBookingAdvanceValue(unit === 'month' ? 1 : unit === 'day' ? 28 : 4)
+                                                    setBookingAdvanceError(false)
+                                                }}
+                                            >
+                                                <option value="month">month(s)</option>
+                                                <option value="week">weeks</option>
+                                                <option value="day">days</option>
+                                            </select>
+                                        </div>
+                                        {bookingAdvanceError && (
+                                            <p role="alert" className="flex items-center gap-1 text-xs" style={{ color: '#C83737' }}>
+                                                <Info size={13} /> Must allow at least 1 month, 4 weeks, or 28 days
+                                            </p>
+                                        )}
+                                    </div>
+                                }
+                            />
+                        </div>
+                    </div>
+            </Section>
+            </div>
             {/* Scheduling: start times, day rules, limits, rest */}
             <div data-tour="settings-scheduling">
             <Section label="Scheduling">
@@ -560,8 +653,10 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </Section>
             </div>
 
-            </>)}
-            {show('policies') && (<>
+            </div>
+            )}
+            {show('policies') && (
+            <div className="aa-split">
             {/* Refunds & cancellations */}
             <div data-tour="settings-refunds">
             <Section label="Refunds & Cancellations">
@@ -579,6 +674,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </Section>
             </div>
 
+            <div className="aa-stack">
             {/* Client agreements */}
             <Section label="Client Agreements">
                 <AgreementSettingsEditor
@@ -617,89 +713,23 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             </div>
             )}
 
-            </>)}
-            {/* Booking Site */}
-            {(show('scheduling') || show('policies')) && (
-            <div data-tour="settings-booking-window">
-            <Section label="Booking Site">
-                <div className="space-y-6">
-                    {show('scheduling') && (
+            <div>
+            <Section label="Read Before Booking">
                     <div>
-                        <FieldLabel>When clients can book</FieldLabel>
-                        <FieldCaption>Keep a rolling window, or open your calendar a month at a time</FieldCaption>
-                        <div className="mt-2">
-                            <BookingWindowSettings
-                                value={bookingPolicy.bookingWindow ?? { mode: 'rolling' }}
-                                onChange={bookingWindow => setBookingPolicy({ ...bookingPolicy, bookingWindow })}
-                                bookAhead={`${bookingAdvanceValue} ${unitOfTime}`}
-                                timezone={(businessUser as any)?.account_settings?.timezone || 'America/New_York'}
-                                rollingField={
-                    <div>
-                                                <CssVarsProvider>
-                            <FormControl error={bookingAdvanceError} className="mt-2">
-                                <JoyInput
-                                    value={bookingAdvanceValue}
-                                    type="number"
-                                    onChange={(e) => {
-                                        const v = Number(e.target.value)
-                                        const min = unitOfTime === 'month' ? 1 : unitOfTime === 'week' ? 4 : 28
-                                        setBookingAdvanceError(v < min)
-                                        setBookingAdvanceValue(v)
-                                    }}
-                                    endDecorator={
-                                        <React.Fragment>
-                                            <Divider orientation="vertical" />
-                                            <Select
-                                                variant="plain"
-                                                value={unitOfTime}
-                                                onChange={(_, value) => {
-                                                    setUnitOfTime(value!)
-                                                    setBookingAdvanceValue(value === 'month' ? 1 : value === 'day' ? 28 : 4)
-                                                    setBookingAdvanceError(false)
-                                                }}
-                                                slotProps={{ listbox: { variant: 'outlined' } }}
-                                                sx={{ mr: -1.5, '&:hover': { bgcolor: 'transparent' } }}
-                                            >
-                                                <Option value="month">month(s)</Option>
-                                                <Option value="week">weeks</Option>
-                                                <Option value="day">days</Option>
-                                            </Select>
-                                        </React.Fragment>
-                                    }
-                                    sx={{ width: '100%', maxWidth: 260 }}
-                                />
-                                {bookingAdvanceError && (
-                                    <FormHelperText>
-                                        <Info size={14} />
-                                        Must allow at least 1 month, 4 weeks, or 28 days
-                                    </FormHelperText>
-                                )}
-                            </FormControl>
-                        </CssVarsProvider>
-                    </div>
-                                }
-                            />
-                        </div>
-                    </div>
-                    )}
-
-                    {show('policies') && (
-                    <div>
-                        <FieldLabel>Read before booking</FieldLabel>
                         <FieldCaption>Shown to clients before they start booking — policies, prep instructions, etc.</FieldCaption>
                         <BrandTextarea
                             value={bookingPolicy.readBeforeBooking}
                             onChange={(e) => setBookingPolicy({ ...bookingPolicy, readBeforeBooking: e.target.value })}
                         />
                     </div>
-                    )}
-
-                </div>
             </Section>
+            </div>
+            </div>
             </div>
             )}
 
             {/* Save */}
+            <div className="aa-savebar">
             <button
                 disabled={isLoading || !!refundProblem || !!schedulingIssue || waiverProblem || (bookingAdvanceError && (bookingPolicy.bookingWindow?.mode ?? 'rolling') === 'rolling') || !!(bookingPolicy.bookingWindow && bookingWindowProblem(bookingPolicy.bookingWindow, DateTime.now().setZone((businessUser as any)?.account_settings?.timezone || 'America/New_York').toISODate()!))}
                 onClick={async () => {
@@ -729,6 +759,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
             {saveMessage && (
                 <p role="status" className="text-sm" style={{ color: saveMessage.ok ? '#16a34a' : '#C83737' }}>{saveMessage.text}</p>
             )}
+            </div>
         </div>
     )
 }
@@ -744,13 +775,13 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 function SettingRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
     return (
-        <div className="flex items-start justify-between gap-4">
-            <div>
-                <p className="text-sm font-medium" style={{ color: BRAND.dark }}>{label}</p>
-                {description && <p className="text-xs mt-0.5" style={{ color: BRAND.warm }}>{description}</p>}
-            </div>
+        <label className="flex cursor-pointer items-start justify-between gap-4">
+            <span>
+                <span className="block text-sm font-medium" style={{ color: BRAND.dark }}>{label}</span>
+                {description && <span className="block text-xs mt-0.5" style={{ color: BRAND.warm }}>{description}</span>}
+            </span>
             {children}
-        </div>
+        </label>
     )
 }
 
@@ -784,17 +815,13 @@ function PaymentMethodRow({ logo, name, checked, disabled, onChange, locked }: {
 
 function InlineNumberRule({ prefix, suffix, value, onChange }: { prefix: string; suffix: string; value: string; onChange: (v: string) => void }) {
     return (
-        <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm" style={{ color: BRAND.dark }}>{prefix}</span>
-            <input
-                type="number"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className="w-14 text-center rounded-lg border px-2 py-1 text-sm font-medium focus:outline-none"
-                style={{ borderColor: BRAND.sand, color: BRAND.dark, backgroundColor: BRAND.cream }}
-            />
-            <span className="text-sm" style={{ color: BRAND.dark }}>{suffix}</span>
-        </div>
+        <label className="aa-field">
+            {prefix}
+            <span className="flex items-center gap-2.5 font-normal">
+                <input type="number" value={value} onChange={(e) => onChange(e.target.value)} className="shrink-0 text-center" style={{ width: 72 }} />
+                <span className="text-sm" style={{ color: BRAND.warm }}>{suffix}</span>
+            </span>
+        </label>
     )
 }
 
@@ -802,8 +829,7 @@ function BrandInput({ className = '', ...props }: React.InputHTMLAttributes<HTML
     return (
         <input
             {...props}
-            className={`rounded-lg border px-3 py-1.5 text-sm focus:outline-none ${className}`}
-            style={{ borderColor: BRAND.sand, color: BRAND.dark, backgroundColor: BRAND.cream }}
+            className={className}
         />
     )
 }
@@ -813,8 +839,7 @@ function BrandTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>)
         <textarea
             {...props}
             rows={4}
-            className="mt-2 w-full rounded-xl border px-3 py-2 text-sm focus:outline-none resize-none"
-            style={{ borderColor: BRAND.sand, color: BRAND.dark, backgroundColor: BRAND.cream }}
+            className="mt-2 w-full resize-none"
         />
     )
 }

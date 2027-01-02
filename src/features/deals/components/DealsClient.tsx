@@ -50,7 +50,7 @@ export function DealsClient({ deals: initial, services, categories, growth }: { 
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-6" data-testid="deals-page">
+        <div className="aa-page flex flex-col gap-5" data-testid="deals-page">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-semibold">Deals</h1>
@@ -69,7 +69,7 @@ export function DealsClient({ deals: initial, services, categories, growth }: { 
                     <Button variant="outline" className="mt-2" onClick={() => setEditing({ ...BLANK })}>Create your first deal</Button>
                 </div>
             ) : (
-                <ul className="grid gap-3 md:grid-cols-2">
+                <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
                     {deals.map(d => {
                         const conditions = dealConditionsText(d)
                         const blocked = !growth && usesGrowthRules(d)
@@ -178,7 +178,7 @@ function DealEditor({ initial, services, categories, growth, onClose, onSaved }:
 
     return (
         <Sheet open onOpenChange={open => !open && onClose()}>
-            <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg" data-testid="deal-editor">
+            <SheetContent className="flex !w-full flex-col gap-0 overflow-hidden p-0 sm:!max-w-lg" data-testid="deal-editor">
                 <SheetHeader className="border-b p-5">
                     <SheetTitle>{initial.id ? 'Edit deal' : 'New deal'}</SheetTitle>
                     <SheetDescription>Comes off the service price (with its options), not add-ons, supplies or fees.</SheetDescription>
@@ -223,7 +223,7 @@ function DealEditor({ initial, services, categories, growth, onClose, onSaved }:
                         )}
                         {d.target.type === 'options' && (
                             <div className="flex flex-col gap-2">
-                                <select aria-label="Service with options" className="h-9 rounded-md border bg-transparent px-2 text-sm" value={d.target.serviceId}
+                                <select aria-label="Service with options" value={d.target.serviceId}
                                     onChange={e => set({ target: { type: 'options', serviceId: e.target.value, keys: [] } })}>
                                     {withOptions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                                 </select>
@@ -237,10 +237,10 @@ function DealEditor({ initial, services, categories, growth, onClose, onSaved }:
                     </Section>
 
                     <Section title="Dates" hint="Appointments on these days. Leave empty to run until you pause it.">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Input type="date" aria-label="Starts on" className="w-40" value={d.startsOn ?? ''} onChange={e => set({ startsOn: e.target.value || null })} />
+                        <div className="flex items-center gap-2">
+                            <Input type="date" aria-label="Starts on" className="min-w-0 flex-1 sm:w-40 sm:flex-none" value={d.startsOn ?? ''} onChange={e => set({ startsOn: e.target.value || null })} />
                             <span className="text-sm text-muted-foreground">to</span>
-                            <Input type="date" aria-label="Ends on" className="w-40" value={d.endsOn ?? ''} onChange={e => set({ endsOn: e.target.value || null })} />
+                            <Input type="date" aria-label="Ends on" className="min-w-0 flex-1 sm:w-40 sm:flex-none" value={d.endsOn ?? ''} onChange={e => set({ endsOn: e.target.value || null })} />
                         </div>
                     </Section>
 
@@ -266,9 +266,9 @@ function DealEditor({ initial, services, categories, growth, onClose, onSaved }:
                         </Section>
                         <Section title="Start times" hint="Appointments starting in this window.">
                             <div className="flex items-center gap-2">
-                                <Input type="time" aria-label="From time" className="w-32" disabled={!growth} value={d.fromTime ?? ''} onChange={e => set({ fromTime: e.target.value || null })} />
+                                <Input type="time" aria-label="From time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" disabled={!growth} value={d.fromTime ?? ''} onChange={e => set({ fromTime: e.target.value || null })} />
                                 <span className="text-sm text-muted-foreground">to</span>
-                                <Input type="time" aria-label="To time" className="w-32" disabled={!growth} value={d.toTime ?? ''} onChange={e => set({ toTime: e.target.value || null })} />
+                                <Input type="time" aria-label="To time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" disabled={!growth} value={d.toTime ?? ''} onChange={e => set({ toTime: e.target.value || null })} />
                             </div>
                         </Section>
                         <Section title="Usage limit" hint={d.uses ? `Used ${d.uses} time${d.uses === 1 ? '' : 's'} so far.` : 'Stops after this many bookings.'}>

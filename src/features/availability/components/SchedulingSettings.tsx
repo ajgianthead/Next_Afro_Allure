@@ -14,7 +14,6 @@ const MUTED = '#6F6863'
 const LINE = '#E8E2D6'
 const GOLD = '#C9974A'
 const SOFT = '#FAF7F2'
-const inputStyle = { borderColor: LINE, color: INK, backgroundColor: SOFT } as const
 
 const STEPS = [5, 10, 15, 20, 30, 45, 60, 90, 120]
 
@@ -42,12 +41,11 @@ function TimeChips({ value, onChange, label, disabled }: { value: string[]; onCh
             {value.map(t => (
                 <span key={t} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm" style={{ border: `1px solid ${LINE}`, color: INK, background: '#fff' }}>
                     {timeLabel(t)}
-                    <button type="button" aria-label={`Remove ${timeLabel(t)}`} onClick={() => onChange(value.filter(x => x !== t))} style={{ color: MUTED }}><X size={12} /></button>
+                    <button type="button" aria-label={`Remove ${timeLabel(t)}`} onClick={() => onChange(value.filter(x => x !== t))} className="-my-1 -mr-2 grid size-8 place-items-center" style={{ color: MUTED }}><X size={12} /></button>
                 </span>
             ))}
-            <input type="time" aria-label={label} value={draft} onChange={e => setDraft(e.target.value)} disabled={disabled}
-                className="h-8 rounded-lg border px-2 text-sm disabled:opacity-50" style={inputStyle} />
-            <button type="button" onClick={add} disabled={disabled} className="flex items-center gap-1 text-xs font-medium disabled:opacity-50" style={{ color: INK }}>
+            <input type="time" aria-label={label} value={draft} onChange={e => setDraft(e.target.value)} disabled={disabled} className="disabled:opacity-50" />
+            <button type="button" onClick={add} disabled={disabled} className="flex min-h-10 items-center gap-1 px-1 text-sm font-medium disabled:opacity-50" style={{ color: INK }}>
                 <Plus size={13} /> Add
             </button>
         </div>
@@ -57,15 +55,14 @@ function TimeChips({ value, onChange, label, disabled }: { value: string[]; onCh
 function OptionalTime({ value, onChange, label, help }: { value: string | null; onChange: (v: string | null) => void; label: string; help: string }) {
     return (
         <div className="flex flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
-                <label className="flex items-center gap-2">
+            <div className="flex max-w-md items-center justify-between gap-2 text-sm" style={{ color: INK }}>
+                <label className="flex items-center gap-2 font-medium">
                     <input type="checkbox" checked={value !== null} onChange={e => onChange(e.target.checked ? (value ?? '17:00') : null)} style={{ accentColor: GOLD }} />
                     {label}
                 </label>
-                <input type="time" aria-label={`${label} time`} value={value ?? ''} disabled={value === null} onChange={e => onChange(e.target.value || null)}
-                    className="h-8 rounded-lg border px-2 text-sm disabled:opacity-40" style={inputStyle} />
+                <input type="time" aria-label={`${label} time`} value={value ?? ''} disabled={value === null} onChange={e => onChange(e.target.value || null)} className="disabled:opacity-40" />
             </div>
-            <span className="pl-6 text-xs" style={{ color: MUTED }}>{help}</span>
+            <span className="pl-7 text-xs" style={{ color: MUTED }}>{help}</span>
         </div>
     )
 }
@@ -98,7 +95,7 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
     const growthOnly = (fn: () => void) => () => (growth ? fn() : onUpgrade())
 
     return (
-        <div className="flex flex-col gap-6" data-testid="scheduling-settings">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 min-[1180px]:grid-cols-2 min-[1180px]:grid-rows-[auto_1fr]" data-testid="scheduling-settings">
             {/* Start times */}
             <div className="flex flex-col gap-3">
                 <Heading>Start times</Heading>
@@ -128,16 +125,14 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                         <label className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
                             Time between start times
                             <select aria-label="Time between start times" value={STEPS.includes(value.stepMinutes) ? value.stepMinutes : 'custom'}
-                                onChange={e => set({ stepMinutes: e.target.value === 'custom' ? value.stepMinutes : Number(e.target.value) })}
-                                className="h-8 rounded-lg border px-2 text-sm" style={inputStyle}>
+                                onChange={e => set({ stepMinutes: e.target.value === 'custom' ? value.stepMinutes : Number(e.target.value) })}>
                                 {STEPS.map(m => <option key={m} value={m}>{durationLabel(m)}</option>)}
                                 <option value="custom">Custom…</option>
                             </select>
                             {!STEPS.includes(value.stepMinutes) && (
                                 <span className="flex items-center gap-1">
                                     <input type="number" min={5} max={240} aria-label="Custom minutes between start times" value={value.stepMinutes}
-                                        onChange={e => set({ stepMinutes: Math.min(240, Math.max(5, Number(e.target.value) || 15)) })}
-                                        className="h-8 w-16 rounded-lg border px-2 text-center text-sm" style={inputStyle} />
+                                        onChange={e => set({ stepMinutes: Math.min(240, Math.max(5, Number(e.target.value) || 15)) })} className="w-[72px] text-center" />
                                     minutes
                                 </span>
                             )}
@@ -166,8 +161,7 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                                                     const [, serviceId, sizeId, lengthId] = v.split(':')
                                                     set({ gap: { kind: 'option', serviceId, sizeId: sizeId || null, lengthId: lengthId || null } })
                                                 }
-                                            }}
-                                            className="h-8 max-w-full rounded-lg border px-2 text-sm" style={inputStyle}>
+                                            }} className="max-w-full">
                                             <option value="auto">Your shortest option ({options[0] ? `${options[0].label}, ${durationLabel(options[0].minutes)}` : 'none yet'})</option>
                                             {options.map(o => (
                                                 <option key={`${o.serviceId}:${o.sizeId}:${o.lengthId}`} value={`option:${o.serviceId}:${o.sizeId ?? ''}:${o.lengthId ?? ''}`}>
@@ -179,11 +173,9 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                                         {value.gap.kind === 'minutes' && (
                                             <span className="flex items-center gap-1">
                                                 <input type="number" min={0} max={24} aria-label="Gap hours" value={Math.floor(value.gap.minutes / 60)}
-                                                    onChange={e => set({ gap: { kind: 'minutes', minutes: Math.max(0, Number(e.target.value) || 0) * 60 + ((value.gap as any).minutes % 60) } })}
-                                                    className="h-8 w-14 rounded-lg border px-2 text-center text-sm" style={inputStyle} />h
+                                                    onChange={e => set({ gap: { kind: 'minutes', minutes: Math.max(0, Number(e.target.value) || 0) * 60 + ((value.gap as any).minutes % 60) } })} className="w-16 text-center" />h
                                                 <input type="number" min={0} max={59} step={5} aria-label="Gap minutes" value={value.gap.minutes % 60}
-                                                    onChange={e => set({ gap: { kind: 'minutes', minutes: Math.floor((value.gap as any).minutes / 60) * 60 + Math.min(59, Math.max(0, Number(e.target.value) || 0)) } })}
-                                                    className="h-8 w-14 rounded-lg border px-2 text-center text-sm" style={inputStyle} />m
+                                                    onChange={e => set({ gap: { kind: 'minutes', minutes: Math.floor((value.gap as any).minutes / 60) * 60 + Math.min(59, Math.max(0, Number(e.target.value) || 0)) } })} className="w-16 text-center" />m
                                             </span>
                                         )}
                                     </label>
@@ -208,6 +200,7 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                 )}
             </div>
 
+            <div className="flex flex-col gap-6 min-[1180px]:row-span-2">
             {/* Day rules */}
             <div className="flex flex-col gap-3">
                 <Heading>Day rules</Heading>
@@ -216,14 +209,12 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                 <OptionalTime label="Last start time" value={value.lastStart} onChange={lastStart => set({ lastStart })}
                     help="Nothing starts after this, even if it would fit." />
                 <div className="flex flex-col gap-1">
-                    <p className="text-sm" style={{ color: INK }}>Most appointments</p>
-                    <div className="flex flex-wrap gap-3">
+                    <p className="text-sm font-medium" style={{ color: INK }}>Most appointments</p>
+                    <div className="grid max-w-md grid-cols-3 gap-3">
                         {(['day', 'week', 'month'] as const).map(k => (
-                            <label key={k} className="flex items-center gap-1.5 text-sm" style={{ color: INK }}>
+                            <label key={k} className="aa-field">Per {k}
                                 <input type="number" min={1} max={500} placeholder="No limit" aria-label={`Most appointments per ${k}`} value={value.limits[k] ?? ''}
-                                    onChange={e => set({ limits: { ...value.limits, [k]: e.target.value === '' ? null : Math.max(1, Math.min(500, Number(e.target.value) || 1)) } })}
-                                    className="h-8 w-24 rounded-lg border px-2 text-sm" style={inputStyle} />
-                                per {k}
+                                    onChange={e => set({ limits: { ...value.limits, [k]: e.target.value === '' ? null : Math.max(1, Math.min(500, Number(e.target.value) || 1)) } })} />
                             </label>
                         ))}
                     </div>
@@ -240,10 +231,9 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                         <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
                             Over
                             <input type="number" min={0.5} max={24} step={0.5} aria-label={`Long-style rule ${i + 1} hours`} value={r.overMinutes / 60}
-                                onChange={e => set({ longRules: value.longRules.map((x, j) => (j === i ? { ...x, overMinutes: Math.max(30, Math.round((Number(e.target.value) || 1) * 60)) } : x)) })}
-                                className="h-8 w-16 rounded-lg border px-2 text-center text-sm" style={inputStyle} />
+                                onChange={e => set({ longRules: value.longRules.map((x, j) => (j === i ? { ...x, overMinutes: Math.max(30, Math.round((Number(e.target.value) || 1) * 60)) } : x)) })} className="w-[72px] text-center" />
                             hours can only start at:
-                            <button type="button" aria-label={`Remove long-style rule ${i + 1}`} className="ml-auto" style={{ color: MUTED }}
+                            <button type="button" aria-label={`Remove long-style rule ${i + 1}`} className="ml-auto grid size-8 place-items-center" style={{ color: MUTED }}
                                 onClick={() => set({ longRules: value.longRules.filter((_, j) => j !== i) })}><X size={14} /></button>
                         </div>
                         <TimeChips label={`Long-style rule ${i + 1} start time`} value={r.startTimes}
@@ -252,7 +242,7 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
                     </div>
                 ))}
                 {value.longRules.length < 5 && (
-                    <button type="button" className="flex items-center gap-1 self-start text-xs font-medium" style={{ color: INK }}
+                    <button type="button" className="flex min-h-10 items-center gap-1 self-start text-sm font-medium" style={{ color: INK }}
                         onClick={growthOnly(() => set({ longRules: [...value.longRules, { overMinutes: 300, startTimes: ['09:00', '10:00'] }] }))}>
                         <Plus size={13} /> Add a rule {!growth && <GrowthBadge />}
                     </button>
@@ -262,18 +252,17 @@ export function SchedulingSettings({ value, onChange, growth, saved, services, a
             {/* Rest */}
             <div className="flex flex-col gap-2">
                 <Heading>Rest after appointments</Heading>
-                <label className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
-                    By default, rest
-                    <select aria-label="Default rest after appointments" value={value.restMinutes} onChange={e => set({ restMinutes: Number(e.target.value) })}
-                        className="h-8 rounded-lg border px-2 text-sm" style={inputStyle}>
+                <label className="aa-field max-w-[220px]">
+                    After each appointment
+                    <select aria-label="Default rest after appointments" value={value.restMinutes} onChange={e => set({ restMinutes: Number(e.target.value) })}>
                         {[0, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{m ? durationLabel(m) : 'no time'}</option>)}
                     </select>
-                    after each appointment
                 </label>
                 <p className="text-xs" style={{ color: MUTED }}>Set a different rest on any service, or change it for one appointment from the Day Timeline. Breaks are set in Availability.</p>
             </div>
 
             {problem && <p role="alert" className="text-sm" style={{ color: '#C83737' }}>{problem}</p>}
+            </div>
 
             <SchedulePreview value={value} services={services} availabilities={availabilities} timezone={timezone} />
         </div>
@@ -314,16 +303,14 @@ function SchedulePreview({ value, services, availabilities, timezone }: {
     const fmt = (t: number) => DateTime.fromMillis(t, { zone: timezone }).toFormat('h:mm a')
 
     return (
-        <div className="flex flex-col gap-3 rounded-xl p-4" style={{ border: `1px solid ${LINE}`, background: '#fff' }} data-testid="schedule-preview">
+        <div className="flex flex-col gap-3 self-start rounded-xl p-4" style={{ border: `1px solid ${LINE}`, background: '#fff' }} data-testid="schedule-preview">
             <Heading>Preview</Heading>
             <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: INK }}>
-                <select aria-label="Preview service" value={optionIndex} onChange={e => setOptionIndex(Number(e.target.value))}
-                    className="h-8 max-w-full rounded-lg border px-2 text-sm" style={inputStyle}>
+                <select aria-label="Preview service" value={optionIndex} onChange={e => setOptionIndex(Number(e.target.value))} className="max-w-full">
                     {options.map((o, i) => <option key={i} value={i}>{o.label}, {durationLabel(o.minutes)}</option>)}
                 </select>
                 on
-                <input type="date" aria-label="Preview date" value={date} onChange={e => { setDate(e.target.value); setPretend([]) }}
-                    className="h-8 rounded-lg border px-2 text-sm" style={inputStyle} />
+                <input type="date" aria-label="Preview date" value={date} onChange={e => { setDate(e.target.value); setPretend([]) }} />
             </div>
             {!schedule ? (
                 <p className="text-sm" style={{ color: MUTED }}>This service has no availability attached.</p>

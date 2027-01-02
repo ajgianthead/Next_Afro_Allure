@@ -78,14 +78,14 @@ function CategoryTagsInput({
                     </button>
                 </span>
             ))}
-            <input
+            <input data-bare=""
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={() => { if (input.trim()) addTag(input) }}
                 placeholder={value.length === 0 ? 'Enter a keyword…' : ''}
-                className="flex-1 min-w-30 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
+                className="flex-1 min-w-30 bg-transparent outline-none placeholder:text-muted-foreground"
             />
         </div>
     )
@@ -250,7 +250,7 @@ export function ServiceEditor({
     return (
         <>
             <Sheet open onOpenChange={(open) => { if (!open) onClose() }}>
-                <SheetContent className="!w-[min(92vw,580px)] !max-w-none overflow-y-auto">
+                <SheetContent className="!w-full sm:!w-[min(92vw,580px)] !max-w-none overflow-y-auto">
                     <SheetHeader>
                         <SheetTitle>{isEditing ? 'Edit Service' : 'Create Service'}</SheetTitle>
                         <p className="text-sm text-muted-foreground">
@@ -260,7 +260,7 @@ export function ServiceEditor({
                         </p>
                     </SheetHeader>
 
-                    <div className="flex flex-col gap-5 mt-4 px-1">
+                    <div className="flex flex-col gap-5 px-4 pb-8">
                         {/* Photo */}
                         <div className="flex flex-col gap-1.5">
                             <Label>Photo</Label>
@@ -523,7 +523,7 @@ export function ServiceEditor({
                                             />
                                             <label
                                                 htmlFor={`addon-${addon.id}`}
-                                                className="text-sm cursor-pointer select-none"
+                                                className="aa-label cursor-pointer select-none"
                                             >
                                                 {addon.name}
                                                 <span className="ml-1.5 text-xs text-muted-foreground">

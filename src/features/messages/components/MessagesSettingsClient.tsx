@@ -102,7 +102,7 @@ function MessageEditor({ def, value, onChange, businessName, disabled }: {
             </div>
 
             <div>
-                <p className="text-xs font-medium mb-1" style={{ color: BRAND.warm }}>Email opening</p>
+                <p className="aa-label mb-1.5">Email opening</p>
                 <textarea
                     ref={emailRef}
                     aria-label={`${def.label} email wording`}
@@ -113,15 +113,15 @@ function MessageEditor({ def, value, onChange, businessName, disabled }: {
                     onChange={e => onChange({ ...value, email: e.target.value })}
                     placeholder={def.email}
                     rows={3}
-                    className="w-full rounded-xl px-3 py-2 text-sm outline-none border disabled:opacity-60"
-                    style={{ borderColor: emailProblem ? '#C83737' : BRAND.sand, backgroundColor: '#FAFAFA', color: BRAND.dark }}
+                    className="w-full disabled:opacity-60"
+                    aria-invalid={!!emailProblem}
                 />
                 {emailProblem && <p className="text-xs mt-1" style={{ color: '#C83737' }}>{emailProblem}</p>}
             </div>
 
             {def.sms && (
                 <div>
-                    <p className="text-xs font-medium mb-1" style={{ color: BRAND.warm }}>Text</p>
+                    <p className="aa-label mb-1.5">Text</p>
                     <input
                         ref={smsRef}
                         aria-label={`${def.label} text wording`}
@@ -131,8 +131,8 @@ function MessageEditor({ def, value, onChange, businessName, disabled }: {
                         onFocus={() => setFocus('sms')}
                         onChange={e => onChange({ ...value, sms: e.target.value })}
                         placeholder={def.sms}
-                        className="w-full rounded-xl px-3 py-2 text-sm outline-none border disabled:opacity-60"
-                        style={{ borderColor: smsProblem ? '#C83737' : BRAND.sand, backgroundColor: '#FAFAFA', color: BRAND.dark }}
+                        className="w-full disabled:opacity-60"
+                        aria-invalid={!!smsProblem}
                     />
                     <div className="flex justify-between mt-1">
                         <p className="text-xs" style={{ color: smsProblem ? '#C83737' : BRAND.warm }}>{smsProblem ?? 'Your business name goes in front; the link and "Reply STOP to opt out." are added for you.'}</p>
@@ -192,12 +192,13 @@ export default function MessagesSettingsClient({ initial, growth, businessName }
     }
 
     return (
-        <div className="p-6 max-w-2xl space-y-8" data-testid="messages-settings">
+        <div className="aa-page space-y-6" data-testid="messages-settings">
             <div>
                 <h1 className="text-2xl font-semibold" style={{ fontFamily: SERIF, color: BRAND.dark }}>Reminders & messages</h1>
                 <p className="text-sm mt-1" style={{ color: BRAND.warm }}>What you and your clients hear from AfroAllure, and in whose words</p>
             </div>
 
+            <div className="aa-split">
             <Section label="Alerts to you" caption="Emails to your business email.">
                 <Row label="Email me when a client books, reschedules or cancels" checked={settings.notifications.email} onChange={v => setNotif('email', v)} />
                 <Row label="Remind me 24 hours before each appointment" checked={settings.notifications.email_24} disabled={!growth} onChange={v => setNotif('email_24', v)} />
@@ -205,6 +206,7 @@ export default function MessagesSettingsClient({ initial, growth, businessName }
                 {!growth && <GrowthNote text="Appointment reminders are part of the Growth plan." />}
             </Section>
 
+            <div className="aa-stack">
             <Section label="Client reminders" caption="Emails to your clients before their appointments, plus texts for clients who agreed to them.">
                 <Row label="Remind clients 24 hours before their appointment" checked={settings.app_reminders.email_24} disabled={!growth} onChange={v => setClient('email_24', v)} />
                 <Row label="Remind clients 1 hour before their appointment" checked={settings.app_reminders.email_1} disabled={!growth} onChange={v => setClient('email_1', v)} />
@@ -214,12 +216,15 @@ export default function MessagesSettingsClient({ initial, growth, businessName }
             <Section label="Texts">
                 <SmsSection onUpgrade={() => openUpgrade()} />
             </Section>
+            </div>
+            </div>
 
             <Section
                 label="Your wording"
                 caption="Write the opening of each email (and text) in your own voice. Leave a box empty to use ours. Emails still come from AfroAllure's no-reply address, and the appointment details, policy, and the reschedule, cancel and pay buttons are always added for you."
             >
                 {!growth && <GrowthNote text="Custom wording is part of the Growth plan." />}
+                <div className="aa-split">
                 {MESSAGE_DEFS.map(def => (
                     <MessageEditor
                         key={def.type}
@@ -230,9 +235,10 @@ export default function MessagesSettingsClient({ initial, growth, businessName }
                         disabled={!growth}
                     />
                 ))}
+                </div>
             </Section>
 
-            <div className="flex items-center gap-3">
+            <div className="aa-savebar">
                 <button
                     onClick={save}
                     disabled={saving || !!problem}

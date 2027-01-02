@@ -15,6 +15,7 @@ import { payLink } from '@/lib/sms/templates'
 import { SITE_URL } from '@/lib/siteUrl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
+import { RequestsCard, type RequestRow } from '@/features/bookingRequests/components/RequestsCard'
 import { DashboardTour } from '@/features/tour/tours/DashboardTour'
 import { remainingBalance, serviceLabel } from '@/features/services/pricing'
 import { dollars, GROWTH_MONTHLY_CENTS, STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans'
@@ -44,6 +45,8 @@ const BRAND = {
 interface PageProps {
   weekAppointments: Appointment[]
   upcomingAppointments: Appointment[]
+  /** Booking requests waiting for an answer. */
+  requests?: RequestRow[]
   businessData: Business
   dashboardAnalytics: {
     bookings: PostgrestSingleResponse<number>
@@ -64,7 +67,7 @@ interface PageProps {
 // The overview's entrance plays once per page load, not on every return to the dashboard.
 let revealed = false
 
-export const StackedCards = ({ weekAppointments, upcomingAppointments, businessData, dashboardAnalytics, growth, monthlyBookingCount, planType }: PageProps) => {
+export const StackedCards = ({ weekAppointments, upcomingAppointments, requests = [], businessData, dashboardAnalytics, growth, monthlyBookingCount, planType }: PageProps) => {
   const [reveal] = useState(() => typeof window === 'undefined' || !revealed)
   useEffect(() => { revealed = true }, [])
   const params = useSearchParams()
@@ -74,12 +77,12 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
   const todayAppointments = weekAppointments.filter(a =>
     DateTime.fromISO(a.start).hasSame(today, 'day')
   )
-  const pendingAppointments = weekAppointments.filter(a => a.status === 'PENDING')
+  const pendingAppointments = weekAppointments.filter(a => a.status === 'PENDING' && !requests.some(r => r.id === (a as any).id))
   const bookingLink = bookingUrl(businessData.url_name)
   const demo = isDemoBusiness(businessData.email)
 
   return (
-    <div className={`space-y-6 max-w-5xl ${reveal ? 'aa-dash-reveal' : ''}`}>
+    <div className={`space-y-6 ${reveal ? 'aa-dash-reveal' : ''}`}>
       <DashboardTour />
       {subscriptionSuccess === 'true' && !successDismissed && (
         <div className="flex items-center justify-between px-4 py-3 rounded-xl text-sm" style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#16a34a' }}>
@@ -95,6 +98,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
       )}
 
       <Greeting businessData={businessData} />
+      <RequestsCard requests={requests} />
       <BookingLinkBar url={bookingLink} label={demo ? bookingUrlLabel(businessData.url_name, '', businessData.email) : null} />
       <QuickActions />
       <BookingLimitBanner monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
@@ -102,8 +106,10 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
       <StarterUpgradeCard monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />
       <WeekStrip weekAppointments={weekAppointments} />
       {pendingAppointments.length > 0 && <PendingAlert count={pendingAppointments.length} />}
-      <TodaySchedule appointments={todayAppointments} businessData={businessData} />
-      <UpcomingList appointments={upcomingAppointments} businessData={businessData} />
+      <div className="aa-split">
+        <TodaySchedule appointments={todayAppointments} businessData={businessData} />
+        <UpcomingList appointments={upcomingAppointments} businessData={businessData} />
+      </div>
     </div>
   )
 }
@@ -137,7 +143,7 @@ function BookingLinkBar({ url, label }: { url: string; label: string | null }) {
         : <span className="flex-1 truncate" style={{ color: BRAND.warm }}>{url}</span>}
       <button
         onClick={copy}
-        className="flex items-center gap-1 shrink-0 text-xs font-medium px-2 py-1 rounded-lg transition-colors"
+        className="flex min-h-9 items-center gap-1 shrink-0 text-xs font-medium px-3 rounded-lg transition-colors"
         style={{ color: copied ? '#16a34a' : BRAND.dark, backgroundColor: copied ? 'rgba(22,163,74,0.08)' : BRAND.sand }}
       >
         {copied ? <Check size={12} /> : <Copy size={12} />}

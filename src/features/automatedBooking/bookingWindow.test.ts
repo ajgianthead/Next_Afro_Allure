@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DateTime } from 'luxon'
-import { bookingWindowProblem, isWithinWindow, parseBookingWindow, releaseSentence, windowState, type BookingWindow } from './bookingWindow'
+import { bookAheadParts, bookingWindowProblem, isWithinWindow, parseBookingWindow, releaseSentence, windowState, type BookingWindow } from './bookingWindow'
 
 const TZ = 'America/New_York'
 const at = (iso: string, zone = TZ) => DateTime.fromISO(iso, { zone })
@@ -96,5 +96,16 @@ describe('saved values', () => {
     it('explains problems before saving', () => {
         expect(bookingWindowProblem({ mode: 'until', date: '2027-01-01' }, '2027-02-01')).toMatch(/today/)
         expect(bookingWindowProblem(monthly(15), '2027-02-01')).toBeNull()
+    })
+})
+
+describe('bookAheadParts', () => {
+    it('reads every form that gets saved, and recovers a broken one', () => {
+        expect(bookAheadParts('2 months')).toEqual({ value: 2, unit: 'month' })
+        expect(bookAheadParts('1 month')).toEqual({ value: 1, unit: 'month' })
+        expect(bookAheadParts('6 weeks')).toEqual({ value: 6, unit: 'week' })
+        expect(bookAheadParts('28 day')).toEqual({ value: 28, unit: 'day' })
+        expect(bookAheadParts('4 null')).toEqual({ value: 1, unit: 'month' })
+        expect(bookAheadParts(null)).toEqual({ value: 1, unit: 'month' })
     })
 })

@@ -19,6 +19,7 @@ import { quoteFromDb } from "@/features/services/server/quote";
 import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing";
 import { consentForBooking } from '@/features/agreements/server/consent'
 import { hasColumn } from '@/lib/db/columns'
+import { isOpenRequest } from '@/features/bookingRequests/requests'
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
@@ -27,6 +28,7 @@ import { processingFeeCents } from '@/features/deals/processingFee'
 import { businessEmail } from '@/lib/email/brand'
 import { isWithinWindow, parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
+import { notifyBusiness } from "@/lib/notifications/notify";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -63,6 +65,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         const ogAppointment = (await client.query(`SELECT * FROM appointments WHERE id = $1 AND business = $2`, [appointmentID, businessId])).rows[0]
         if (!ogAppointment) throw new Error('Appointment not found.')
         if (ogAppointment.status === 'CANCELLED') throw new Error('This appointment was cancelled.')
+        if (isOpenRequest(ogAppointment)) throw new Error('This booking hasn’t been accepted yet. You can move it once it is, or cancel the request and pick another time.')
         if (!(Number(ogAppointment.reschedules) > 0)) throw new Error('You have reached the maximum number of reschedules for this booking.')
 
         // The new time keeps the appointment's own length; the browser's end
@@ -170,13 +173,12 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         }).catch(console.error)
 
         // rescheduled-booking notification — non-critical
-        ;(async () => {
+        after(async () => {
             try {
                 const supabase = createAdminClient()
-                await supabase.from('notifications').insert({
+                await notifyBusiness(supabase, {
                     body: `${appointment.client_metadata.firstName} ${appointment.client_metadata.lastName} rescheduled their ${appointment.service_data.name} appointment to ${DateTime.fromJSDate(appointment.start).setZone(resolveTimezone(business.account_settings?.timezone)).toFormat('LLLL dd, yyyy')} at ${DateTime.fromJSDate(appointment.start).setZone(resolveTimezone(business.account_settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}.`,
                     title: 'Appointment Rescheduled',
-                    read: false,
                     business_id: appointment.business,
                     type: NotificationType.RescheduledBooking,
                     appointment_id: appointment.id,
@@ -184,7 +186,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
             } catch (notifErr) {
                 console.error('Failed to insert rescheduled-booking notification:', notifErr)
             }
-        })()
+        })
 
         // Cancel old reminder jobs and schedule new ones — non-critical, so it
         // runs after the response; after() keeps the function alive until done.

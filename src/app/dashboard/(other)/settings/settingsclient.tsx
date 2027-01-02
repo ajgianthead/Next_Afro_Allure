@@ -106,14 +106,7 @@ function BrandInput({
             onChange={onChange}
             placeholder={placeholder}
             disabled={disabled}
-            className="w-full rounded-xl px-3 py-2 text-sm outline-none transition-shadow disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{
-                border: '1px solid #E8E2D6',
-                color: '#1A1818',
-                backgroundColor: disabled ? '#FAF7F2' : '#FAFAFA',
-            }}
-            onFocus={e => { if (!disabled) e.currentTarget.style.boxShadow = '0 0 0 2px rgba(201,151,74,0.3)' }}
-            onBlur={e => (e.currentTarget.style.boxShadow = 'none')}
+            className="w-full disabled:opacity-60 disabled:cursor-not-allowed"
         />
     )
 }
@@ -170,13 +163,13 @@ function Section({
             className="py-5 flex flex-col gap-3 sm:flex-row sm:gap-8"
             style={{ borderBottom: last ? undefined : '1px solid #F0EBE3' }}
         >
-            <div className="sm:w-48 shrink-0">
+            <div className="sm:w-56 lg:w-72 shrink-0">
                 <p className="text-sm font-semibold" style={{ color: '#1A1818' }}>{title}</p>
                 {description && (
                     <p className="text-xs mt-1 leading-relaxed" style={{ color: '#6F6863' }}>{description}</p>
                 )}
             </div>
-            <div className="flex-1 flex flex-col gap-2.5">{children}</div>
+            <div className="flex-1 min-w-0 flex flex-col gap-2.5">{children}</div>
         </div>
     )
 }
@@ -344,33 +337,30 @@ function AccountSection({
                     label="I don't have a fixed location"
                 />
                 {!addr.no_address && (
-                    <div className="flex flex-col gap-2 mt-1">
-                        <BrandInput
+                    <div className="flex flex-col gap-3 mt-1">
+                        <label className="aa-field">Street address<BrandInput
                             value={addr.line_1}
                             onChange={e => updateAddr('line_1', e.target.value)}
-                            placeholder="Street address"
-                        />
-                        <BrandInput
+                            placeholder="123 Main St"
+                        /></label>
+                        <label className="aa-field">Apt, suite or unit<BrandInput
                             value={addr.line_2}
                             onChange={e => updateAddr('line_2', e.target.value)}
-                            placeholder="Apt, suite, unit (optional)"
-                        />
-                        <div className="grid grid-cols-3 gap-2">
-                            <BrandInput
+                            placeholder="Optional"
+                        /></label>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+                            <label className="aa-field col-span-2 sm:col-span-1">City<BrandInput
                                 value={addr.city}
                                 onChange={e => updateAddr('city', e.target.value)}
-                                placeholder="City"
-                            />
-                            <BrandInput
+                            /></label>
+                            <label className="aa-field">State<BrandInput
                                 value={addr.state}
                                 onChange={e => updateAddr('state', e.target.value)}
-                                placeholder="State"
-                            />
-                            <BrandInput
+                            /></label>
+                            <label className="aa-field">ZIP code<BrandInput
                                 value={addr.zip_code}
                                 onChange={e => updateAddr('zip_code', e.target.value)}
-                                placeholder="ZIP"
-                            />
+                            /></label>
                         </div>
                     </div>
                 )}
@@ -855,7 +845,7 @@ export default function SettingsClient({
     const showSaveFooter = activeTab === 'account'
 
     return (
-        <div className="p-4 sm:p-6 max-w-3xl">
+        <div className="aa-page">
             {/* Page header */}
             <div className="mb-6">
                 <h1 className="text-lg font-semibold" style={{ fontFamily: SERIF, color: '#1A1818' }}>

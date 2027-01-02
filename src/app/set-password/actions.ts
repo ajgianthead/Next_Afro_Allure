@@ -3,6 +3,7 @@
 import { headers } from 'next/headers'
 import { createClient } from '@/app/utils/supabase/server'
 import { createAdminClient } from '@/app/utils/supabase/admin'
+import { recordTermsAgreement } from '@/features/updates/server/record'
 
 /** Whether the signed-in owner still has to accept the terms (accounts the admin set up for them). */
 export async function getClaimState(): Promise<{ needsTerms: boolean }> {
@@ -44,6 +45,8 @@ export async function completeClaim(acceptedTerms: boolean): Promise<{ ok: true 
         const { error } = await db.from('business_users').update(update as any).eq('business_id', biz.business_id)
         if (error) return { ok: false, error: error.message }
     }
+    // They just accepted the current terms here (an owner who accepted earlier ones is asked in the dashboard).
+    if (!biz.tos_accepted_at) await recordTermsAgreement({ businessId: biz.business_id, userId: user.id, ip, newAccount: true })
     if (user.user_metadata?.needs_password_setup) {
         await db.auth.admin.updateUserById(user.id, { user_metadata: { ...user.user_metadata, needs_password_setup: false } })
     }

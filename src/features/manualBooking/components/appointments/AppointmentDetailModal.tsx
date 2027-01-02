@@ -7,6 +7,7 @@ import { Loader2, CheckCircle2, AlertCircle, QrCode } from 'lucide-react'
 import {
     Dialog,
     DialogContent,
+    DialogTitle,
 } from '@/components/ui/dialog'
 import { DateTime } from 'luxon'
 import { AppointmentEvent } from '../../types'
@@ -25,6 +26,8 @@ import { AppointmentRewards } from '@/features/loyalty/components/AppointmentRew
 import { NoShowFeePanel } from '@/features/noShowFees/components/NoShowFeePanel'
 import { LateFeePanel } from '@/features/lateFees/components/LateFeePanel'
 import { PaymentQrDialog } from './PaymentQrDialog'
+import { RequestActions } from '@/features/bookingRequests/components/RequestActions'
+import { timeLeftLabel } from '@/features/bookingRequests/requests'
 
 const SERIF = 'var(--font-fraunces, "Fraunces", "Times New Roman", serif)'
 const MONO = 'ui-monospace, monospace'
@@ -88,7 +91,9 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
     }, [eventId, hasRefunds])
 
     const status = (event?.status ?? 'PENDING') as Status
-    const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.PENDING
+    // Waiting for the business to accept or decline it.
+    const requestExpiresAt = status === 'PENDING' ? event?.requestExpiresAt ?? null : null
+    const config = requestExpiresAt ? { ...STATUS_CONFIG.PENDING, label: 'Request' } : STATUS_CONFIG[status] ?? STATUS_CONFIG.PENDING
 
     const start = event ? DateTime.fromJSDate(event.start) : null
     const end = event ? DateTime.fromJSDate(event.end) : null
@@ -268,6 +273,7 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                 className="flex flex-col gap-0 p-0 overflow-hidden"
                 style={{ maxWidth: 480, border: '1px solid #E8E2D6', borderRadius: 20, backgroundColor: '#FFFFFF' }}
             >
+                <DialogTitle className="sr-only">Appointment details</DialogTitle>
                 {event && view === 'refund' && (
                     <RefundPanel
                         appointmentId={event.id}
@@ -486,7 +492,22 @@ export function AppointmentDetailModal({ event, onClose, canTakeOnlinePayments }
                                 </div>
                             )}
 
-                            {!cancelStep ? (
+                            {event && requestExpiresAt ? (
+                                <>
+                                    <p className="text-sm" style={{ color: '#6F6863' }}>
+                                        {event.clientData.firstName} is waiting for your answer. {timeLeftLabel(requestExpiresAt, Date.now())}.
+                                    </p>
+                                    <RequestActions
+                                        key={`request-${event.id}`}
+                                        appointmentId={event.id}
+                                        clientName={event.clientData.firstName}
+                                        onAnswered={outcome => {
+                                            updateEventInContext({ status: outcome === 'accepted' ? 'CONFIRMED' : 'CANCELLED', requestExpiresAt: null })
+                                            handleClose()
+                                        }}
+                                    />
+                                </>
+                            ) : !cancelStep ? (
                                 <div className="flex flex-wrap gap-2">
                                     {status === 'PENDING' && !event.requiresDeposit && (
                                         <button

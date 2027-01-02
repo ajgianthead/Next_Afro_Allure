@@ -252,7 +252,7 @@ function ServicesSection({ data, services, basePath, brandColor }: { data: any; 
                                         {service.name}
                                     </p>
                                     {service.description && (
-                                        <p style={{ fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.875rem', color: '#6F6863', lineHeight: 1.5, marginBottom: 2 }}>
+                                        <p style={{ fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.875rem', color: '#6F6863', lineHeight: 1.5, marginBottom: 2, whiteSpace: 'pre-line' }}>
                                             {service.description}
                                         </p>
                                     )}

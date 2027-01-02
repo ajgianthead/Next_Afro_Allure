@@ -25,7 +25,7 @@ export function SmartSchedulingNotice() {
                 You can add breaks, rest times and daily, weekly or monthly limits too.{' '}
                 <Link href="/dashboard/booking-settings/scheduling" className="font-medium underline">Adjust in Scheduling</Link>
             </p>
-            <button type="button" aria-label="Dismiss" onClick={dismiss} className="ml-auto flex-none" style={{ color: '#6F6863' }}><X size={16} /></button>
+            <button type="button" aria-label="Dismiss" onClick={dismiss} className="-mr-2 -mt-2 ml-auto grid size-10 flex-none place-items-center" style={{ color: "#6F6863" }}><X size={16} /></button>
         </div>
     )
 }

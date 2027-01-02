@@ -15,6 +15,7 @@ import { createAdminClient } from "@/app/utils/supabase/admin";
 import { sendConfirmationTexts } from "@/features/shared/appointments/confirmation";
 import { splitBalancePayment } from "@/features/stripe/tips";
 import { notifyReferralForAppointment } from '@/features/referrals/server/notify'
+import { notifyBusiness } from "@/lib/notifications/notify";
 
 export async function POST(request: NextRequest) {
   const endpointSecret = process.env.CONNECTED_ACCOUNT_WEBHOOK_SECRET!;
@@ -127,10 +128,9 @@ async function notifyRefundFailed(appointmentId: string, businessId: string, amo
     const cm = appt?.client_metadata as any;
     const serviceName = (appt?.service_data as any)?.name ?? 'appointment';
     const reason = failureReason ? ` (${failureReason.replace(/_/g, ' ')})` : '';
-    await supabase.from('notifications').insert({
+    await notifyBusiness(supabase, {
       body: `Your $${(amount / 100).toFixed(2)} refund to ${cm?.firstName ?? 'your client'} ${cm?.lastName ?? ''} for their ${serviceName} appointment failed${reason}. The money was returned to your balance.`,
       title: 'Refund Failed',
-      read: false,
       business_id: businessId,
       type: 'refund-failed',
       appointment_id: appointmentId,
@@ -179,10 +179,9 @@ async function handlePaymentFailed(paymentIntent: Stripe.PaymentIntent, client: 
     const cm = appt.client_metadata;
     const label = purpose === 'EOA' ? 'balance payment' : 'deposit';
     const supabase = createAdminClient();
-    await supabase.from('notifications').insert({
+    await notifyBusiness(supabase, {
       body: `${cm.firstName} ${cm.lastName}'s ${label} for their ${appt.service_data.name} appointment failed to process.`,
       title: 'Payment Failed',
-      read: false,
       business_id: appt.business,
       type: 'payment-failed',
       appointment_id: appt.id,
@@ -265,10 +264,9 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent, clien
         const supabase = createAdminClient();
         const cm = eoaRes.client_metadata;
         const tipNote = tipCents > 0 ? ` and left you a $${(tipCents / 100).toFixed(2)} tip` : '';
-        await supabase.from('notifications').insert({
+        await notifyBusiness(supabase, {
           body: `${cm.firstName} ${cm.lastName} just paid for their ${eoaRes.service_data.name} appointment${tipNote}.`,
           title: 'Payment Received',
-          read: false,
           business_id: eoaRes.business,
           type: 'payment-received',
           appointment_id: eoaRes.id,
@@ -366,10 +364,9 @@ async function handlePaymentSucceeded(paymentIntent: Stripe.PaymentIntent, clien
   try {
     const supabase = createAdminClient();
     const cm = res.client_metadata;
-    await supabase.from('notifications').insert({
+    await notifyBusiness(supabase, {
       body: `${cm.firstName} ${cm.lastName}'s deposit was received. Their ${res.service_data.name} appointment is now confirmed.`,
       title: 'Booking Confirmed',
-      read: false,
       business_id: res.business,
       type: 'booking-confirmed',
       appointment_id: res.id,

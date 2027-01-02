@@ -92,7 +92,7 @@ export const RescheduleConfirmation = () => {
 
                     {/* Date */}
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#6F6863' }}>Date</label>
+                        <label className="aa-label">Date</label>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
@@ -121,25 +121,23 @@ export const RescheduleConfirmation = () => {
                     {/* Start / End time */}
                     <div className="grid grid-cols-2 gap-3 min-w-0">
                         <div className="flex flex-col gap-1.5 min-w-0">
-                            <label className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#6F6863' }}>Start Time</label>
+                            <label className="aa-label">Start Time</label>
                             <Input
                                 type="time"
                                 value={editedAppointmentData.start}
                                 min={minStartTimeFor(editedAppointmentData.date)}
                                 onChange={(e) => setEditedAppointmentData({ ...editedAppointmentData, start: e.target.value })}
-                                className="h-10 w-full min-w-0 max-w-full appearance-none text-base sm:text-sm [&::-webkit-date-and-time-value]:text-left"
-                                style={{ borderColor: '#E8E2D6' }}
+                                className="w-full min-w-0 max-w-full"
                             />
                         </div>
                         <div className="flex flex-col gap-1.5 min-w-0">
-                            <label className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#6F6863' }}>End Time</label>
+                            <label className="aa-label">End Time</label>
                             <Input
                                 type="time"
                                 value={editedAppointmentData.end}
                                 min={editedAppointmentData.start || undefined}
                                 onChange={(e) => setEditedAppointmentData({ ...editedAppointmentData, end: e.target.value })}
-                                className="h-10 w-full min-w-0 max-w-full appearance-none text-base sm:text-sm [&::-webkit-date-and-time-value]:text-left"
-                                style={{ borderColor: '#E8E2D6' }}
+                                className="w-full min-w-0 max-w-full"
                             />
                         </div>
                     </div>
