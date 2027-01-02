@@ -177,7 +177,7 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                         {/* Content */}
                         <div className="p-5 space-y-4">
                             <div className="flex items-start justify-between gap-3">
-                                <p className="text-sm leading-relaxed" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
+                                <p className="min-w-0 whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
                                 {priceTag('text-base')}
                             </div>
                             {badge && (
@@ -313,7 +313,7 @@ const ServiceCard = ({ service, onConfirm }: { service: ServiceType; onConfirm?:
                         {priceTag('text-sm')}
                     </div>
                     {dealBadge}
-                    <p className="text-xs line-clamp-2" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
+                    <p className="text-xs line-clamp-2 whitespace-pre-line" style={{ color: 'var(--t-muted)' }}>{service.description}</p>
                 </div>
             </div>
         </>

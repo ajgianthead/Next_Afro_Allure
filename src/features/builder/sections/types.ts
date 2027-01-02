@@ -24,6 +24,7 @@ export type FieldSpec =
     | { kind: 'select'; key: string; label: string; options: { value: string; label: string }[]; help?: string }
     | { kind: 'number'; key: string; label: string; min: number; max: number; step?: number; help?: string }
     | { kind: 'list'; key: string; label: string; itemLabel: string; fields: FieldSpec[]; max: number; empty: Record<string, unknown>; help?: string }
+    | { kind: 'policyCards'; key: string; label: string; help?: string }
     | { kind: 'services'; key: string; label: string; help?: string }
 
 /** Which services a section shows. */

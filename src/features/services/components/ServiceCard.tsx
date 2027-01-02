@@ -50,7 +50,7 @@ export function ServiceCard({ service, onClick }: ServiceCardProps) {
             </div>
 
             {service.description && (
-                <p className="text-xs text-muted-foreground line-clamp-2">{service.description}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-line">{service.description}</p>
             )}
         </div>
     )

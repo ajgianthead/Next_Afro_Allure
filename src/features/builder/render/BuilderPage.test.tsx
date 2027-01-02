@@ -51,3 +51,24 @@ describe('Booking by AfroAllure link', () => {
         expect(afroallureLinks(html)).toHaveLength(1)
     })
 })
+
+describe('Policies section', () => {
+    const policies = (layout: number, content: Record<string, unknown>) => ({ type: 'Policies', props: { id: 'p', layout, content } })
+    const html = (layout: number, content: Record<string, unknown> = {}) =>
+        renderToStaticMarkup(<BuilderPage page={page(policies(layout, content) as any)} metadata={SAMPLE_METADATA} />)
+    // Cards, accordion, columns, lists, table and the rest; 3, 7, 14, 16, 19, 20 each have one purpose.
+    const both = [1, 2, 4, 5, 6, 8, 9, 10, 11, 13, 15, 17, 18]
+    it.each(both)('layout %i shows the cards and the before-your-appointment list', layout => {
+        expect(html(layout)).toContain('Bring a scarf for after.')
+        expect(html(layout, { showPrep: false })).not.toContain('Bring a scarf for after.')
+        expect(html(layout)).toMatch(/deposit/i)
+    })
+    it.each(Array.from({ length: 20 }, (_, i) => [i + 1]))('layout %i renders with every card removed', layout => {
+        const edits = Object.fromEntries(['deposit', 'cancel', 'reschedule', 'late', 'noshow'].map(id => [id, { hidden: true }]))
+        expect(html(layout, { edits })).not.toContain('holds your spot')
+        expect(html(layout, { edits, showPrep: false, showCards: false })).toBeTruthy()
+    })
+    it('uses the business’s wording', () => {
+        expect(html(1, { edits: { cancel: { title: 'Need to cancel?' } } })).toContain('Need to cancel?')
+    })
+})

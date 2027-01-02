@@ -185,11 +185,41 @@ function chip(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
     return tw
 }
 
+/** One day on a List image: its times wrapped into lines. `more`: carried over from the image before. */
+interface ListBlock { date: string; lines: string[][]; more: boolean }
+
+/** Packs days into images: each day's times wrap into lines, and what doesn't fit goes on the next image. Pure. */
+export function planList(days: { date: string; times: string[] }[], width: (t: string) => number, maxW: number, gap: number, maxLines: number, linesPerDayPadding = 0.6): ListBlock[][] {
+    const pages: ListBlock[][] = [[]]
+    let used = 0
+    for (const d of days) {
+        const lines: string[][] = []
+        let x = Infinity
+        for (const t of d.times) {
+            const w = width(t)
+            if (x + w > maxW) { lines.push([]); x = 0 }
+            lines[lines.length - 1].push(t)
+            x += w + gap
+        }
+        let more = false
+        while (lines.length) {
+            const room = Math.floor(maxLines - used - linesPerDayPadding)
+            // Move a day to the next image rather than leave a sliver of it here.
+            if (room < Math.min(lines.length, 2) && pages[pages.length - 1].length) { pages.push([]); used = 0; continue }
+            const take = lines.splice(0, Math.max(1, room))
+            pages[pages.length - 1].push({ date: d.date, lines: take, more })
+            used += take.length + linesPerDayPadding
+            more = true
+        }
+    }
+    return pages
+}
+
 const dayLabel = (iso: string) => DateTime.fromISO(iso).toFormat('ccc LLL d')
 
 // ─── Looks ───────────────────────────────────────────────────────────────────
 
-function drawList(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {
+function drawList(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number, page: number): number {
     const pad = 90
     const tall = h > 1500
     let y = header(ctx, c, s, p, w, tall ? 240 : 100, pad)
@@ -202,28 +232,36 @@ function drawList(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
         ctx.fillStyle = p.fg
         fitText(ctx, 'Fully booked: join the waitlist', pad, y + 60, w - pad * 2, 52, z => font(400, z, s.headingFont, SERIF))
     }
-    const room = h - y - 240
-    const rowH = Math.min(tall ? 190 : 150, room / Math.max(1, days.length))
-    for (const d of days) {
+    const room = h - y - 260
+    const size = 30
+    const lineH = size * 1.85 + 12
+    ctx.font = font(500, size, s.bodyFont, SANS)
+    const pages = planList(days, t => ctx.measureText(t).width + size * 1.3, w - pad * 2 - 300, 12, room / lineH)
+    const shown = pages[Math.min(page, pages.length - 1)]
+    // One line a day: rows spread out over the image. Otherwise each day is as tall as its times.
+    const simple = pages.length === 1 && shown.every(b => b.lines.length === 1)
+    const rowH = Math.min(tall ? 190 : 150, room / Math.max(1, shown.length))
+    for (const b of shown) {
+        const blockH = simple ? rowH : (b.lines.length + 0.6) * lineH
         ctx.strokeStyle = p.faint
         ctx.lineWidth = 2
         ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke()
+        const top = simple ? y + (rowH - size * 1.85) / 2 : y + lineH * 0.3
         ctx.fillStyle = p.fg
-        ctx.font = font(400, Math.min(40, rowH * 0.34), s.headingFont, SERIF)
-        ctx.fillText(dayLabel(d.date), pad, y + rowH * 0.6)
-        let x = pad + 300
-        const size = Math.min(30, rowH * 0.26)
-        for (const t of d.times) {
-            ctx.font = font(500, size, s.bodyFont, SANS)
-            if (x + ctx.measureText(t).width + size * 1.3 > w - pad) break
-            x += chip(ctx, t, x, y + rowH / 2 - size * 0.92, s, p, size) + 12
-        }
-        y += rowH
+        ctx.font = font(400, Math.min(40, simple ? rowH * 0.34 : 40), s.headingFont, SERIF)
+        ctx.fillText(dayLabel(b.date), pad, top + size * 1.3)
+        if (b.more) { ctx.fillStyle = p.soft; ctx.font = font(400, 24, s.bodyFont, SANS); ctx.fillText('continued', pad, top + size * 1.3 + 34) }
+        b.lines.forEach((line, i) => {
+            let x = pad + 300
+            for (const t of line) x += chip(ctx, t, x, top + i * lineH, s, p, size) + 12
+        })
+        y += blockH
     }
     footer(ctx, c, s, p, w, h, pad, false, true)
+    return pages.length
 }
 
-function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {
+function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number, page: number): number {
     const pad = 70
     let y = header(ctx, c, s, p, w, h > 1500 ? 170 : 90, pad, true)
     y = title(ctx, 'This', 'week', s, p, w / 2, y + 70, w - pad * 2, 104, true)
@@ -234,8 +272,15 @@ function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
     const cols = Array.from({ length: 7 }, (_, i) => start.plus({ days: i }))
     const gap = 12
     const cw = (w - pad * 2 - gap * 6) / 7
-    const most = Math.max(1, ...cols.map(day => Math.min(5, c.days.find(d => d.date === day.toISODate())?.times.length ?? 0)))
-    const ch = Math.min(h - y - 240, 170 + most * 64 + 20)
+    const all = Math.max(1, ...cols.map(day => c.days.find(d => d.date === day.toISODate())?.times.length ?? 0))
+    // Long days use smaller rows first, then carry on to another image.
+    const roomFor = h - y - 260 - 170
+    const step = Math.max(44, Math.min(64, Math.floor(roomFor / all)))
+    const perPage = Math.max(1, Math.floor(roomFor / step))
+    const pages = Math.ceil(all / perPage)
+    const at = Math.min(page, pages - 1) * perPage
+    const most = Math.min(perPage, all - at)
+    const ch = Math.min(h - y - 240, 170 + most * step + 20)
     if (h > 1500) y += Math.max(0, (h - y - 260 - ch) / 3)
     cols.forEach((day, i) => {
         const x = pad + i * (cw + gap)
@@ -249,13 +294,13 @@ function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
         ctx.fillStyle = p.fg
         fitText(ctx, day.toFormat('d'), x + cw / 2, y + 112, cw - 16, 56, z => font(400, z, s.headingFont, SERIF), 'center')
         let ty = y + 150
-        for (const t of times.slice(0, 5)) {
-            const th = 54
+        for (const t of times.slice(at, at + perPage)) {
+            const th = step - 10
             ctx.fillStyle = p.onPhoto ? '#FFFFFF' : p.accent
             roundRect(ctx, x + 8, ty, cw - 16, th, 14)
             ctx.fill()
             ctx.fillStyle = p.onPhoto ? '#111111' : p.accentText
-            fitText(ctx, t.replace(' ', ''), x + cw / 2, ty + 36, cw - 26, 24, z => font(600, z, s.bodyFont, SANS), 'center')
+            fitText(ctx, t.replace(/ (?=[AP]M)/g, '').replace(' – ', '–'), x + cw / 2, ty + th / 2 + 8, cw - 26, 24, z => font(600, z, s.bodyFont, SANS), 'center')
             ty += th + 10
         }
         if (!times.length) {
@@ -264,6 +309,7 @@ function drawWeek(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicSt
         }
     })
     footer(ctx, c, s, p, w, h, pad, true, true)
+    return pages
 }
 
 function drawMonth(ctx: CanvasRenderingContext2D, c: GraphicContent, s: GraphicStyle, p: Palette, w: number, h: number) {
@@ -355,8 +401,8 @@ function drawAnnounce(ctx: CanvasRenderingContext2D, c: GraphicContent, s: Graph
     footer(ctx, c, s, p, w, h, pad, true)
 }
 
-/** Draws the graphic. Load the fonts and images first (see loadGraphicAssets). */
-export function drawGraphic(canvas: HTMLCanvasElement, look: GraphicLook, format: GraphicFormat, c: GraphicContent, s: GraphicStyle) {
+/** Draws one image of the graphic and returns how many images it takes. Load the fonts and images first. */
+export function drawGraphic(canvas: HTMLCanvasElement, look: GraphicLook, format: GraphicFormat, c: GraphicContent, s: GraphicStyle, page = 0): number {
     const { w, h } = FORMATS[format]
     canvas.width = w
     canvas.height = h
@@ -374,11 +420,12 @@ export function drawGraphic(canvas: HTMLCanvasElement, look: GraphicLook, format
         ctx.fillStyle = g
         ctx.fillRect(0, 0, w, h)
     }
-    if (look === 'week') drawWeek(ctx, c, s, p, w, h)
-    else if (look === 'month') drawMonth(ctx, c, s, p, w, h)
+    if (look === 'week') return drawWeek(ctx, c, s, p, w, h, page)
+    if (look === 'month') drawMonth(ctx, c, s, p, w, h)
     else if (look === 'spotlight') drawSpotlight(ctx, c, s, p, w, h)
     else if (look === 'announce') drawAnnounce(ctx, c, s, p, w, h)
-    else drawList(ctx, c, s, p, w, h)
+    else return drawList(ctx, c, s, p, w, h, page)
+    return 1
 }
 
 /** Readable text on a color. */
