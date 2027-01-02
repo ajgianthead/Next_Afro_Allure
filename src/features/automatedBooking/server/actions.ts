@@ -63,7 +63,8 @@ export const getTotalAmountDue = async (selectedAddons: string[], serviceId: str
 export const updateDateTimeAction = async (sessionId: string, dateTime: string) => {
     try {
         const session = await getBookingSession(sessionId);
-        if (!session) throw new Error("Session not found");
+        // Gone: the booking page starts a new one and saves again.
+        if (!session) return null;
         const updatedSession = await updateBookingSession({
             id: session.id,
             businessId: session.businessId,
@@ -87,7 +88,8 @@ export const updateDateTimeAction = async (sessionId: string, dateTime: string) 
 export const updateClientInfoAction = async (sessionId: string, clientInfo: BookingSessionData['clientInfo']) => {
     try {
         const session = await getBookingSession(sessionId);
-        if (!session) throw new Error("Session not found");
+        // Gone: the booking page starts a new one and saves again.
+        if (!session) return null;
         const updatedSession = await updateBookingSession({
             id: session.id,
             businessId: session.businessId,

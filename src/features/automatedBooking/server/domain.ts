@@ -57,6 +57,7 @@ export const createBookingSession = async (data: BookingSessionData) => {
     }
 };
 
+/** The booking in progress, or null when it no longer exists. */
 export const getBookingSession = async (id: string) => {
     try {
         const supabase = createAdminClient();
@@ -64,8 +65,9 @@ export const getBookingSession = async (id: string) => {
             .from('booking_sessions')
             .select()
             .eq('id', id)
-            .single();
+            .maybeSingle();
         if (error) throw new Error(error.message);
+        if (!row) return null;
         return {
             id: row.id,
             businessId: row.business_id,

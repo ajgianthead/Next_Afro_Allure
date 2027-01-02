@@ -203,6 +203,8 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
     const [agreedBusiness, setAgreedBusiness] = useState<boolean>(false)
     const [bookingLimitReached, setBookingLimitReached] = useState<boolean>(bookingLimitReachedInitial ?? false)
     const [submitting, setSubmitting] = useState<boolean>(false)
+    /** Saving a step, so a second tap on Next can't skip one. */
+    const [moving, setMoving] = useState<boolean>(false)
     // Agreements ticked (and a card saved when the policy needs one).
     const terms = useBookingTerms()
     const [error, setError] = useState<string>("")
@@ -299,8 +301,8 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
             setIsLoading(false)
         }
         getBookingSessionAction(sessionId).then((sessionData) => {
-            // Finished, expired, or another business's booking: don't reuse it.
-            if (!canResumeBookingSession(sessionData, data.business_id)) { startFresh(); return }
+            // Gone, finished, expired, or another business's booking: don't reuse it.
+            if (!sessionData || !canResumeBookingSession(sessionData, data.business_id)) { startFresh(); return }
             setData((prev) => {
                 const sameService = saved.serviceId === sessionData.serviceId
                 const restored = {
@@ -379,6 +381,37 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
         return { requested: 'requested' in res && !!res.requested }
     }
 
+    const startSession = async () => {
+        const session = await createBookingSessionAction(data.business_id, data.selectedService)
+        localStorage.setItem(BOOKING_SESSION_KEY, session.id!)
+        setData((prev) => ({
+            ...prev, bookingSession: {
+                id: session.id,
+                businessId: session.business_id,
+                serviceId: session.service_id,
+                selectDateTime: session.selected_datetime,
+                clientInfo: session.clientInfo as { firstName: string; lastName: string; email: string; phoneNumber: string; },
+                status: session.status,
+                metaData: session.metadata as any,
+                amountDue: session.amount,
+                currency: session.currency!,
+                expiresAt: session.expires_at,
+                confirmedAt: session.confirmed_at,
+                paymentIntentId: session.payment_intent_id,
+                updatedAt: session.updated_at!
+            }
+        }))
+        return session.id!
+    }
+
+    /** Saves a step to the booking in progress, starting a new one if it's gone. */
+    const saveToSession = async <T,>(save: (id: string) => Promise<T | null>): Promise<T> => {
+        const id = data.bookingSession?.id
+        const saved = (id ? await save(id) : null) ?? await save(await startSession())
+        if (!saved) throw new Error('Booking session not found')
+        return saved
+    }
+
     const handleSessionUpdates = async () => {
         if (activeStep === 0) {
             localStorage.setItem(BOOKING_SELECTION_KEY, JSON.stringify({
@@ -389,27 +422,9 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
         }
         // A new session when there isn't one, or the client switched away from the service it was made for.
         if (activeStep === 0 && data.selectedService.length > 0 && (!data.bookingSession || data.bookingSession.serviceId !== data.selectedService)) {
-            const session = await createBookingSessionAction(data.business_id, data.selectedService)
-            localStorage.setItem(BOOKING_SESSION_KEY, session.id!)
-            setData((prev) => ({
-                ...prev, bookingSession: {
-                    id: session.id,
-                    businessId: session.business_id,
-                    serviceId: session.service_id,
-                    selectDateTime: session.selected_datetime,
-                    clientInfo: session.clientInfo as { firstName: string; lastName: string; email: string; phoneNumber: string; },
-                    status: session.status,
-                    metaData: session.metadata as any,
-                    amountDue: session.amount,
-                    currency: session.currency!,
-                    expiresAt: session.expires_at,
-                    confirmedAt: session.confirmed_at,
-                    paymentIntentId: session.payment_intent_id,
-                    updatedAt: session.updated_at!
-                }
-            }))
-        } else if (activeStep === 1 && data.bookingSession && Object.values(data.selectedDateTime).length > 0) {
-            const updatedSession = await updateDateTimeAction(data.bookingSession.id!, `${data.selectedDateTime.start!}`)
+            await startSession()
+        } else if (activeStep === 1 && Object.values(data.selectedDateTime).length > 0) {
+            const updatedSession = await saveToSession(id => updateDateTimeAction(id, `${data.selectedDateTime.start!}`))
             setData((prev) => ({
                 ...prev,
                 bookingSession: prev.bookingSession ? {
@@ -417,8 +432,12 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                     selectDateTime: updatedSession.selected_datetime
                 } : prev.bookingSession
             }))
-        } else if (activeStep === 2 && data.bookingSession && data.clientInfo.firstName.length > 0) {
-            const updatedSession = await updateClientInfoAction(data.bookingSession.id!, data.clientInfo)
+        } else if (activeStep === 2 && data.clientInfo.firstName.length > 0) {
+            const updatedSession = await saveToSession(async id => {
+                // A new one doesn't have the time yet.
+                if (id !== data.bookingSession?.id && !await updateDateTimeAction(id, `${data.selectedDateTime.start!}`)) return null
+                return updateClientInfoAction(id, data.clientInfo)
+            })
             setData((prev) => ({
                 ...prev,
                 bookingSession: prev.bookingSession ? {
@@ -432,8 +451,18 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
     }
 
     const handleNext = async () => {
-        await handleSessionUpdates()
-        setActiveStep((prev) => Math.min(prev + 1, steps.length - 1))
+        if (moving) return
+        setMoving(true)
+        try {
+            await handleSessionUpdates()
+            setActiveStep((prev) => Math.min(prev + 1, steps.length - 1))
+        } catch (err) {
+            console.error('Could not save the booking step:', err)
+            setError("We couldn't save that step. Check your connection and tap Next again.")
+            setOpenErrorDialog(true)
+        } finally {
+            setMoving(false)
+        }
     }
 
     const handleChangeService = () => {
@@ -627,9 +656,9 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
 
                                     {activeStep < steps.length - 1 ? (
                                         <button
-                                            disabled={!canGoNext}
+                                            disabled={!canGoNext || moving}
                                             onClick={handleNext}
-                                            className="text-sm font-medium px-5 py-2.5 transition-opacity hover:opacity-90 disabled:opacity-40"
+                                            className="flex items-center gap-2 text-sm font-medium px-5 py-2.5 transition-opacity hover:opacity-90 disabled:opacity-40"
                                             style={{
                                                 backgroundColor: 'var(--t-primary)',
                                                 color: 'var(--t-primary-text)',
@@ -637,6 +666,7 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                                 border: 'none',
                                             }}
                                         >
+                                            {moving && <Loader2 size={14} className="animate-spin" />}
                                             Next
                                         </button>
                                     ) : !data.booking_policy?.deposit?.enabled ? (
