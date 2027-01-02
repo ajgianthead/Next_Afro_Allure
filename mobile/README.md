@@ -23,6 +23,16 @@ The app signs in with Supabase, then uses the website's `/api/mobile/v1` for eve
 
 Saved on the phone: the sign-in (in the Keychain, `storage.ts`), and the account with three weeks of appointments for when there's no connection (`saved.ts`: name, service, time and what's owed, never an email or phone number). Both are deleted on sign-out. Don't save anything else about clients.
 
+## Alerts and Face ID
+
+The website sends alerts (`src/lib/notifications/`) to each phone listed in `push_devices`. `alerts.tsx` asks for permission and registers the phone; `push.ts` is the only file that touches `expo-notifications`. `Lock.tsx` is the app lock.
+
+**Expo Go can't receive alerts or use Face ID**, so the app hides alerts there and the lock uses the passcode. Both need our own build:
+
+1. Join the Apple Developer Program.
+2. Create a free Expo account, then in this folder run `npx eas-cli init`. It adds `extra.eas.projectId` to `app.json`, which alerts need.
+3. Build with `npx eas-cli build --platform ios` and let it create the Apple push key.
+
 Everything in `EXPO_PUBLIC_*` ships inside the app, so no secrets go there.
 
 Check types with `npm run typecheck`.

@@ -29,6 +29,16 @@ export function duration(minutes: number) {
   return [h ? `${h} hr` : '', r || !h ? `${r} min` : ''].filter(Boolean).join(' ')
 }
 
+/** "Just now", "12 minutes ago", then the clock time. For things on the day they're listed under. */
+export function ago(d: DateTime, now: DateTime) {
+  const mins = Math.max(0, Math.floor(now.diff(d, 'minutes').minutes))
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return mins === 1 ? '1 minute ago' : `${mins} minutes ago`
+  return clock(d)
+}
+/** "Today", "Yesterday", or "Friday, January 8". */
+export const dayBefore = (d: DateTime, now: DateTime) => (d.hasSame(now.minus({ days: 1 }), 'day') ? 'Yesterday' : dayName(d))
+
 /** "in 25 minutes", "now", "started 10 min ago". */
 export function untilStart(start: DateTime, now: DateTime) {
   const mins = Math.round(start.diff(now, 'minutes').minutes)

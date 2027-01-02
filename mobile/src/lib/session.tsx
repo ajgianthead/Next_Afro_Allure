@@ -1,7 +1,10 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { ApiError, get } from './api'
+import { randomUUID } from 'expo-crypto'
+import { ApiError, get, post } from './api'
 import { forgetEverything } from './data'
+import { setPref } from './prefs'
+import { canPush, permission, phoneToken, stopPush } from './push'
 import { forgetSaved, keepAccount, savedAccount } from './saved'
 import { savedUserId, signOutHere, supabase } from './supabase'
 import type { Account } from './types'
@@ -14,6 +17,12 @@ type State =
 
 type Session = { state: State; retry: () => void; signOut: () => Promise<void> }
 const Ctx = createContext<Session | null>(null)
+
+/** Tells the website to stop alerting this phone. Signing out doesn't wait long for it; stopPush works without a connection. */
+async function forgetPhone() {
+  const tell = async () => { if (canPush && await permission() === 'on') await post('/phone/forget', { token: await phoneToken() }, randomUUID()) }
+  await Promise.race([tell().catch(() => {}), new Promise(r => setTimeout(r, 3000))])
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
@@ -52,7 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (userId === undefined) return
     latest.current++
     forgetEverything()
-    if (userId === null) { forgetSaved(); setState({ at: 'signedOut' }); return }
+    if (userId === null) { forgetSaved(); setPref('lock', false); setPref('alerts-asked', false); void stopPush(); setState({ at: 'signedOut' }); return }
     // Opens straight away with what was saved for this person, then checks for changes.
     const account = savedAccount(userId)
     if (!account) forgetSaved()
@@ -68,7 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [userId, load])
 
   const retry = useCallback(() => { setState(s => (s.at === 'ready' ? s : { at: 'loading' })); void load() }, [load])
-  const signOut = useCallback(async () => { await signOutHere(); setUserId(null) }, [])
+  const signOut = useCallback(async () => { await forgetPhone(); await signOutHere(); setUserId(null) }, [])
 
   return <Ctx value={{ state, retry, signOut }}>{children}</Ctx>
 }

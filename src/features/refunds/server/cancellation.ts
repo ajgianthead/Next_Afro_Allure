@@ -23,6 +23,7 @@ import { isOpenRequest, isUnansweredRequest } from '@/features/bookingRequests/r
 import { releaseDiscount } from '@/features/bookingRequests/server/notify'
 import { upsertBusinessClientAsAdmin } from '@/features/shared/clients/upsertBusinessClient'
 import type { Database } from '../../../../lib/database.types'
+import { notifyBusiness } from '@/lib/notifications/notify'
 
 type AppointmentRow = Database['public']['Tables']['appointments']['Row']
 type Admin = ReturnType<typeof createAdminClient>
@@ -254,14 +255,14 @@ export async function settleCancellation(appointmentId: string, opts: {
     if (record.refund_error) problems.push(`The ${fmt(record.refund_cents)} refund owed under your policy didn't go through (${record.refund_error}). Issue it from the appointment.`)
     if (record.late_fee_status === 'failed') problems.push(`The late cancellation fee couldn't be charged: ${record.late_fee_error}`)
     if (parts.length || problems.length) {
-        await admin.from('notifications').insert({
+        await notifyBusiness(admin, {
             title: problems.length ? 'Refund needs attention' : 'Cancellation settled',
             body: `${opts.by === 'client' ? `${name} cancelled their ${serviceName} appointment` : `You cancelled ${name}'s ${serviceName} appointment`}${parts.length ? `: ${parts.join(', ')}.` : '.'}${problems.length ? ` ${problems.join(' ')}` : ''}`,
-            read: false,
             business_id: appt.business,
             type: 'refund-issued',
             appointment_id: appt.id,
-        }).then(({ error }) => { if (error) console.error('settleCancellation: notification failed:', error.message) })
+        // A cancellation already alerts them; only a problem needs another.
+        }, { quiet: !problems.length }).then(({ error }) => { if (error) console.error('settleCancellation: notification failed:', error.message) })
     }
     return record
 }

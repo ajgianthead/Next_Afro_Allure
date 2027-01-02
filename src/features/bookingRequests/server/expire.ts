@@ -8,6 +8,7 @@ import { DateTime } from 'luxon'
 import { resolveTimezone } from '../../../lib/timezone'
 import { isOpenRequest } from '../requests'
 import { releaseDiscount, sendRequestEmail } from './notify'
+import { notifyBusiness } from '../../../lib/notifications/notify'
 
 export type ExpireRequestResult = 'expired' | 'answered' | 'not-yet' | 'missing'
 
@@ -48,10 +49,9 @@ export async function expireBookingRequest(
     ])
     const client = (appt.client_metadata ?? {}) as { firstName?: string; lastName?: string }
     const when = DateTime.fromISO(appt.start).setZone(resolveTimezone((business.account_settings as any)?.timezone)).toFormat("LLLL d 'at' h:mm a")
-    const { error: noteError } = await supabase.from('notifications').insert({
+    const { error: noteError } = await notifyBusiness(supabase, {
         title: 'Booking request expired',
         body: `${client.firstName ?? ''} ${client.lastName ?? ''}'s request for ${(appt.service_data as any)?.name ?? 'an appointment'} on ${when} wasn't answered in time. The time is open again.`.trim(),
-        read: false,
         business_id: appt.business,
         type: 'cancelled-booking',
         appointment_id: appt.id,

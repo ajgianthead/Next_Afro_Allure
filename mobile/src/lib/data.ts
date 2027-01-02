@@ -15,6 +15,9 @@ const cache = new Map<string, unknown>()
 let era = 0
 
 export const forgetEverything = () => { era++; cache.clear() }
+/** Loads what's on screen again, such as when an alert arrives. */
+const onScreen = new Set<() => void>()
+export const refreshScreens = () => onScreen.forEach(load => load())
 export const remember = (path: string, data: unknown) => void cache.set(path, data)
 
 const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('Something went wrong. Please try again.', 'server'))
@@ -48,8 +51,10 @@ export function useLoad<T>(path: string | null, onLoad?: (data: T) => void) {
 
   useFocusEffect(useCallback(() => {
     void load()
-    const sub = AppState.addEventListener('change', s => { if (s === 'active') void load() })
-    return () => sub.remove()
+    const again = () => void load()
+    onScreen.add(again)
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') again() })
+    return () => { onScreen.delete(again); sub.remove() }
   }, [load]))
 
   const refresh = useCallback(async () => { setRefreshing(true); await load(); setRefreshing(false) }, [load])

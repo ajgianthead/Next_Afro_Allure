@@ -7,6 +7,7 @@ import { clientConsentedToSms, sendSms } from "@/lib/sms/send"
 import { formatWhen, smsTemplates } from "@/lib/sms/templates"
 import { resolveTimezone } from "@/lib/timezone"
 import { messageValues, smsTextFor } from "@/features/messages/load"
+import { notifyBusiness } from "@/lib/notifications/notify"
 
 export interface ConfirmedAppointmentInfo {
     id: string
@@ -156,10 +157,9 @@ export async function runConfirmationSideEffects(
     }, business.id)
 
     if (options.notifyInApp) {
-        const { error } = await admin.from('notifications').insert({
+        const { error } = await notifyBusiness(admin, {
             body: options.notifyInApp,
             title: 'Booking Confirmed',
-            read: false,
             business_id: business.id,
             type: 'booking-confirmed',
             appointment_id: appointment.id,

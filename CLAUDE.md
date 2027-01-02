@@ -52,6 +52,7 @@ In the Vercel dashboard under **Project → Settings → Environment Variables**
 | `TURNSTILE_SECRET_KEY` | `src/lib/abuse/guard.ts` | Turnstile secret; server verifies form tokens. Unset = bot check off. Test values: pass `1x0000000000000000000000000000000AA`, fail `2x0000000000000000000000000000000AA` (site key `1x00000000000000000000AA`) |
 | `UPSTASH_REDIS_REST_URL` | `src/lib/abuse/guard.ts` | Upstash Redis for rate limits on public actions. Unset = no limits |
 | `UPSTASH_REDIS_REST_TOKEN` | `src/lib/abuse/guard.ts` | Upstash Redis token |
+| `EXPO_ACCESS_TOKEN` | `src/lib/notifications/push.ts` | Companion app alerts. Optional: only needed once "enhanced push security" is turned on at expo.dev. Then in Vercel Production and Trigger.dev |
 | `TRIGGER_API_KEY` | `src/trigger/*.ts` | Trigger.dev task scheduling |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `lib/analytics.ts`, `lib/gtag.ts` | Google Analytics |
 | `ANALYTICS_API_SECRET` | `lib/analytics.ts` | GA measurement protocol secret |
@@ -91,4 +92,5 @@ These were removed as part of the env cleanup (2025-04-25). Do not re-add them:
 - Server actions are co-located under `feature/server/actions.ts`
 - Domain models live under `feature/server/models/`
 - Dashboard pages in `src/app/dashboard/` import from features — no business logic in page files
+- Tell a business something with `notifyBusiness` (`src/lib/notifications/notify.ts`), never by inserting into `notifications`: it also alerts their phones. Pass `quiet` for things they just did themselves
 - The companion app (Expo, for businesses only) is in `mobile/`: its own package.json and types, never built by Vercel. It only talks to `/api/mobile/v1` (`src/features/mobile/`); keep `mobile/src/lib/types.ts` in step with it. See `mobile/README.md`

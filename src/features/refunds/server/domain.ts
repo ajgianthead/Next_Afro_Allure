@@ -21,6 +21,7 @@ import {
 import { APP_REFUND_SOURCE, syncStripeRefund } from "./sync";
 import { policyForAppointment, type CancellationRecord } from "./cancellation";
 import { cancellationOutcome, policyLines } from "../policy";
+import { notifyBusiness } from "@/lib/notifications/notify";
 
 type AppointmentRow = Database['public']['Tables']['appointments']['Row']
 
@@ -422,14 +423,13 @@ export async function issueRefund(input: IssueRefundInput): Promise<IssueRefundR
     const clientName = `${client?.firstName ?? ''} ${client?.lastName ?? ''}`.trim()
 
     try {
-        await admin.from('notifications').insert({
+        await notifyBusiness(admin, {
             body: `You refunded ${fmt(refundedNow)} to ${clientName} for their ${serviceName} appointment.${pending ? ' The refund is still processing.' : ''}`,
             title: 'Refund Issued',
-            read: false,
             business_id: appt.business,
             type: 'refund-issued',
             appointment_id: appt.id,
-        })
+        }, { quiet: true })
     } catch (error) {
         console.error('issueRefund: failed to insert notification:', error)
     }

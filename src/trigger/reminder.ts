@@ -14,6 +14,7 @@ import { clientConsentedToSms, sendSms } from "../lib/sms/send";
 import { formatWhen, payLink, smsTemplates } from "../lib/sms/templates";
 import { SITE_URL } from "../lib/siteUrl";
 import { businessEmail } from "../lib/email/brand";
+import { notifyBusiness } from "../lib/notifications/notify";
 
 configure({
   secretKey: process.env.TRIGGER_API_KEY,
@@ -372,12 +373,11 @@ const checkPaymentStatus = async (appointmentId: string) => {
     const sd = appt.service_data as any
     const who = `${cm?.firstName ?? ''} ${cm?.lastName ?? ''}`.trim() || 'your client'
     const what = sd?.name ?? 'appointment'
-    await supabase.from('notifications').insert({
+    await notifyBusiness(supabase, {
       body: followUp
         ? `${who}'s ${what} still isn't paid. Mark it paid if they came, or mark it as a no-show.`
         : `${who}'s ${what} has ended but hasn't been paid. Mark it paid if they came, or mark it as a no-show.`,
       title: 'Payment Incomplete',
-      read: false,
       business_id: appt.business,
       type: 'payment-incomplete',
       appointment_id: appt.id,

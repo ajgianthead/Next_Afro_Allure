@@ -32,6 +32,7 @@ import { Resend } from 'resend'
 import { sendSms } from '@/lib/sms/send'
 import { formatWhen, smsTemplates } from '@/lib/sms/templates'
 import { expireBookingRequestTask } from 'trigger/expireBookingRequest'
+import { notifyBusiness } from "@/lib/notifications/notify"
 
 export const getAppointmentByIdAction = async (id: string) => {
     const supabase = createAdminClient()
@@ -100,10 +101,9 @@ export const cancelClientAppointmentAction = async (
 
     await AppointmentEmails.sendCancelled(emailData).catch(console.error)
 
-    const { error: notifError } = await supabase.from('notifications').insert({
+    const { error: notifError } = await notifyBusiness(supabase, {
         body: `${client_metadata?.firstName} just cancelled their appointment on ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toFormat('LLLL dd, yyyy')} @ ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}`,
         title: "‼️Cancelled Appointment Alert‼️",
-        read: false,
         business_id: data.business,
         type: NotificationType.CancelledBooking,
         appointment_id: data.id,
@@ -421,10 +421,9 @@ export const createAppointmentAction = async (body: {
                     }),
                 }),
             ])
-            const { error: notifError } = await supabase.from('notifications').insert({
+            const { error: notifError } = await notifyBusiness(supabase, {
                 body: `${client_metadata?.firstName} ${client_metadata?.lastName} would like to book ${service_data?.name} on ${when}. Accept or decline it before it expires.`,
                 title: 'New Booking Request',
-                read: false,
                 business_id: data.business,
                 type: NotificationType.NewBooking,
                 appointment_id: data.id,
@@ -432,10 +431,9 @@ export const createAppointmentAction = async (body: {
             if (notifError) console.error('Failed to insert new-booking notification:', notifError)
         } else if (data.status === 'CONFIRMED') {
             await AppointmentEmails.sendConfirmed(emailData)
-            const { error: notifError } = await supabase.from('notifications').insert({
+            const { error: notifError } = await notifyBusiness(supabase, {
                 body: `${client_metadata?.firstName} ${client_metadata?.lastName} just booked ${service_data?.name} on ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toFormat('LLLL dd, yyyy')} at ${DateTime.fromISO(data.start).setZone(resolveTimezone(settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}.`,
                 title: 'New Booking',
-                read: false,
                 business_id: data.business,
                 type: NotificationType.NewBooking,
                 appointment_id: data.id,

@@ -33,10 +33,12 @@ export const Line = ({ inset = 0 }: { inset?: number }) => <View style={{ height
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.card, style]}>{children}</View>
 export const Tan = ({ children }: { children: ReactNode }) => <View style={s.tan}>{children}</View>
 
-type Kind = 'ink' | 'coral' | 'line' | 'ghost' | 'red' | 'glass'
+type Kind = 'ink' | 'coral' | 'line' | 'ghost' | 'red' | 'glass' | 'bare'
 const KIND: Record<Kind, { bg: string; fg: string; border?: string }> = {
   ink: { bg: C.ink, fg: C.white }, coral: { bg: C.coral, fg: C.ink }, line: { bg: C.white, fg: C.ink, border: C.sand },
   ghost: { bg: 'transparent', fg: C.ink }, red: { bg: C.white, fg: C.red, border: '#E0B4AE' }, glass: { bg: 'rgba(255,255,255,0.5)', fg: C.ink, border: 'rgba(128,87,27,0.28)' },
+  /** For dark screens. */
+  bare: { bg: 'transparent', fg: C.white },
 }
 
 export function Button({ label, onPress, kind = 'ink', icon, busy, disabled, style, hint }: { label: string; onPress: () => void; kind?: Kind; icon?: IconName; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; hint?: string }) {
@@ -111,7 +113,7 @@ export function Field({ label, style, ...p }: TextInputProps & { label: string; 
 }
 
 export const Toggle = ({ label, sub, on, onChange }: { label: string; sub?: string; on: boolean; onChange: (v: boolean) => void }) => (
-  <Row style={{ minHeight: 48 }}><Grow><T size={15.5} w={600}>{label}</T>{!!sub && <Muted size={13.5}>{sub}</Muted>}</Grow>
+  <Row style={{ minHeight: 48, paddingVertical: sub ? 9 : 0 }}><Grow><T size={15.5} w={600}>{label}</T>{!!sub && <Muted size={13.5}>{sub}</Muted>}</Grow>
     <Switch value={on} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: C.ink, false: '#CFC6B8' }} thumbColor={C.white} ios_backgroundColor="#CFC6B8" />
   </Row>
 )

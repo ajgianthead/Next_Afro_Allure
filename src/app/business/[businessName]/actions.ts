@@ -28,6 +28,7 @@ import { processingFeeCents } from '@/features/deals/processingFee'
 import { businessEmail } from '@/lib/email/brand'
 import { isWithinWindow, parseBookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { getBusinessTimezone } from '@/lib/businessTimezone'
+import { notifyBusiness } from "@/lib/notifications/notify";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -172,13 +173,12 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         }).catch(console.error)
 
         // rescheduled-booking notification — non-critical
-        ;(async () => {
+        after(async () => {
             try {
                 const supabase = createAdminClient()
-                await supabase.from('notifications').insert({
+                await notifyBusiness(supabase, {
                     body: `${appointment.client_metadata.firstName} ${appointment.client_metadata.lastName} rescheduled their ${appointment.service_data.name} appointment to ${DateTime.fromJSDate(appointment.start).setZone(resolveTimezone(business.account_settings?.timezone)).toFormat('LLLL dd, yyyy')} at ${DateTime.fromJSDate(appointment.start).setZone(resolveTimezone(business.account_settings?.timezone)).toLocaleString(DateTime.TIME_SIMPLE)}.`,
                     title: 'Appointment Rescheduled',
-                    read: false,
                     business_id: appointment.business,
                     type: NotificationType.RescheduledBooking,
                     appointment_id: appointment.id,
@@ -186,7 +186,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
             } catch (notifErr) {
                 console.error('Failed to insert rescheduled-booking notification:', notifErr)
             }
-        })()
+        })
 
         // Cancel old reminder jobs and schedule new ones — non-critical, so it
         // runs after the response; after() keeps the function alive until done.

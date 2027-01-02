@@ -30,6 +30,13 @@
       "expo-font",
       "expo-secure-store",
       "expo-web-browser",
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Keeps your clients and earnings private when someone else has your phone."
+        }
+      ],
       [
         "expo-splash-screen",
         {

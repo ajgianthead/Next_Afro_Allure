@@ -1,6 +1,8 @@
 import { router } from 'expo-router'
 import { useEffect } from 'react'
 import { Pressable, View } from 'react-native'
+import { AlertsCard } from '@/components/AlertsCard'
+import { Bell } from '@/components/Bell'
 import { AppointmentRow, call, openAppointment, RequestBar, text } from '@/components/appointments'
 import { Button, Grow, IconButton, Muted, Problem, Row, Screen, Sub, T, Tan, Title, Waiting } from '@/components/ui'
 import { OfflineBanner, OfflineNote } from '@/components/Offline'
@@ -52,7 +54,7 @@ export default function Today() {
 
   return (
     <Screen tab refreshing={list.refreshing} onRefresh={refresh}>
-      <View><Title>{hello(now.hour)}</Title><Muted size={14.5} style={{ marginTop: 2 }}>{`${now.toFormat('cccc, LLLL d')}${list.savedAt ? ' · Updating…' : ''}`}</Muted></View>
+      <Row><Grow><Title>{hello(now.hour)}</Title><Muted size={14.5} style={{ marginTop: 2 }}>{`${now.toFormat('cccc, LLLL d')}${list.savedAt ? ' · Updating…' : ''}`}</Muted></Grow><Bell /></Row>
       {!list.data ? <Waiting error={list.error} retry={refresh} /> : (
         <>
           {/* Older information stays up when a refresh fails, but says so. */}
@@ -76,6 +78,7 @@ export default function Today() {
               <Button label="Share your openings" icon="share" onPress={() => router.push('/openings')} style={{ marginTop: 16 }} />
             </Tan>
           )}
+          <AlertsCard once />
           <RequestBar requests={requests.data ?? []} tz={tz} />
           {later.length > 0 && <List title="Later today" note={toCollect ? `${money(toCollect)} to collect today` : ''} rows={later} tz={tz} from={1} />}
           {earlier.length > 0 && <List title="Earlier today" rows={earlier} tz={tz} />}

@@ -90,5 +90,11 @@ export type Earnings = {
   payouts: { id: string; date: string; cents: number; status: 'paid' | 'pending' | 'in_transit' | 'canceled' | 'failed'; last4: string | null }[]
 }
 
+export type AlertChoices = { bookings: boolean; changes: boolean; payments: boolean; waitlist: boolean }
+export type Notifications = {
+  unread: number
+  items: { id: string; title: string; body: string; kind: keyof AlertChoices; at: string; read: boolean; appointmentId: string | null }[]
+}
+
 export type PaymentQr = { paid: true } | { paid: false; url: string; amountCents: number }
 export type RefundSummary = { totalRefundable: number; totalRefunded: number; cashPaid: number; disputed: boolean; policy: { lines: string[]; suggestedCents: number | null; basis: string } | null }

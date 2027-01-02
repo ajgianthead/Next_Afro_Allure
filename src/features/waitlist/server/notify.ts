@@ -6,6 +6,7 @@ import { getBusinessTimezone } from '@/lib/businessTimezone'
 import WaitlistOpeningEmail from '../../../../emails/waitlist-opening'
 import { entryFromRow, matchesOpening, NOTIFY_PER_OPENING } from '../waitlist'
 import { businessEmail } from '@/lib/email/brand'
+import { notifyBusiness } from '@/lib/notifications/notify'
 
 const FROM = 'notifications <noreply@reminder.afroallure.co>'
 
@@ -96,12 +97,11 @@ export async function notifyWaitlistOfOpening(appointmentId: string): Promise<nu
         }
 
         if (sent) {
-            await supabase.from('notifications').insert({
+            await notifyBusiness(supabase, {
                 business_id: appt.business,
                 title: 'Waitlist notified',
                 body: `${sent} client${sent === 1 ? '' : 's'} on your waitlist ${sent === 1 ? 'was' : 'were'} told about the ${local.toFormat('LLL d, h:mm a')} opening.`,
                 type: 'waitlist',
-                read: false,
                 appointment_id: appt.id,
             })
         }

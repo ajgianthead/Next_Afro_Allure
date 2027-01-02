@@ -11,7 +11,9 @@ import * as WebBrowser from 'expo-web-browser'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { LockProvider } from '@/components/Lock'
 import { Button, Muted, Spinner, Title } from '@/components/ui'
+import { AlertsProvider } from '@/lib/alerts'
 import { APP_VERSION, SITE } from '@/lib/config'
 import { isOlder } from '@/lib/format'
 import { SessionProvider, useSession } from '@/lib/session'
@@ -45,7 +47,7 @@ function Screens() {
 
   const signedIn = state.at === 'ready'
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream } }}>
+    <LockProvider on={signedIn}><AlertsProvider on={signedIn}><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream } }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="requests" />
@@ -64,9 +66,11 @@ function Screens() {
         <Stack.Screen name="openings/index" />
         <Stack.Screen name="openings/preview" />
         <Stack.Screen name="earnings" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}><Stack.Screen name="sign-in" options={{ animation: 'fade' }} /></Stack.Protected>
-    </Stack>
+    </Stack></AlertsProvider></LockProvider>
   )
 }
 
