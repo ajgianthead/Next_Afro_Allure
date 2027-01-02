@@ -15,6 +15,7 @@ import { payLink } from '@/lib/sms/templates'
 import { SITE_URL } from '@/lib/siteUrl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
+import { RequestsCard, type RequestRow } from '@/features/bookingRequests/components/RequestsCard'
 import { DashboardTour } from '@/features/tour/tours/DashboardTour'
 import { remainingBalance, serviceLabel } from '@/features/services/pricing'
 import { dollars, GROWTH_MONTHLY_CENTS, STARTER_LIMITS, TRIAL_DAYS } from '@/features/billing/plans'
@@ -44,6 +45,8 @@ const BRAND = {
 interface PageProps {
   weekAppointments: Appointment[]
   upcomingAppointments: Appointment[]
+  /** Booking requests waiting for an answer. */
+  requests?: RequestRow[]
   businessData: Business
   dashboardAnalytics: {
     bookings: PostgrestSingleResponse<number>
@@ -64,7 +67,7 @@ interface PageProps {
 // The overview's entrance plays once per page load, not on every return to the dashboard.
 let revealed = false
 
-export const StackedCards = ({ weekAppointments, upcomingAppointments, businessData, dashboardAnalytics, growth, monthlyBookingCount, planType }: PageProps) => {
+export const StackedCards = ({ weekAppointments, upcomingAppointments, requests = [], businessData, dashboardAnalytics, growth, monthlyBookingCount, planType }: PageProps) => {
   const [reveal] = useState(() => typeof window === 'undefined' || !revealed)
   useEffect(() => { revealed = true }, [])
   const params = useSearchParams()
@@ -74,7 +77,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
   const todayAppointments = weekAppointments.filter(a =>
     DateTime.fromISO(a.start).hasSame(today, 'day')
   )
-  const pendingAppointments = weekAppointments.filter(a => a.status === 'PENDING')
+  const pendingAppointments = weekAppointments.filter(a => a.status === 'PENDING' && !requests.some(r => r.id === (a as any).id))
   const bookingLink = bookingUrl(businessData.url_name)
   const demo = isDemoBusiness(businessData.email)
 
@@ -95,6 +98,7 @@ export const StackedCards = ({ weekAppointments, upcomingAppointments, businessD
       )}
 
       <Greeting businessData={businessData} />
+      <RequestsCard requests={requests} />
       <BookingLinkBar url={bookingLink} label={demo ? bookingUrlLabel(businessData.url_name, '', businessData.email) : null} />
       <QuickActions />
       <BookingLimitBanner monthlyBookingCount={monthlyBookingCount} planType={planType} businessData={businessData} />

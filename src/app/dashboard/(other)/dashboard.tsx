@@ -23,7 +23,7 @@ export default async function Dashboard() {
 
     const monthStart = DateTime.now().startOf('month')
 
-    const [weekRes, upcomingRes, dashboardAnalytics, growth, monthlyCountRes] = await Promise.all([
+    const [weekRes, upcomingRes, dashboardAnalytics, growth, monthlyCountRes, requestsRes] = await Promise.all([
         // All appointments this week (all statuses) — powers week strip, today's schedule, pending alert
         supabase
             .from('appointments')
@@ -50,6 +50,15 @@ export default async function Dashboard() {
             .eq('business', businessId)
             .neq('status', 'CANCELLED')
             .gte('created_at', monthStart.toISO()),
+        // Booking requests to accept or decline, whenever they are (errors before its migration: none).
+        supabase
+            .from('appointments')
+            .select('*')
+            .eq('business', businessId)
+            .eq('status', 'PENDING')
+            .not('approval_expires_at', 'is', null)
+            .is('approval_outcome', null)
+            .order('approval_expires_at', { ascending: true }),
     ])
 
     return (
@@ -60,6 +69,7 @@ export default async function Dashboard() {
                     <StackedCards
                         weekAppointments={weekRes.data ?? []}
                         upcomingAppointments={upcomingRes.data ?? []}
+                        requests={requestsRes.data ?? []}
                         businessData={businessData}
                         dashboardAnalytics={dashboardAnalytics}
                         growth={growth.data?.[0] ?? null}

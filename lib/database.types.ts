@@ -37,6 +37,8 @@ export type Database = {
       }
       appointments: {
         Row: {
+          approval_expires_at: string | null
+          approval_outcome: string | null
           acknowledged_at: string | null
           amount_due: number
           business: string
@@ -94,6 +96,8 @@ export type Database = {
           waitlist_notified_at: string | null
         }
         Insert: {
+          approval_expires_at?: string | null
+          approval_outcome?: string | null
           acknowledged_at?: string | null
           amount_due?: number
           business?: string
@@ -151,6 +155,8 @@ export type Database = {
           waitlist_notified_at?: string | null
         }
         Update: {
+          approval_expires_at?: string | null
+          approval_outcome?: string | null
           acknowledged_at?: string | null
           amount_due?: number
           business?: string
@@ -468,6 +474,7 @@ export type Database = {
       }
       business_policies: {
         Row: {
+          manual_approval: boolean
           book_ahead_value: string
           business: string
           cancel_day_limit: number | null
@@ -488,6 +495,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          manual_approval?: boolean
           book_ahead_value?: string
           business?: string
           cancel_day_limit?: number | null
@@ -508,6 +516,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          manual_approval?: boolean
           book_ahead_value?: string
           business?: string
           cancel_day_limit?: number | null
@@ -539,6 +548,8 @@ export type Database = {
       }
       business_users: {
         Row: {
+          last_update_seen: string | null
+          terms_version: string | null
           account_settings: Json | null
           booking_policies: string
           brand_color: string | null
@@ -586,6 +597,8 @@ export type Database = {
           waitlist_enabled: boolean
         }
         Insert: {
+          last_update_seen?: string | null
+          terms_version?: string | null
           account_settings?: Json | null
           booking_policies?: string
           brand_color?: string | null
@@ -633,6 +646,8 @@ export type Database = {
           waitlist_enabled?: boolean
         }
         Update: {
+          last_update_seen?: string | null
+          terms_version?: string | null
           account_settings?: Json | null
           booking_policies?: string
           brand_color?: string | null

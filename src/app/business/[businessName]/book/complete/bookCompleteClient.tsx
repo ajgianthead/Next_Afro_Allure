@@ -33,6 +33,8 @@ export function BookCompleteClient({ urlName, businessName, themeData }: {
                 ? { tone: 'error', title: 'Payment didn’t go through', body: 'Your deposit wasn’t charged. Please try booking again with another payment method.' }
                 : status === 'processing'
                     ? { tone: 'pending', title: 'Payment processing', body: 'Your deposit is on its way. You’ll get a confirmation email once it clears.' }
+                    : search.has('request')
+                        ? { tone: 'pending', title: 'Request sent', body: `${businessName} will accept or decline your booking within 24 hours. Your time is held until then, and you’ll get an email either way.` }
                     : {
                         tone: 'success',
                         title: 'You’re booked!',
@@ -42,7 +44,7 @@ export function BookCompleteClient({ urlName, businessName, themeData }: {
                     }
         const host = window.location.host
         setState({ outcome, home: businessSitePath(urlName, '/', host), book: businessSitePath(urlName, '/book', host) })
-    }, [urlName])
+    }, [urlName, businessName])
 
     if (!state) return <BookingResult tone="loading" themeData={themeData} />
 

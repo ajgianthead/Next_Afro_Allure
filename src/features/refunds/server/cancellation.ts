@@ -19,6 +19,8 @@ import { agreedLateCancelFee } from '@/features/agreements/agreements'
 import { chargeSavedCard, savedCardFor } from '@/features/noShowFees/server/savedCard'
 import { cancellationOutcome, parseRefundPolicy, type CancellationOutcome, type RefundPolicy } from '../policy'
 import { refundCore } from './domain'
+import { isOpenRequest, isUnansweredRequest } from '@/features/bookingRequests/requests'
+import { releaseDiscount } from '@/features/bookingRequests/server/notify'
 import { upsertBusinessClientAsAdmin } from '@/features/shared/clients/upsertBusinessClient'
 import type { Database } from '../../../../lib/database.types'
 
@@ -80,6 +82,8 @@ export async function previewClientCancellation(appointmentId: string): Promise<
     const admin = createAdminClient()
     const { data: appt } = await admin.from('appointments').select('*').eq('id', appointmentId).maybeSingle()
     if (!appt) throw new Error('Appointment not found.')
+    // Not accepted yet: nothing was agreed, so cancelling is always free.
+    if (isOpenRequest(appt)) return { outcome: null, blocked: null, legacyNote: null }
     const { refundPolicy, cancelDayLimit } = await policyForAppointment(admin, appt)
     const paid = paidOnlineCents(appt)
     if (!refundPolicy) {
@@ -140,13 +144,19 @@ export async function settleCancellation(appointmentId: string, opts: {
         .eq('business_id', appt.business).single()
     const { refundPolicy } = await policyForAppointment(admin, appt)
     const paid = paidOnlineCents(appt)
+    // A request the business hadn't accepted: no fee, and any discount goes back.
+    const withdrawn = isUnansweredRequest(appt)
+    if (withdrawn) {
+        await admin.from('appointments').update({ approval_outcome: opts.by === 'client' ? 'withdrawn' : 'declined' }).eq('id', appt.id)
+        await releaseDiscount(admin, appt)
+    }
 
     let outcome: CancellationOutcome | null = null
     if (opts.by === 'business' && !opts.handled) {
         outcome = cancellationOutcome(refundPolicy ?? { preset: 'custom', tiers: [], payout: 'cash', creditDays: 60, keepFee: { kind: 'none', value: 0 }, lateCancelPercent: 0, reschedules: { max: 0, minHours: 0 }, notes: '' },
             { startISO: appt.start, cancelledAtISO: at, paidCents: paid, servicePriceCents: 0, by: 'business' })
         if (opts.keepReason) outcome = { ...outcome, refundCents: 0, keptCents: paid, explanation: `${biz?.business_name ?? 'The business'} kept the ${fmt(paid)} paid. Reason: ${opts.keepReason.trim()}` }
-    } else if (opts.by === 'client' && refundPolicy) {
+    } else if (opts.by === 'client' && refundPolicy && !withdrawn) {
         outcome = cancellationOutcome(refundPolicy, { startISO: appt.start, cancelledAtISO: at, paidCents: paid, servicePriceCents: 0, by: 'client', agreedLateFeeCents: agreedLateCancelFee(appt.agreements) })
     }
 
@@ -170,7 +180,7 @@ export async function settleCancellation(appointmentId: string, opts: {
         late_fee_status: null,
         late_fee_error: null,
         override_reason: opts.keepReason?.trim() || null,
-        explanation: outcome?.explanation ?? (opts.handled ? 'Refunded from the appointment.' : 'No refund policy: refunds are handled by the business.'),
+        explanation: outcome?.explanation ?? (withdrawn ? 'Cancelled before the booking was accepted.' : opts.handled ? 'Refunded from the appointment.' : 'No refund policy: refunds are handled by the business.'),
     }
 
     const client = (appt.client_metadata ?? {}) as { firstName?: string; lastName?: string; email?: string }

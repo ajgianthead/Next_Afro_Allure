@@ -103,6 +103,7 @@ export const rescheduleAppointment = async (data: {
     const appointment = await Appointment.fetchById(supabase, data.appointmentId)
     if (Array.isArray(appointment)) throw new Error('Appointment not found')
     if (appointment.businessId !== ownBusiness.business_id) throw new Error('Unauthorized')
+    if (appointment.status === 'PENDING' && appointment.approvalExpiresAt && !appointment.approvalOutcome) throw new Error('Accept this booking request before moving it.')
 
     const startISO = DateTime.fromISO(data.startISO).toUTC().toISO()!
     const endISO = DateTime.fromISO(data.endISO).toUTC().toISO()!
@@ -160,6 +161,7 @@ export const confirmAppointment = async (appointmentId: string, depositChargeId:
     if (Array.isArray(appointment)) throw new Error('Appointment not found')
     if (appointment.businessId !== ownBusiness.business_id) throw new Error('Unauthorized')
     if (appointment.status !== 'PENDING') throw new Error('Only pending appointments can be confirmed')
+    if (appointment.approvalExpiresAt) throw new Error('This is a booking request. Accept or decline it instead.')
 
     const business = await BusinessUser.fetch(supabase, appointment.businessId)
 

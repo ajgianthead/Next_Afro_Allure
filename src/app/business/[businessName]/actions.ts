@@ -19,6 +19,7 @@ import { quoteFromDb } from "@/features/services/server/quote";
 import { calculateDeposit, parsePrep, QuoteError, type StyleSelection } from "@/features/services/pricing";
 import { consentForBooking } from '@/features/agreements/server/consent'
 import { hasColumn } from '@/lib/db/columns'
+import { isOpenRequest } from '@/features/bookingRequests/requests'
 import { stripe } from "@/lib/stripe/stripeClient";
 import { attributeReferral } from '@/features/referrals/server/attribute'
 import { applyRewardCore } from '@/features/loyalty/server/applyReward'
@@ -63,6 +64,7 @@ export const rescheduleAppointment = async (appointmentID: string, timeSlot: {
         const ogAppointment = (await client.query(`SELECT * FROM appointments WHERE id = $1 AND business = $2`, [appointmentID, businessId])).rows[0]
         if (!ogAppointment) throw new Error('Appointment not found.')
         if (ogAppointment.status === 'CANCELLED') throw new Error('This appointment was cancelled.')
+        if (isOpenRequest(ogAppointment)) throw new Error('This booking hasn’t been accepted yet. You can move it once it is, or cancel the request and pick another time.')
         if (!(Number(ogAppointment.reschedules) > 0)) throw new Error('You have reached the maximum number of reschedules for this booking.')
 
         // The new time keeps the appointment's own length; the browser's end

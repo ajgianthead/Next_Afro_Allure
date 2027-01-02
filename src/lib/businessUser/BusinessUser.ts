@@ -1,3 +1,4 @@
+import { recordTermsAgreement } from '@/features/updates/server/record'
 import { effectivePlanType } from '@/lib/beta'
 import { resolveTimezone } from "@/lib/timezone";
 import { createClient } from "@/app/utils/supabase/server";
@@ -240,6 +241,8 @@ export class BusinessUser {
             ).select().maybeSingle()
 
             const business = businessUser!
+            // They accepted the current terms on the sign-up form.
+            await recordTermsAgreement({ businessId: business.business_id, userId: business.user_id!, ip: ipAddress, newAccount: true })
             const availability = await Availability.createDefault(db, business?.business_id!)
             await Service.createDefault(db, businessUser?.business_id!, Array.isArray(availability) ? availability[0].id : availability.id
             )

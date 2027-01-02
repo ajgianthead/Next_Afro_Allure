@@ -52,6 +52,8 @@ import {
 import { signOutAction } from '@/app/(auth)/actions'
 import { useState } from 'react'
 import { TourProvider } from '@/features/tour/TourProvider'
+import { needsTerms } from '@/features/updates/terms'
+import { hasUnseenRelease } from '@/features/updates/releases'
 import { UpgradeProvider } from '@/features/billing/components/UpgradeDialog'
 import { PlanBanner } from '@/features/billing/components/PlanBanner'
 import { HelpSheet } from '@/features/tour/HelpSheet'
@@ -158,6 +160,8 @@ export default function LayoutComp({ children, businessData }: { children: React
             isOnboarded={businessData?.is_onboarded ?? true}
             hasTimezone={!!businessData?.account_settings?.timezone}
             freeSitePending={!!(businessData?.tours_completed as Record<string, boolean> | null)?.free_site_pending}
+            needsTerms={needsTerms(businessData)}
+            unseenRelease={hasUnseenRelease(businessData)}
         >
         <div lang="en" className="w-full">
             <SidebarProvider

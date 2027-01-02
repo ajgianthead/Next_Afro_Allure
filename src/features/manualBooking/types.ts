@@ -105,6 +105,8 @@ export interface AppointmentEvent {
     selectedOptions?: unknown
     /** Rest after this appointment (minutes); null = the business default. */
     restMinutes?: number | null
+    /** A booking request still waiting for the business: when it runs out. */
+    requestExpiresAt?: string | null
 }
 
 export interface AppointmentTableData {

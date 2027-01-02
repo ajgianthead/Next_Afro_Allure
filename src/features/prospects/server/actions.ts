@@ -5,6 +5,7 @@
 // when the owner claims the site (claimProspectAction). Admin actions check
 // adminUser() themselves: server actions are public endpoints.
 
+import { recordTermsAgreement } from '@/features/updates/server/record'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { Resend } from 'resend'
@@ -350,6 +351,7 @@ export async function claimProspectAction(input: { code: string; token: string; 
         tos_accepted_at: now(),
         tos_ip_address: ip,
     }).eq('business_id', businessId)
+    await recordTermsAgreement({ businessId, userId: biz.user_id, ip, newAccount: true })
 
     const saved = page?.ok
         ? await saveGuestSite(admin as Supabase, businessId, setup, page.page, p.timezone).catch(error => {

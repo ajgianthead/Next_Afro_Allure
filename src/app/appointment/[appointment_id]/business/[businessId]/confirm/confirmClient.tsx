@@ -8,7 +8,7 @@ import {
     useElements,
     useStripe,
 } from '@stripe/react-stripe-js'
-import { CircleCheckBig, Loader2 } from 'lucide-react'
+import { CircleCheckBig, Clock, Loader2 } from 'lucide-react'
 import { DateTime } from 'luxon'
 import { Button } from '@/components/ui/button'
 import { createCheckout } from '@/lib/stripe/createCheckout'
@@ -79,6 +79,21 @@ export default function ConfirmAppClient({ appointment, business }: PageProps) {
         } finally {
             setConfirming(false)
         }
+    }
+
+    // Waiting for the business (src/features/bookingRequests): nothing for the client to confirm.
+    if (appointment.status === 'PENDING' && appointment.approvalExpiresAt && !appointment.approvalOutcome) {
+        return (
+            <div className="w-full h-screen flex flex-col justify-center items-center gap-3 px-5" style={{ backgroundColor: '#FAF7F2' }}>
+                <div className="flex items-center gap-3">
+                    <Clock size={24} style={{ color: '#C9974A' }} />
+                    <h2 className="text-lg font-semibold" style={{ color: '#1A1818' }}>Waiting for {business.name}</h2>
+                </div>
+                <p className="text-sm text-center" style={{ color: '#6F6863' }}>
+                    Your request is in. You’ll get an email when they accept or decline it.
+                </p>
+            </div>
+        )
     }
 
     if (completed === null) {

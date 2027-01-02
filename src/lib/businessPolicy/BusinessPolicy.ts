@@ -41,6 +41,8 @@ export interface BusinessPolicyType {
     refundPolicy?: unknown
     /** What clients agree to at booking (src/features/agreements). */
     agreements?: unknown
+    /** Online bookings wait for the business to accept them. */
+    manualApproval?: boolean
     /** No-show fee charged to the saved card. */
     noShowFee?: unknown
     /** Scheduling rules (src/features/availability/scheduling.ts). */
@@ -75,6 +77,8 @@ export class BusinessPolicy {
         public agreements: unknown = null,
         public noShowFee: unknown = null,
         public scheduling: unknown = null,
+        /** Online bookings wait for the business to accept them (no-deposit businesses). */
+        public manualApproval: boolean = false,
     ) { }
 
     static async createDefault(supabase: SupabaseClient<Database>, businessId: string) {
@@ -127,6 +131,7 @@ export class BusinessPolicy {
             (row as any).agreements ?? null,
             (row as any).no_show_fee ?? null,
             (row as any).scheduling ?? null,
+            (row as any).manual_approval === true,
         )
     }
     toClient() {
@@ -157,6 +162,7 @@ export class BusinessPolicy {
             agreements: this.agreements,
             noShowFee: this.noShowFee,
             scheduling: this.scheduling,
+            manualApproval: this.manualApproval,
         } as unknown as BusinessPolicyType
     }
     static async fetch(supabase: SupabaseClient<Database, any>, businessId: string) {

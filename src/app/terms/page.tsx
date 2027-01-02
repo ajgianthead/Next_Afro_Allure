@@ -79,6 +79,11 @@ export default function TermsOfServicePage() {
                         fee on refunds, and late-cancellation fees) are part of the Growth plan; see{' '}
                         <Link href="/pricing" className="underline text-[#0F0E0E]">pricing</Link> for what each plan includes.
                     </p>
+                    <p>
+                        If you choose to approve bookings yourself, a client&rsquo;s request holds the time until you accept or
+                        decline it. A request you don&rsquo;t answer within 24 hours, or before the appointment would start if that
+                        is sooner, expires and the time opens again.
+                    </p>
                 </Section>
 
                 <Section title="5. Cards Saved at Booking">
@@ -153,7 +158,8 @@ export default function TermsOfServicePage() {
                         If you book an appointment with a business through AfroAllure, the business, not AfroAllure, provides the
                         service. You agree to the business&rsquo;s policies shown when you book (such as its deposit, refund and
                         cancellation policy, fees and agreements), and a record of what you agreed to is kept and emailed to you.
-                        Refunds and credits follow that policy. Questions about a service or a refund outside it are between you
+                        Some businesses approve bookings themselves: your booking is then a request, and isn&rsquo;t confirmed until
+                        the business accepts it. Refunds and credits follow the business&rsquo;s policy. Questions about a service or a refund outside it are between you
                         and the business. Texts about your appointment are optional and covered by our{' '}
                         <Link href="/sms" className="underline text-[#0F0E0E]">Text Message Terms</Link>.
                     </p>

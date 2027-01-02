@@ -70,6 +70,9 @@ export const smsTemplates = {
     businessNewBooking: (p: { client: string; service: string; when: string }) =>
         fit(f => `AfroAllure: New booking. ${f.client}, ${f.service}, ${f.when}. ${STOP}`, p, ['service', 'client']),
 
+    businessBookingRequest: (p: { client: string; service: string; when: string }) =>
+        fit(f => `AfroAllure: Booking request. ${f.client}, ${f.service}, ${f.when}. Accept or decline it in your dashboard. ${STOP}`, p, ['service', 'client']),
+
     businessReminder: (p: { client: string; service: string; when: string; kind: 'day' | 'hour' }) =>
         fit(f => `AfroAllure: Reminder, ${f.client}'s ${f.service} is ${dayWord(p.kind)}, ${f.when}. ${STOP}`,
             { client: p.client, service: p.service, when: p.when }, ['service', 'client']),

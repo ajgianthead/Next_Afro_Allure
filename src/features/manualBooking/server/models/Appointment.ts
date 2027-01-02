@@ -97,6 +97,9 @@ export class Appointment {
         public selectedOptions: unknown = null,
         /** Tip paid with the balance online (not part of paidAmount). */
         public tipCents: number = 0,
+        /** Set on bookings that wait for the business to accept them (src/features/bookingRequests). */
+        public approvalExpiresAt: string | null = null,
+        public approvalOutcome: string | null = null,
     ) { }
     toClient() {
         return {
@@ -138,6 +141,8 @@ export class Appointment {
             refundedAmount: this.refundedAmount,
             selectedOptions: this.selectedOptions,
             tipCents: this.tipCents,
+            approvalExpiresAt: this.approvalExpiresAt,
+            approvalOutcome: this.approvalOutcome,
         }
     }
     private static fromRows(row: Database['public']['Tables']['appointments']['Row'][] | Database['public']['Tables']['appointments']['Row']) {
@@ -196,6 +201,8 @@ export class Appointment {
                 Number(item.refunded_amount ?? 0),
                 item.selected_options ?? null,
                 Number(item.tip_cents ?? 0),
+                item.approval_expires_at ?? null,
+                item.approval_outcome ?? null,
             ))
         }
         return new Appointment(
@@ -252,6 +259,8 @@ export class Appointment {
             Number(row.refunded_amount ?? 0),
             row.selected_options ?? null,
             Number(row.tip_cents ?? 0),
+            row.approval_expires_at ?? null,
+            row.approval_outcome ?? null,
         )
     }
     static async create(supabase: SupabaseClient<Database, any>, businessId: string, appointmentData: {

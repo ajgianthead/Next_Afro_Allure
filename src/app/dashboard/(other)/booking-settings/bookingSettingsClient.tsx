@@ -18,7 +18,7 @@ import { useUpgrade } from '@/features/billing/components/UpgradeDialog'
 import { useRouter } from 'next/navigation'
 import { dollars, GROWTH_MONTHLY_CENTS, TRIAL_DAYS } from '@/features/billing/plans'
 import { BookingWindowSettings } from '@/features/automatedBooking/components/BookingWindowSettings'
-import { bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
+import { bookAheadParts, bookingWindowProblem, parseBookingWindow, type BookingWindow } from '@/features/automatedBooking/bookingWindow'
 import { DateTime } from 'luxon'
 import { RefundPolicySettings } from '@/features/refunds/components/RefundPolicySettings'
 import { parseRefundPolicy, refundPolicySaveProblem, type RefundPolicy } from '@/features/refunds/policy'
@@ -67,6 +67,8 @@ export interface BookingSettings {
     bookingWindow?: BookingWindow
     /** Optional processing fee (src/features/deals/processingFee.ts). Undefined until the database has the column. */
     processingFee?: ProcessingFee
+    /** Accept or decline each online booking. Undefined until the database has the column. */
+    manualApproval?: boolean
 }
 
 interface PageProps {
@@ -132,6 +134,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         bookAheadValue: policyData.book_ahead_value,
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
         ...('processing_fee' in policyData ? { processingFee: parseProcessingFee(policyData.processing_fee) } : {}),
+        ...('manual_approval' in policyData ? { manualApproval: policyData.manual_approval === true } : {}),
     })
 
     enum PaymentValue {
@@ -163,8 +166,8 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
     const sampleDepositCents = bookingPolicy.deposit.enabled ? calculateDeposit(bookingPolicy.deposit as any, 10000) : null
     const [open, setOpen] = useState(false)
     const [upgradeLoading, setUpgradeLoading] = useState(false)
-    const [unitOfTime, setUnitOfTime] = useState(policyData.book_ahead_value.split(' ')[1])
-    const [bookingAdvanceValue, setBookingAdvanceValue] = useState(Number(policyData.book_ahead_value.split(' ')[0]))
+    const [unitOfTime, setUnitOfTime] = useState<string>(bookAheadParts(policyData.book_ahead_value).unit)
+    const [bookingAdvanceValue, setBookingAdvanceValue] = useState(bookAheadParts(policyData.book_ahead_value).value)
     const [bookingAdvanceError, setBookingAdvanceError] = useState(false)
 
     const router = useRouter()
@@ -254,7 +257,12 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                     <Checkbox
                         checked={bookingPolicy.deposit.enabled}
                         disabled={!isOnboarded}
-                        onCheckedChange={(checked: boolean) => setBookingPolicy({ ...bookingPolicy, deposit: { ...bookingPolicy.deposit, enabled: checked } })}
+                        onCheckedChange={(checked: boolean) => setBookingPolicy({
+                            ...bookingPolicy,
+                            deposit: { ...bookingPolicy.deposit, enabled: checked },
+                            // The two don't go together: a paid deposit books the time.
+                            ...(checked && bookingPolicy.manualApproval ? { manualApproval: false } : {}),
+                        })}
                     />
                 </SettingRow>
 
@@ -312,6 +320,31 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 )}
             </Section>
             </div>
+
+            {/* Accept or decline each booking: only without a deposit */}
+            {bookingPolicy.manualApproval !== undefined && (
+            <Section label="Booking Requests">
+                <SettingRow
+                    label="Approve each online booking myself"
+                    description={bookingPolicy.deposit.enabled
+                        ? 'Only available without a deposit. Turn deposits off to approve bookings yourself.'
+                        : 'Clients send a request instead of booking right away. The time is held while you accept or decline. Requests you don’t answer within 24 hours expire.'}
+                >
+                    <Checkbox
+                        aria-label="Approve each online booking myself"
+                        checked={bookingPolicy.manualApproval}
+                        disabled={bookingPolicy.deposit.enabled}
+                        onCheckedChange={(checked: boolean) => setBookingPolicy({ ...bookingPolicy, manualApproval: checked })}
+                    />
+                </SettingRow>
+                {bookingPolicy.manualApproval && (
+                    <p className="flex items-start gap-2 text-xs px-3 py-2 rounded-lg mt-3" style={{ backgroundColor: 'rgba(201,151,74,0.08)', color: BRAND.dark }}>
+                        <Info size={13} className="shrink-0 mt-0.5" style={{ color: BRAND.gold }} />
+                        We email you about every request, even if booking alerts are off. Requests also show at the top of your dashboard.
+                    </p>
+                )}
+            </Section>
+            )}
 
             {/* No-show fee: the card is saved with the deposit, or on its own on Growth */}
             {bookingPolicy.noShowFee && (
@@ -653,7 +686,9 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                                                 variant="plain"
                                                 value={unitOfTime}
                                                 onChange={(_, value) => {
-                                                    setUnitOfTime(value!)
+                                                    // The menu reports null when it can't match its value; keep what's there.
+                                                    if (!value) return
+                                                    setUnitOfTime(value)
                                                     setBookingAdvanceValue(value === 'month' ? 1 : value === 'day' ? 28 : 4)
                                                     setBookingAdvanceError(false)
                                                 }}

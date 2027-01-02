@@ -4,6 +4,7 @@ import { DateTime } from "luxon"
 import { resolveTimezone } from "@/lib/timezone"
 import { createAdminClient } from "@/app/utils/supabase/admin"
 import { runConfirmationSideEffects } from "@/features/shared/appointments/confirmation"
+import { isOpenRequest } from "@/features/bookingRequests/requests"
 
 export type ConfirmAppointmentResult = { ok: true } | { ok: false; error: string }
 
@@ -20,6 +21,10 @@ export type ConfirmAppointmentResult = { ok: true } | { ok: false; error: string
 export const confirmAppointment = async (appointmentId: string, businessId: string): Promise<ConfirmAppointmentResult> => {
     try {
         const supabase = createAdminClient()
+
+        // A booking request is accepted by the business, never by the client.
+        const { data: row } = await supabase.from('appointments').select('*').eq('id', appointmentId).eq('business', businessId).maybeSingle()
+        if (isOpenRequest(row)) return { ok: false, error: 'The business still has to accept this booking. You’ll get an email when they do.' }
 
         // Flip PENDING → CONFIRMED atomically so a double click (or two tabs)
         // can't confirm twice and send duplicate emails.

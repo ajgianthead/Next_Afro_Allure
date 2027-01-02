@@ -216,6 +216,9 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
     const [advanceAfterSelect, setAdvanceAfterSelect] = useState(false)
     const router = useRouter()
 
+    // The business accepts or declines each booking itself (only without a deposit).
+    const approval = !!data.booking_policy?.manualApproval && !data.booking_policy.deposit.enabled
+
     const steps = !data.booking_policy ? [] : data.booking_policy.deposit.enabled
         ? ["Service", "Date & Time", "Contact", "Deposit"]
         : ["Service", "Date & Time", "Contact"]
@@ -366,14 +369,14 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
             agreements: data.agreements,
             setup_intent_id: data.setupIntentId || null,
         })
-        if (res && 'blocked' in res) {
+        if ('blocked' in res && res.blocked) {
             setError(res.blocked)
             setOpenErrorDialog(true)
             return false
         }
         clearBookingProgress()
         clearStoredReferral(businessName)
-        return true
+        return { requested: 'requested' in res && !!res.requested }
     }
 
     const handleSessionUpdates = async () => {
@@ -643,7 +646,7 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                                 setSubmitting(true)
                                                 try {
                                                     const res = await handleSubmit()
-                                                    if (res) router.push(sitePath('/book/complete'))
+                                                    if (res) router.push(sitePath(res.requested ? '/book/complete?request=1' : '/book/complete'))
                                                 } catch (err: any) {
                                                     if (err?.message?.includes('BOOKING_LIMIT_REACHED')) {
                                                         setBookingLimitReached(true)
@@ -664,10 +667,15 @@ const Book = ({ businessName, businessData, bookingLimitReachedInitial, themeDat
                                             }}
                                         >
                                             {submitting && <Loader2 size={14} className="animate-spin" />}
-                                            Book Appointment
+                                            {approval ? 'Request Appointment' : 'Book Appointment'}
                                         </button>
                                     ) : null}
                                 </div>
+                                {approval && activeStep === steps.length - 1 && (
+                                    <p className={`text-xs mt-3 text-right ${steps[activeStep] === 'Contact' ? 'w-full md:w-2/3 md:mx-auto' : ''}`} style={{ color: 'var(--t-muted)' }} data-testid="approval-note">
+                                        {businessData.name} reviews each booking. Your time is held for up to 24 hours while they decide, and you’ll get an email either way.
+                                    </p>
+                                )}
                                 {/* The bot check sits under the buttons: as a third item in the row it
                                     pushed Next/Book away from the right edge. */}
                                 {!data.booking_policy?.deposit?.enabled && <div className={`flex justify-end mt-3 ${steps[activeStep] === 'Contact' ? 'w-full md:w-2/3 md:mx-auto' : ''}`}>{turnstile}</div>}
