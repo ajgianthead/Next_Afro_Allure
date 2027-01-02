@@ -91,3 +91,4 @@ These were removed as part of the env cleanup (2025-04-25). Do not re-add them:
 - Server actions are co-located under `feature/server/actions.ts`
 - Domain models live under `feature/server/models/`
 - Dashboard pages in `src/app/dashboard/` import from features — no business logic in page files
+- The companion app (Expo, for businesses only) is in `mobile/`: its own package.json and types, never built by Vercel. It only talks to `/api/mobile/v1` (`src/features/mobile/`); keep `mobile/src/lib/types.ts` in step with it. See `mobile/README.md`

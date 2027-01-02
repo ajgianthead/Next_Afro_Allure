@@ -1,0 +1,3 @@
+# The companion app. Vercel only builds the website.
+# Keep the leading slash: without it this also hides src/app/api/mobile.
+/mobile

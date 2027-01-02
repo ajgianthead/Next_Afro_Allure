@@ -1,6 +1,7 @@
 // Clients and services for the companion app.
 
 import { addCreateNewClient, getBusinessClients, type Client } from '@/app/dashboard/(other)/clients/actions'
+import { parseStyleOptions } from '@/features/services/pricing'
 import { appointmentSummary } from '../appointments'
 import { isUuid } from './appointments'
 import { MobileError, notFound, type MobileContext } from './route'
@@ -62,6 +63,6 @@ export async function listServices({ supabase, business }: MobileContext) {
         photoUrl: s.photo_url,
         addons: ((s.addons ?? []) as string[]).flatMap(id => byId.get(id) ?? []),
         /** Size, length and hair choices, as in src/features/services/pricing.ts. */
-        styleOptions: s.style_options ?? null,
+        styleOptions: parseStyleOptions(s.style_options),
     }))
 }

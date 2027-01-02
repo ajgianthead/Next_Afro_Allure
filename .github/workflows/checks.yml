@@ -79,10 +79,24 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - run: node scripts/check-migrations.mjs "origin/$GITHUB_BASE_REF"
 
+  app:
+    name: Companion app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: mobile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+
   all:
     name: All checks
     if: always()
-    needs: [types, tests, build, migrations]
+    needs: [types, tests, build, migrations, app]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

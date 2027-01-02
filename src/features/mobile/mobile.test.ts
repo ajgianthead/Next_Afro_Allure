@@ -50,9 +50,9 @@ describe('date range', () => {
 describe('account', () => {
     const biz = (over = {}) => ({ business_id: 'b', business_name: 'B', url_name: 'b', plan_type: 'STARTER', completed_stripe_onboarding: false, account_settings: {}, ...over }) as any
     it('turns features on by plan and setup, and never mentions the plan', () => {
-        expect(accountFor(biz(), 'x@y.z').features).toEqual({ payments: false, analytics: false, loyalty: false })
-        const growth = accountFor(biz({ plan_type: 'GROWTH', completed_stripe_onboarding: true }), 'x@y.z')
-        expect(growth.features).toEqual({ payments: true, analytics: true, loyalty: true })
+        expect(accountFor(biz(), 'x@y.z', true).features).toEqual({ payments: false, analytics: false, loyalty: false, deposits: false })
+        const growth = accountFor(biz({ plan_type: 'GROWTH', completed_stripe_onboarding: true }), 'x@y.z', true)
+        expect(growth.features).toEqual({ payments: true, analytics: true, loyalty: true, deposits: true })
         expect(JSON.stringify(growth)).not.toMatch(/growth|starter|plan/i)
     })
 })
