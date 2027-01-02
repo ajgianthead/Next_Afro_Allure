@@ -10,6 +10,7 @@ import { AppointmentEvent, AppointmentTableData } from "@/features/manualBooking
 import { AppointmentsClient } from "@/features/manualBooking/components";
 import { getBusinessPermissions } from "@/lib/permissions";
 import { resolveTimezone } from "@/lib/timezone";
+import { endPayEnabled } from "@/features/stripe/balance";
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +64,7 @@ export default async function Page() {
                 selectedOptions: appointment.selectedOptions,
                 restMinutes: restById.get(appointment.id) ?? null,
                 requestExpiresAt: appointment.status === 'PENDING' && !appointment.approvalOutcome ? appointment.approvalExpiresAt : null,
+                depositInPerson: appointment.paidDeposit && !appointment.depositChargeId,
                 hasOnlinePayment: (appointment.paidDeposit && !!appointment.depositChargeId)
                     || (appointment.servicePaid && appointment.servicePaidType === 'PLATFORM' && !!appointment.serviceChargeId),
             }
@@ -111,6 +113,7 @@ export default async function Page() {
         stripeCustomerId={stripeCustomerId}
         businessId={business.id}
         canTakeOnlinePayments={business.completedStripeOnboarding}
+        collectsBalances={business.completedStripeOnboarding && endPayEnabled(bizRow?.account_settings)}
         timeline={{
             availabilities: (availabilityRows ?? []).map(a => ({ id: a.id, name: (a.availability_data as any)?.name ?? '', data: a.availability_data })),
             defaultAvailabilityId: bizRow?.default_availability ?? null,

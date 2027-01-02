@@ -2,11 +2,12 @@
 
 import { createAdminClient } from '@/app/utils/supabase/admin'
 import { describeSelectedOptions, remainingBalance, type SelectedOptions } from '@/features/services/pricing'
-import { canPayBalance } from './balance'
+import { canPayBalance, collectsBalancesOnline, endPayEnabled } from './balance'
 import { tipBaseCents } from './tips'
 
 export interface BalanceSummary {
-    state: 'payable' | 'paid' | 'invalid'
+    /** 'off': the business takes payment in person only. */
+    state: 'payable' | 'paid' | 'off' | 'invalid'
     businessName: string
     stripeAccountId: string | null
     serviceName: string
@@ -31,7 +32,7 @@ export async function getBalanceSummary(appointmentId: string): Promise<BalanceS
     const supabase = createAdminClient()
     const { data: appt } = await supabase
         .from('appointments')
-        .select('*, business_users(business_name, stripe_acc_id, completed_stripe_onboarding)')
+        .select('*, business_users(business_name, stripe_acc_id, completed_stripe_onboarding, account_settings)')
         .eq('id', appointmentId)
         .maybeSingle()
     if (!appt) return null
@@ -53,9 +54,10 @@ export async function getBalanceSummary(appointmentId: string): Promise<BalanceS
     if (Number(row.processing_fee_cents ?? 0) > 0) lines.push({ label: 'Processing fee', cents: Number(row.processing_fee_cents) })
     if (appt.paid_deposit && Number(appt.deposit_price ?? 0) > 0) lines.push({ label: 'Deposit paid', cents: -Number(appt.deposit_price) })
 
-    const payable = !!biz?.completed_stripe_onboarding && !!biz?.stripe_acc_id && canPayBalance(appt as any)
+    const owed = canPayBalance(appt as any)
+    const payable = owed && !!biz?.stripe_acc_id && collectsBalancesOnline(biz)
     return {
-        state: appt.service_paid ? 'paid' : payable ? 'payable' : 'invalid',
+        state: appt.service_paid ? 'paid' : payable ? 'payable' : owed && !endPayEnabled(biz?.account_settings) ? 'off' : 'invalid',
         businessName: biz?.business_name ?? '',
         stripeAccountId: payable ? biz.stripe_acc_id : null,
         serviceName: service.name ?? 'Appointment',

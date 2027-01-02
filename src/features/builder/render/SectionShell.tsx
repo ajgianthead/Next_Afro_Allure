@@ -8,15 +8,12 @@ import { paletteVars, sectionPalette } from '../palette'
 import { runSectionAnimation } from '../animation/run'
 import type { Divider, SectionProps, SectionType, Size } from '../types'
 import { SectionProvider, useBuilder } from './context'
+import { anchorFor } from './links'
 import { cx, FontLink } from './primitives'
 
 const PAD_TOP: Record<Size, string> = { none: 'pt-0', s: 'pt-8', m: 'pt-12 @3xl:pt-14', l: 'pt-14 @3xl:pt-20', xl: 'pt-20 @3xl:pt-32' }
 const PAD_BOTTOM: Record<Size, string> = { none: 'pb-0', s: 'pb-8', m: 'pb-12 @3xl:pb-14', l: 'pb-14 @3xl:pb-20', xl: 'pb-20 @3xl:pb-32' }
 const WIDTH = { narrow: 'max-w-3xl', normal: 'max-w-6xl', wide: 'max-w-7xl', full: 'max-w-none' } as const
-
-/** Anchor the navbar links to, e.g. "services". */
-export const anchorFor = (type: SectionType, anchor: string) =>
-    (anchor || type.replace(/([a-z])([A-Z])/g, '$1-$2')).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
 
 function DividerShape({ shape, edge }: { shape: Divider; edge: 'top' | 'bottom' }) {
     if (shape === 'none') return null

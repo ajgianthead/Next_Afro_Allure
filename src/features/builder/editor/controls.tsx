@@ -10,7 +10,8 @@ import { uploadSiteMedia, UploadError } from '@/features/siteBuilder/uploads'
 import type { SiteMedia } from '@/features/siteBuilder/siteData'
 import type { FieldSpec, LinkValue, ServicePick } from '../sections/types'
 import { settingsPolicies, type PolicyEdit, type PolicyEdits } from '../sections/policyCards'
-import { useEditor } from './EditorContext'
+import { sectionLinks } from '../render/links'
+import { useEditor, usePuck } from './EditorContext'
 
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif'
 const MEDIA_ACCEPT = `${IMAGE_ACCEPT},video/mp4,video/quicktime,video/webm`
@@ -210,15 +211,12 @@ export function MediaListInput({ label, value, onChange, max, help }: { label: s
 
 // ─── Links ───────────────────────────────────────────────────────────────────
 
-const ANCHORS = [
-    ['#about', 'About section'], ['#services', 'Services section'], ['#gallery', 'Gallery section'], ['#reviews', 'Reviews section'],
-    ['#hours', 'Hours section'], ['#contact', 'Contact section'], ['#faq', 'FAQ section'], ['#offers', 'Offers section'],
-] as const
-
 /** A button: its label and where it goes (booking, a service, a section, or a web link). */
 export function LinkInput({ label, value, onChange, help }: { label: string; value: LinkValue; onChange: (v: LinkValue) => void; help?: string }) {
     const { info } = useEditor()
+    const content = usePuck(s => s.appState.data.content)
     const v = value ?? { label: '', href: 'book' }
+    const sections = sectionLinks(content, v.href)
     const kind = v.href === 'book' ? 'book' : v.href.startsWith('book:') ? 'service' : v.href.startsWith('#') ? 'section' : 'web'
     const id = useId()
     return (
@@ -227,7 +225,7 @@ export function LinkInput({ label, value, onChange, help }: { label: string; val
             <input id={id} className="bld-input" aria-label={`${label} text`} placeholder="Button text (leave empty to hide)" maxLength={40} value={v.label} onChange={e => onChange({ ...v, label: e.target.value })} />
             <select className="bld-select" aria-label={`${label} goes to`} value={kind} onChange={e => {
                 const k = e.target.value
-                onChange({ ...v, href: k === 'book' ? 'book' : k === 'service' ? `book:${info.services[0]?.id ?? ''}` : k === 'section' ? '#services' : 'https://' })
+                onChange({ ...v, href: k === 'book' ? 'book' : k === 'service' ? `book:${info.services[0]?.id ?? ''}` : k === 'section' ? (sections.find(l => l.href === '#services') ?? sections[0])?.href ?? '#services' : 'https://' })
             }}>
                 <option value="book">Opens booking</option>
                 {info.services.length > 0 && <option value="service">Books a service</option>}
@@ -241,7 +239,7 @@ export function LinkInput({ label, value, onChange, help }: { label: string; val
             )}
             {kind === 'section' && (
                 <select className="bld-select" aria-label="Section" value={v.href} onChange={e => onChange({ ...v, href: e.target.value })}>
-                    {ANCHORS.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
+                    {sections.map(l => <option key={l.href} value={l.href}>{l.label}</option>)}
                 </select>
             )}
             {kind === 'web' && (

@@ -20,7 +20,7 @@ import { AppointmentEmails, formatBusinessAddress } from "@/lib/appointmentEmail
 import { isValidTimezone } from "@/lib/timezone"
 import { after } from "next/server"
 import { notifyWaitlistOfOpening } from "@/features/waitlist/server/notify"
-import { canPayBalance, canShowPaymentQr } from "@/features/stripe/balance"
+import { canPayBalance, canShowPaymentQr, endPayEnabled } from "@/features/stripe/balance"
 import { remainingBalance } from "@/features/services/pricing"
 import { createAdminClient } from "@/app/utils/supabase/admin"
 import { upsertBusinessClientAsAdmin } from "@/features/shared/clients/upsertBusinessClient"
@@ -28,7 +28,8 @@ import { clientConsentedToSms, sendSms } from "@/lib/sms/send"
 import { payLink, smsTemplates } from "@/lib/sms/templates"
 import { SITE_URL } from "@/lib/siteUrl"
 import { expireUnpaidDepositTask } from "trigger/expireDeposit"
-import { DEPOSIT_WINDOW_HOURS } from "./expireDeposit"
+import { DEPOSIT_WINDOW_HOURS, PAYING } from "./expireDeposit"
+import { canMarkDepositPaid, depositAmountProblem, depositPaidPatch } from "../deposit"
 import { businessEmail } from '@/lib/email/brand'
 
 // Small grace window so a time picked "right now" isn't rejected by clock skew.
@@ -191,6 +192,66 @@ export const confirmAppointment = async (appointmentId: string, depositChargeId:
     return { id: appointment.id, status: 'CONFIRMED' }
 }
 
+/** Stops a payment the client hasn't finished, so they can't pay something twice. Throws while one is going through. */
+async function closeUnpaidPayment(paymentIntentId: string | null, stripeAccount: string | null) {
+    if (!paymentIntentId || !stripeAccount) return
+    const pi = await stripe.paymentIntents.retrieve(paymentIntentId, { stripeAccount }).catch(err => {
+        if (err?.code === 'resource_missing') return null
+        throw err
+    })
+    if (!pi || pi.status === 'canceled') return
+    if (PAYING.has(pi.status)) throw new Error('Your client is paying online right now. Wait a minute, then refresh.')
+    await stripe.paymentIntents.cancel(pi.id, { stripeAccount })
+}
+
+export interface DepositMarked { status: string; amountDue: number; paidAmount: number; depositPrice: number }
+
+/** Records a deposit the client paid the business directly. Works without Monetization. */
+export const markDepositPaid = async (appointmentId: string, amountCents: number): Promise<DepositMarked> => {
+    const supabase = await createClient()
+    const ownBusiness = await requireOwnBusiness(supabase)
+    const { data: appt } = await supabase.from('appointments').select('*')
+        .eq('id', appointmentId).eq('business', ownBusiness.business_id).maybeSingle()
+    if (!appt) throw new Error('Appointment not found')
+    if (appt.paid_deposit) throw new Error('This deposit is already marked as paid.')
+    if (!canMarkDepositPaid(appt)) throw new Error('A deposit can’t be added to this appointment right now.')
+    const problem = depositAmountProblem(appt, amountCents)
+    if (problem) throw new Error(problem)
+
+    const business = await BusinessUser.fetch(supabase, ownBusiness.business_id)
+    // The deposit link, and a balance page that may be open at the old amount (it makes a new payment when reloaded).
+    await closeUnpaidPayment(appt.deposit_charge_id, business.stripeAccountId)
+    await closeUnpaidPayment(appt.service_charge_id, business.stripeAccountId)
+
+    // Only if nothing changed meanwhile (a double tap, or the client confirming).
+    const { data: saved, error } = await supabase.from('appointments')
+        .update(depositPaidPatch(appt, amountCents))
+        .eq('id', appt.id).eq('business', ownBusiness.business_id)
+        .eq('paid_deposit', false).eq('status', appt.status).eq('amount_due', appt.amount_due)
+        .select('status, amount_due, paid_amount, deposit_price').maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!saved) throw new Error('This appointment just changed. Refresh and try again.')
+
+    if (appt.status === 'PENDING') {
+        await runConfirmationSideEffects({
+            id: appt.id,
+            start: appt.start,
+            end: appt.end,
+            serviceName: (appt.service_data as any)?.name ?? 'Appointment',
+            clientMetadata: appt.client_metadata as any,
+        }, {
+            id: business.id,
+            name: business.name,
+            email: business.email,
+            accountSettings: business.accountSettings,
+            completedStripeOnboarding: business.completedStripeOnboarding,
+        })
+    }
+    return { status: saved.status, amountDue: saved.amount_due, paidAmount: saved.paid_amount, depositPrice: saved.deposit_price ?? amountCents }
+}
+
+const END_PAY_OFF = 'End of appointment pay is off. Turn it on in Booking Settings, under Payments & deposits.'
+
 export type PaymentQr =
     | { paid: true }
     | { paid: false; url: string; amountCents: number }
@@ -213,6 +274,7 @@ export const getPaymentQr = async (appointmentId: string): Promise<PaymentQr> =>
     if (!ownBusiness.completed_stripe_onboarding) {
         throw new Error('Set up Monetization to take payments by QR code.')
     }
+    if (!endPayEnabled(ownBusiness.account_settings)) throw new Error(END_PAY_OFF)
     if (!canShowPaymentQr(appt)) {
         throw new Error(appt.status === 'CONFIRMED'
             ? 'There is nothing left to pay for this appointment.'
@@ -231,6 +293,7 @@ export const sendPaymentLink = async (appointmentId: string) => {
     if (!ownBusiness.completed_stripe_onboarding) {
         throw new Error('Set up Monetization to send payment links to clients.')
     }
+    if (!endPayEnabled(ownBusiness.account_settings)) throw new Error(END_PAY_OFF)
     const resend = new Resend(process.env.RESEND_API_KEY)
     const appointment = await Appointment.fetchById(supabase, appointmentId)
     if (Array.isArray(appointment)) throw new Error('Appointment not found')

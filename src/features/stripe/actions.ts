@@ -7,7 +7,7 @@ import { getFeeTier } from "@/lib/businessPlan"
 import { remainingBalance } from "@/features/services/pricing"
 import { requireOwnStripeAccount } from "@/lib/auth/requireOwnStripeAccount"
 import { appOrigin } from "@/lib/appOrigin"
-import { canPayBalance } from "@/features/stripe/balance"
+import { canPayBalance, collectsBalancesOnline } from "@/features/stripe/balance"
 import { balanceIntentAmount, canEditTip, tipBaseCents, tipFromMetadata, TIP_METADATA_KEY, validateTip } from "@/features/stripe/tips"
 import Stripe from "stripe"
 
@@ -39,7 +39,7 @@ export const createCheckoutAction = async (params: {
 
     const { data } = await supabase
         .from('business_users')
-        .select('stripe_acc_id, payment_method_config_id, completed_stripe_onboarding')
+        .select('stripe_acc_id, payment_method_config_id, completed_stripe_onboarding, account_settings')
         .eq('business_id', appt.business)
         .maybeSingle()
 
@@ -50,6 +50,8 @@ export const createCheckoutAction = async (params: {
         throw new Error('This business hasn\'t finished setting up payments yet. Please check back soon or contact them directly.')
     }
     const stripeAccount = data.stripe_acc_id
+    // A link sent before the business turned End of appointment pay off.
+    const closed = isBalance && !collectsBalancesOnline(data)
     const tier = await getFeeTier(supabase, appt.business)
 
     // Reuse this appointment's existing PaymentIntent (never one passed in).
@@ -64,7 +66,7 @@ export const createCheckoutAction = async (params: {
     if (existingId) {
         const existing = await stripe.paymentIntents.retrieve(existingId, { stripeAccount })
         if (existing.status === 'succeeded') return result(existing)
-        if (existing.status !== 'canceled') {
+        if (existing.status !== 'canceled' && !closed) {
             // The balance can change after the link was first opened (a late
             // fee or reward was added) — keep the unpaid payment in step,
             // keeping any tip the client already chose.
@@ -82,7 +84,8 @@ export const createCheckoutAction = async (params: {
     }
 
     // Payable after the automatic no-show / incomplete flags too (see canPayBalance).
-    if (isBalance && !canPayBalance(appt)) throw new Error('This payment link is no longer valid.')
+    if (!isBalance && appt.paid_deposit) throw new Error('This deposit has already been paid.')
+    if (closed || (isBalance && !canPayBalance(appt))) throw new Error('This payment link is no longer valid.')
     if (price < 50) throw new Error(isBalance ? 'Nothing is left to pay for this appointment.' : "This appointment doesn't need a deposit.")
 
     const intent = await stripe.paymentIntents.create({

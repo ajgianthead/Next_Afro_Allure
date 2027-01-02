@@ -15,9 +15,12 @@ export const CANCEL_REFUND_DEFAULT: CancelRefundValue = { refund: 'full', reason
 export const cancelRefundReady = (v: CancelRefundValue) => v.refund === 'full' || v.reason.trim().length >= 3
 
 /** Paid online and not refunded yet (cents), for a calendar event. */
-export function eventPaidOnlineCents(e: { hasOnlinePayment: boolean; paidAmount: number; refundedAmount: number; tipCents?: number; servicePaidType?: string | null; paidDeposit: boolean; depositPrice: number }): number {
+export function eventPaidOnlineCents(e: { hasOnlinePayment: boolean; paidAmount: number; refundedAmount: number; tipCents?: number; servicePaidType?: string | null; paidDeposit: boolean; depositPrice: number; depositInPerson?: boolean }): number {
     if (!e.hasOnlinePayment) return 0
-    const online = e.servicePaidType === 'CASH' ? (e.paidDeposit ? e.depositPrice : 0) : Number(e.paidAmount ?? 0) + Number(e.tipCents ?? 0)
+    // A deposit paid to the business directly can't go back to a card.
+    const online = e.servicePaidType === 'CASH'
+        ? (e.paidDeposit && !e.depositInPerson ? e.depositPrice : 0)
+        : Number(e.paidAmount ?? 0) + Number(e.tipCents ?? 0) - (e.depositInPerson ? e.depositPrice : 0)
     return Math.max(0, online - Number(e.refundedAmount ?? 0))
 }
 

@@ -18,11 +18,13 @@ describe('app token', () => {
 
 describe('what the app may do with an appointment', () => {
     it('follows the status, and offers payments only to those set up for them', () => {
-        expect(actionsFor(appt(), true)).toEqual(['payment-link', 'payment-qr', 'complete', 'reschedule', 'cancel'])
-        expect(actionsFor(appt(), false)).toEqual(['complete', 'reschedule', 'cancel'])
-        expect(actionsFor(appt({ status: 'INCOMPLETE' }), true)).toEqual(['payment-link', 'complete', 'no-show'])
-        expect(actionsFor(appt({ status: 'PENDING' }), true)).toEqual(['confirm'])
-        expect(actionsFor(appt({ status: 'PENDING', require_deposit: true }), true)).toEqual(['send-confirmation'])
+        expect(actionsFor(appt(), true)).toEqual(['deposit-paid', 'payment-link', 'payment-qr', 'complete', 'reschedule', 'cancel'])
+        expect(actionsFor(appt(), false)).toEqual(['deposit-paid', 'complete', 'reschedule', 'cancel'])
+        // End of appointment pay turned off: no link or QR, refunds still work.
+        expect(actionsFor(appt(), true, false)).toEqual(['deposit-paid', 'complete', 'reschedule', 'cancel'])
+        expect(actionsFor(appt({ status: 'INCOMPLETE' }), true)).toEqual(['deposit-paid', 'payment-link', 'complete', 'no-show'])
+        expect(actionsFor(appt({ status: 'PENDING' }), true)).toEqual(['confirm', 'deposit-paid'])
+        expect(actionsFor(appt({ status: 'PENDING', require_deposit: true }), true)).toEqual(['send-confirmation', 'deposit-paid'])
         expect(actionsFor(appt({ status: 'CANCELLED' }), true)).toEqual([])
     })
     it('a booking request can only be answered', () => {
@@ -31,6 +33,7 @@ describe('what the app may do with an appointment', () => {
     it('a refund needs an online payment that isn’t fully refunded', () => {
         const paid = { status: 'COMPLETED', service_paid: true, service_paid_type: 'PLATFORM', service_charge_id: 'ch' }
         expect(actionsFor(appt(paid), true)).toEqual(['refund'])
+        expect(actionsFor(appt(paid), true, false)).toEqual(['refund'])
         expect(actionsFor(appt({ ...paid, refund_status: 'FULL' }), true)).toEqual([])
         expect(actionsFor(appt({ ...paid, service_paid_type: 'CASH' }), true)).toEqual([])
     })

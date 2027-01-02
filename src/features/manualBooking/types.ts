@@ -101,6 +101,8 @@ export interface AppointmentEvent {
     tipCents?: number
     /** A deposit or balance was paid through Stripe, so it can be refunded in-app. */
     hasOnlinePayment: boolean
+    /** The deposit was paid to the business directly, so it isn't refundable in-app. */
+    depositInPerson?: boolean
     /** Size / length / hair chosen when booking (snapshot), if the service had options. */
     selectedOptions?: unknown
     /** Rest after this appointment (minutes); null = the business default. */

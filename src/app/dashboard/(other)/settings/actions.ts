@@ -34,6 +34,8 @@ export const saveAccountSettings = async (account_settings: AccountSettings, bus
         notifications: current.notifications ?? (account_settings as any).notifications,
         app_reminders: current.app_reminders ?? (account_settings as any).app_reminders,
         messages: current.messages,
+        // Managed on Booking Settings → Payments & deposits.
+        end_of_appointment_pay: current.end_of_appointment_pay,
     }
 
     const { data, error } = await supabase

@@ -84,6 +84,15 @@ export default function EOAClient() {
         )
     }
 
+    if (summary?.state === 'off') {
+        return (
+            <Screen>
+                <p className="text-base font-medium" style={{ color: '#1A1818' }}>Pay {summary.businessName || 'the business'} directly.</p>
+                <p className="text-sm" style={{ color: '#6F6863' }}>They aren&apos;t taking online payments for appointments right now. You still owe {fmt(summary.dueNowCents)}.</p>
+            </Screen>
+        )
+    }
+
     if (state === 'invalid' || !summary || !options || !promise) {
         return (
             <Screen>

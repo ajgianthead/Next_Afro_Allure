@@ -22,6 +22,7 @@ import { APP_REFUND_SOURCE, syncStripeRefund } from "./sync";
 import { policyForAppointment, type CancellationRecord } from "./cancellation";
 import { cancellationOutcome, policyLines } from "../policy";
 import { notifyBusiness } from "@/lib/notifications/notify";
+import { depositInPerson } from "@/features/manualBooking/deposit";
 
 type AppointmentRow = Database['public']['Tables']['appointments']['Row']
 
@@ -120,7 +121,8 @@ export async function getRefundSummary(appointmentId: string): Promise<RefundSum
     const depositRefundable = deposit?.refundable ?? 0
     const serviceRefundable = service?.refundable ?? 0
     const client = appt.client_metadata as any
-    const depositPaidOnline = appt.paid_deposit ? (appt.deposit_price ?? 0) : 0
+    const depositCents = appt.paid_deposit ? (appt.deposit_price ?? 0) : 0
+    const depositPaidToBusiness = depositInPerson(appt) ? depositCents : 0
 
     return {
         clientName: `${client?.firstName ?? ''} ${client?.lastName ?? ''}`.trim(),
@@ -128,9 +130,9 @@ export async function getRefundSummary(appointmentId: string): Promise<RefundSum
         serviceRefundable,
         totalRefundable: depositRefundable + serviceRefundable,
         totalRefunded: Number(appt.refunded_amount ?? 0),
-        cashPaid: appt.service_paid && appt.service_paid_type === 'CASH'
-            ? Math.max(0, appt.paid_amount - depositPaidOnline)
-            : 0,
+        cashPaid: depositPaidToBusiness + (appt.service_paid && appt.service_paid_type === 'CASH'
+            ? Math.max(0, appt.paid_amount - depositCents)
+            : 0),
         tipCents: service ? Number(appt.tip_cents ?? 0) : 0,
         disputed: !!(deposit?.disputed || service?.disputed),
         canCancel: canCancel(appt),

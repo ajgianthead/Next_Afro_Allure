@@ -1,6 +1,7 @@
 'use client'
 
 import { parseProcessingFee, processingFeeCents, processingFeeProblem, showsAllInPrices, type ProcessingFee } from '@/features/deals/processingFee'
+import { endPayEnabled } from '@/features/stripe/balance'
 import { feeTierFor } from '@/lib/fees'
 import { effectivePlanType } from '@/lib/beta'
 import { parseNoShowFee, type NoShowFee } from '@/features/noShowFees/noShowFee'
@@ -69,6 +70,8 @@ export interface BookingSettings {
     processingFee?: ProcessingFee
     /** Accept or decline each online booking. Undefined until the database has the column. */
     manualApproval?: boolean
+    /** Payment links and QR codes for what's left to pay (src/features/stripe/balance.ts). */
+    endOfAppointmentPay: boolean
 }
 
 interface PageProps {
@@ -132,6 +135,7 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
         agreements: parseAgreementSettings(policyData.agreements),
         scheduling: parseScheduling(policyData.scheduling),
         bookAheadValue: policyData.book_ahead_value,
+        endOfAppointmentPay: endPayEnabled((businessUser as any).account_settings),
         bookingWindow: parseBookingWindow((policyData as any).booking_window),
         ...('processing_fee' in policyData ? { processingFee: parseProcessingFee(policyData.processing_fee) } : {}),
         ...('manual_approval' in policyData ? { manualApproval: policyData.manual_approval === true } : {}),
@@ -322,6 +326,29 @@ export default function BookingSettingsClient({ businessUser, policyData, paymen
                 )}
             </Section>
             </div>
+
+            {/* What's left to pay after the deposit */}
+            <Section label="End of Appointment Pay">
+                {!isOnboarded && (
+                    <a href={`/onboarding/${businessUser.stripe_acc_id}`} className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg mb-3" style={{ backgroundColor: 'rgba(201,151,74,0.08)', color: BRAND.gold }}>
+                        <Info size={13} />
+                        Complete Monetization Onboarding to take payments online
+                    </a>
+                )}
+                <SettingRow
+                    label="Let clients pay online at the end of their appointment"
+                    description={isOnboarded && !bookingPolicy.endOfAppointmentPay
+                        ? 'Clients pay you in person. No payment links are sent, the QR code is hidden, and links you already sent stop working.'
+                        : 'We send clients a payment link 15 minutes before their appointment ends. You can also send one yourself or show a QR code.'}
+                >
+                    <Checkbox
+                        aria-label="Let clients pay online at the end of their appointment"
+                        checked={isOnboarded && bookingPolicy.endOfAppointmentPay}
+                        disabled={!isOnboarded}
+                        onCheckedChange={(checked: boolean) => setBookingPolicy({ ...bookingPolicy, endOfAppointmentPay: checked })}
+                    />
+                </SettingRow>
+            </Section>
 
             {/* Accept or decline each booking: only without a deposit */}
             {bookingPolicy.manualApproval !== undefined && (

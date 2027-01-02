@@ -3,20 +3,23 @@
 
 import { isOpenRequest } from '@/features/bookingRequests/requests'
 import { describeSelectedOptions, remainingBalance } from '@/features/services/pricing'
+import { canMarkDepositPaid } from '@/features/manualBooking/deposit'
 import { canPayBalance, canShowPaymentQr } from '@/features/stripe/balance'
 import type { Database } from '../../../lib/database.types'
 
 type Row = Database['public']['Tables']['appointments']['Row']
 
-export type MobileAction = 'accept' | 'decline' | 'confirm' | 'send-confirmation' | 'payment-link' | 'payment-qr' | 'complete' | 'no-show' | 'reschedule' | 'cancel' | 'refund'
+export type MobileAction = 'accept' | 'decline' | 'confirm' | 'send-confirmation' | 'deposit-paid' | 'payment-link' | 'payment-qr' | 'complete' | 'no-show' | 'reschedule' | 'cancel' | 'refund'
 
-export function actionsFor(a: Row, canTakePayments: boolean): MobileAction[] {
+/** `collectsBalances`: payment links and QR codes, which a business can turn off on their own. */
+export function actionsFor(a: Row, canTakePayments: boolean, collectsBalances = canTakePayments): MobileAction[] {
     if (isOpenRequest(a)) return ['accept', 'decline']
     const out: MobileAction[] = []
     const late = a.status === 'NO_SHOW' || a.status === 'INCOMPLETE'
     if (a.status === 'PENDING') out.push(a.require_deposit ? 'send-confirmation' : 'confirm')
-    if (canTakePayments && canPayBalance(a)) out.push('payment-link')
-    if (canTakePayments && canShowPaymentQr(a)) out.push('payment-qr')
+    if (canMarkDepositPaid(a)) out.push('deposit-paid')
+    if (collectsBalances && canPayBalance(a)) out.push('payment-link')
+    if (collectsBalances && canShowPaymentQr(a)) out.push('payment-qr')
     if (a.status === 'CONFIRMED' || (late && !a.service_paid && a.amount_due > 0)) out.push('complete')
     if (a.status === 'INCOMPLETE' && !a.service_paid && a.amount_due > 0) out.push('no-show')
     if (a.status === 'CONFIRMED') out.push('reschedule', 'cancel')
@@ -51,7 +54,7 @@ export function appointmentSummary(a: Row) {
     }
 }
 
-export function appointmentDetail(a: Row, canTakePayments: boolean) {
+export function appointmentDetail(a: Row, canTakePayments: boolean, collectsBalances = canTakePayments) {
     return {
         ...appointmentSummary(a),
         client: client(a),
@@ -63,7 +66,7 @@ export function appointmentDetail(a: Row, canTakePayments: boolean) {
         tipCents: a.tip_cents,
         refundedCents: a.refunded_amount ?? 0,
         createdAt: a.created_at,
-        actions: actionsFor(a, canTakePayments),
+        actions: actionsFor(a, canTakePayments, collectsBalances),
     }
 }
 

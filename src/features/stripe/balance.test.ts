@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canPayBalance, canShowPaymentQr } from './balance'
+import { canPayBalance, canShowPaymentQr, collectsBalancesOnline } from './balance'
 
 const base = { status: 'CONFIRMED', service_paid: false, amount_due: 15000, deposit_price: 3000, paid_deposit: true, substraction: true }
 
@@ -34,5 +34,15 @@ describe('canShowPaymentQr', () => {
     it('never shows when nothing is left to pay', () => {
         expect(canShowPaymentQr({ ...base, amount_due: 0 })).toBe(false)
         expect(canShowPaymentQr({ ...base, amount_due: 3000, substraction: false })).toBe(false)
+    })
+})
+
+describe('collecting balances online', () => {
+    const on = { completed_stripe_onboarding: true }
+    it('needs Monetization, and is on unless turned off', () => {
+        for (const account_settings of [null, undefined, {}, { end_of_appointment_pay: true }]) expect(collectsBalancesOnline({ ...on, account_settings })).toBe(true)
+        expect(collectsBalancesOnline({ ...on, account_settings: { end_of_appointment_pay: false } })).toBe(false)
+        for (const completed_stripe_onboarding of [false, null, undefined]) expect(collectsBalancesOnline({ completed_stripe_onboarding, account_settings: { end_of_appointment_pay: true } })).toBe(false)
+        expect(collectsBalancesOnline(null)).toBe(false)
     })
 })
